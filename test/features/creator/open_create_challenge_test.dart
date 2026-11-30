@@ -97,7 +97,8 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: CreatorActivityScreen()));
     await tester.pump();
-    await tester.tap(find.text('Create challenge'));
+    // Creator HQ (P1): the floating + creates.
+    await tester.tap(find.byKey(const Key('creator-hq-create')));
     await settle(tester);
     expect(find.byType(CreatorChallengeDraftScreen), findsOneWidget);
 
