@@ -202,7 +202,12 @@ class _GlobalBoardState extends State<_GlobalBoard>
         _myAvatar = p['avatar'] as String? ?? '';
       });
     });
-    final cached = ScreenCache.read<GlobalBoardPage>(_cacheKey);
+    // The cache holds the Global board only: opening straight onto your
+    // country or city (a profile planet) must not flash Global first.
+    final cached =
+        _scope == 'global'
+            ? ScreenCache.read<GlobalBoardPage>(_cacheKey)
+            : null;
     if (cached != null) {
       _entries.addAll(cached.entries);
       _me = cached.me;

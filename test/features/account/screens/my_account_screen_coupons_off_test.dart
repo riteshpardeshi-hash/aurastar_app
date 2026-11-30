@@ -61,42 +61,48 @@ void main() {
     await tester.pump();
   }
 
-  // Profile redesign (26 Nov 2026): Rewards & Vouchers is a highlight bubble now.
-  const rewards = Key('highlight-rewards');
+  // Galaxy profile (30 Nov 2026): Rewards is its own section.
+  const rewards = Key('profile-rewards');
 
-  testWidgets('shows the Rewards highlight while coupons are on', (tester) async {
+  testWidgets('shows the Rewards section while coupons are on', (tester) async {
     AppConfigService.instance.couponsEnabled.value = true;
     await pumpAccount(tester);
     expect(find.byKey(rewards), findsOneWidget);
   });
 
-  testWidgets('hides it while coupons are off, and shows it again when switched on', (tester) async {
-    AppConfigService.instance.couponsEnabled.value = false;
-    await pumpAccount(tester);
-    expect(find.byKey(rewards, skipOffstage: false), findsNothing);
+  testWidgets(
+    'hides it while coupons are off, and shows it again when switched on',
+    (tester) async {
+      AppConfigService.instance.couponsEnabled.value = false;
+      await pumpAccount(tester);
+      expect(find.byKey(rewards, skipOffstage: false), findsNothing);
 
-    AppConfigService.instance.couponsEnabled.value = true;
-    await tester.pump();
-    expect(find.byKey(rewards, skipOffstage: false), findsOneWidget);
-  });
+      AppConfigService.instance.couponsEnabled.value = true;
+      await tester.pump();
+      expect(find.byKey(rewards, skipOffstage: false), findsOneWidget);
+    },
+  );
 
-  testWidgets('switching coupons back on re-fetches the rewards (so the claim badge is current)', (tester) async {
-    var rewardFetches = 0;
-    final inner = ApiClient.httpClient;
-    ApiClient.httpClient = MockClient((request) async {
-      if (request.url.path.endsWith('/profile/rewards')) rewardFetches++;
-      return inner.send(request).then(http.Response.fromStream);
-    });
-    AppConfigService.instance.couponsEnabled.value = false;
-    await pumpAccount(tester);
-    final before = rewardFetches;
+  testWidgets(
+    'switching coupons back on re-fetches the rewards (so the claim badge is current)',
+    (tester) async {
+      var rewardFetches = 0;
+      final inner = ApiClient.httpClient;
+      ApiClient.httpClient = MockClient((request) async {
+        if (request.url.path.endsWith('/profile/rewards')) rewardFetches++;
+        return inner.send(request).then(http.Response.fromStream);
+      });
+      AppConfigService.instance.couponsEnabled.value = false;
+      await pumpAccount(tester);
+      final before = rewardFetches;
 
-    AppConfigService.instance.couponsEnabled.value = true;
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await tester.pump();
+      AppConfigService.instance.couponsEnabled.value = true;
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pump();
 
-    expect(rewardFetches, before + 1);
-  });
+      expect(rewardFetches, before + 1);
+    },
+  );
 }
