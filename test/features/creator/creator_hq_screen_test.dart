@@ -69,10 +69,7 @@ void main() {
           200,
         );
       }
-      return http.Response(
-        jsonEncode({'status': 'success', 'data': {}}),
-        200,
-      );
+      return http.Response(jsonEncode({'status': 'success', 'data': {}}), 200);
     });
   });
   tearDown(() => ApiClient.httpClient = http.Client());
@@ -102,10 +99,7 @@ void main() {
     expect(find.text('318'), findsOneWidget);
     expect(find.text('+46'), findsOneWidget);
     expect(find.text('Cross-eyed focus'), findsOneWidget);
-    expect(
-      find.text('14 / 20 players · 6 more for +200 Aura'),
-      findsOneWidget,
-    );
+    expect(find.text('14 / 20 players · 6 more for +200 Aura'), findsOneWidget);
     expect(find.text('20 / 20 · target hit, W 🏆'), findsOneWidget);
     expect(find.text('7 total · 2 live'), findsOneWidget);
     expect(find.byKey(const Key('creator-hq-create')), findsOneWidget);
@@ -138,6 +132,23 @@ void main() {
       expect(find.byType(type), findsOneWidget, reason: key);
     }
   });
+
+  testWidgets(
+    'per-player Aura (ADR 158): no target-bonus promise, Founder chip',
+    (tester) async {
+      hq['targetRewardAura'] = 0;
+      hq['auraPerPlayer'] = 2;
+      hq['founder'] = {'isFounder': true, 'multiplier': 2};
+      await open(tester);
+      expect(find.text('14 / 20 players · 6 to go'), findsOneWidget);
+      expect(find.textContaining('+200 Aura'), findsNothing);
+      expect(
+        find.text('+2 Aura for every new player in each challenge ✦'),
+        findsOneWidget,
+      );
+      expect(find.text('👑 FOUNDER ×2'), findsOneWidget);
+    },
+  );
 
   testWidgets('no live challenges: a nudge to tap +', (tester) async {
     hq['live'] = [];

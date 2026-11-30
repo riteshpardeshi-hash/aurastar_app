@@ -598,14 +598,18 @@ class LbYouBar extends StatelessWidget {
     final gapToFirst = (me['gapToFirst'] as num?)?.toInt() ?? 0;
     final String line;
     if (rank == null) {
-      line = 'Farm some aura $periodLabel to get ranked ✦';
+      line =
+          scoreLabel == 'players'
+              ? 'Get players in your challenges to get ranked ✦'
+              : 'Farm some aura $periodLabel to get ranked ✦';
     } else if (rank == 1) {
       line = "#1 — you're the GOAT 🐐";
     } else {
-      line =
-          scoreLabel == 'Aura'
-              ? '${lbThousands(gapToFirst)} Aura to #1 — lock in'
-              : '${lbThousands(gapToFirst)} pts to #1 — lock in';
+      line = switch (scoreLabel) {
+        'Aura' => '${lbThousands(gapToFirst)} Aura to #1 — lock in',
+        'players' => '${lbThousands(gapToFirst)} players to #1 — lock in',
+        _ => '${lbThousands(gapToFirst)} pts to #1 — lock in',
+      };
     }
     return Container(
       key: const Key('leaderboard-you-bar'),
@@ -924,6 +928,10 @@ Future<T?> showLbOptionSheet<T>(
 }) {
   return showModalBottomSheet<T>(
     context: context,
+    isScrollControlled: true,
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+    ),
     backgroundColor: const Color(0xFF110F1C),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -958,82 +966,102 @@ Future<T?> showLbOptionSheet<T>(
                   ),
                 ),
                 const SizedBox(height: 12),
-                for (final o in options)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: GestureDetector(
-                      key: Key('lb-option-${o.value}'),
-                      onTap:
-                          o.enabled ? () => Navigator.pop(ctx, o.value) : null,
-                      child: Opacity(
-                        opacity: o.enabled ? 1 : 0.45,
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(18),
-                            color:
-                                o.value == current
-                                    ? lbAccent.withValues(alpha: 0.22)
-                                    : lbCard,
-                            border: Border.all(
-                              color:
-                                  o.value == current
-                                      ? const Color(
-                                        0xFFC4A6FF,
-                                      ).withValues(alpha: 0.6)
-                                      : lbLine,
+                // Long lists (Insights' date, chart and sort pickers) scroll
+                // instead of overflowing the sheet.
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final o in options)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: GestureDetector(
+                              key: Key('lb-option-${o.value}'),
+                              onTap:
+                                  o.enabled
+                                      ? () => Navigator.pop(ctx, o.value)
+                                      : null,
+                              child: Opacity(
+                                opacity: o.enabled ? 1 : 0.45,
+                                child: Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(18),
+                                    color:
+                                        o.value == current
+                                            ? lbAccent.withValues(alpha: 0.22)
+                                            : lbCard,
+                                    border: Border.all(
+                                      color:
+                                          o.value == current
+                                              ? const Color(
+                                                0xFFC4A6FF,
+                                              ).withValues(alpha: 0.6)
+                                              : lbLine,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.06,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          o.emoji,
+                                          style: const TextStyle(fontSize: 19),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              o.title,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 14.5,
+                                              ),
+                                            ),
+                                            if (o.subtitle.isNotEmpty) ...[
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                o.subtitle,
+                                                style: const TextStyle(
+                                                  color: AppColors.textMuted,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                      if (o.value == current)
+                                        const Icon(
+                                          Icons.check_circle_rounded,
+                                          color: Color(0xFFC4A6FF),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.06),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  o.emoji,
-                                  style: const TextStyle(fontSize: 19),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      o.title,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14.5,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      o.subtitle,
-                                      style: const TextStyle(
-                                        color: AppColors.textMuted,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (o.value == current)
-                                const Icon(
-                                  Icons.check_circle_rounded,
-                                  color: Color(0xFFC4A6FF),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
+                      ],
                     ),
                   ),
+                ),
               ],
             ),
           ),

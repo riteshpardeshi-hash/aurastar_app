@@ -196,10 +196,7 @@ class _CreatorActivityScreenState extends State<CreatorActivityScreen> {
           child: TextButton(
             key: const Key('creator-hq-retry'),
             onPressed: _load,
-            child: const Text(
-              'Try again',
-              style: TextStyle(color: _hqLilac),
-            ),
+            child: const Text('Try again', style: TextStyle(color: _hqLilac)),
           ),
         ),
         const SizedBox(height: 24),
@@ -213,6 +210,15 @@ class _CreatorActivityScreenState extends State<CreatorActivityScreen> {
         'Your live drops 🔥',
         onAll: () => _push(const CreatorChallengesScreen()),
       ),
+      if (hq.auraPerPlayer > 0)
+        Padding(
+          key: const Key('creator-hq-per-player'),
+          padding: const EdgeInsets.only(left: 2, bottom: 10),
+          child: Text(
+            '+${hq.auraPerPlayer} Aura for every new player in each challenge ✦',
+            style: const TextStyle(color: _hqLilac, fontSize: 12),
+          ),
+        ),
       if (hq.live.isEmpty)
         _emptyLive()
       else
@@ -234,6 +240,7 @@ class _CreatorActivityScreenState extends State<CreatorActivityScreen> {
             fontFamily: 'ClashDisplay',
             fontWeight: FontWeight.w600,
             fontSize: 22,
+            wordSpacing: 5,
           ),
         ),
         Text(
@@ -258,14 +265,39 @@ class _CreatorActivityScreenState extends State<CreatorActivityScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'THIS WEEK',
-            style: TextStyle(
-              color: Color(0xFFE6DCFF),
-              fontSize: 11,
-              letterSpacing: 1,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              const Text(
+                'THIS WEEK',
+                style: TextStyle(
+                  color: Color(0xFFE6DCFF),
+                  fontSize: 11,
+                  letterSpacing: 1,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              if (hq.isFounder)
+                Container(
+                  key: const Key('creator-hq-founder'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    color: const Color(0xFFF5C451),
+                  ),
+                  child: Text(
+                    '👑 FOUNDER ×${hq.founderMultiplier % 1 == 0 ? hq.founderMultiplier.toInt() : hq.founderMultiplier}',
+                    style: const TextStyle(
+                      color: Color(0xFF1A1200),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 10),
           Row(
@@ -329,12 +361,17 @@ class _CreatorActivityScreenState extends State<CreatorActivityScreen> {
   );
 
   Widget _liveCard(HqLiveChallenge c, int rewardAura) {
+    // The flat target bonus is off by default since ADR 158 (creators earn per
+    // player), so only promise it when the backend says it's paid.
+    final of = c.target == null ? '' : ' / ${c.target}';
     final line =
         c.targetHit
-            ? '${c.participants}${c.target != null ? ' / ${c.target}' : ''} · target hit, W 🏆'
+            ? '${c.participants}$of · target hit, W 🏆'
             : c.target == null
             ? '${c.participants} player${c.participants == 1 ? '' : 's'}'
-            : '${c.participants} / ${c.target} players · ${c.toGo} more for +$rewardAura Aura';
+            : rewardAura > 0
+            ? '${c.participants}$of players · ${c.toGo} more for +$rewardAura Aura'
+            : '${c.participants}$of players · ${c.toGo} to go';
     return GestureDetector(
       key: Key('creator-hq-live-${c.challengeId}'),
       onTap:

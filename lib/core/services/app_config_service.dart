@@ -21,12 +21,26 @@ class AppConfigService {
 
   final ValueNotifier<bool> couponsEnabled = ValueNotifier<bool>(false);
 
+  // Creator economy (backend ADR 158). The Creators tab of Aura Farmers and the
+  // Founder Creator badge show unless an admin switched them off.
+  static const _creatorsKey = 'app_config.creator_leaderboard';
+  static const _foundersKey = 'app_config.founder_creators';
+  final ValueNotifier<bool> creatorLeaderboard = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> founderCreators = ValueNotifier<bool>(true);
+
+  /// Aura a creator earns per new player in each challenge (0 when off), and
+  /// the Founder multiplier — for "how you earn Aura" copy.
+  int auraPerPlayer = 1;
+  num founderMultiplier = 2;
+
   /// Restores the remembered value, then fetches the current one.
   Future<void> init() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getBool(_prefsKey);
       if (saved != null) couponsEnabled.value = saved;
+      creatorLeaderboard.value = prefs.getBool(_creatorsKey) ?? true;
+      founderCreators.value = prefs.getBool(_foundersKey) ?? true;
     } catch (_) {}
     await refresh();
   }
@@ -42,6 +56,24 @@ class AppConfigService {
       couponsEnabled.value = coupons;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_prefsKey, coupons);
+
+      final creators = features is Map ? features['creatorLeaderboard'] : null;
+      final founders = features is Map ? features['founderCreators'] : null;
+      if (creators is bool) {
+        creatorLeaderboard.value = creators;
+        await prefs.setBool(_creatorsKey, creators);
+      }
+      if (founders is bool) {
+        founderCreators.value = founders;
+        await prefs.setBool(_foundersKey, founders);
+      }
+      final economy = data is Map ? data['creatorEconomy'] : null;
+      if (economy is Map) {
+        auraPerPlayer =
+            (economy['auraPerPlayer'] as num?)?.toInt() ?? auraPerPlayer;
+        founderMultiplier =
+            (economy['founderMultiplier'] as num?) ?? founderMultiplier;
+      }
     } catch (_) {}
   }
 }
