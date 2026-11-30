@@ -15,7 +15,16 @@ class ApiClient {
   factory ApiClient() => _instance;
   ApiClient._();
 
-  static const _storage = FlutterSecureStorage();
+  // iOS: the plugin's default keeps Keychain items readable only while the phone is
+  // unlocked. iOS wakes the app in the background for push notifications (also with the
+  // phone locked); every token read then failed, the boot screen found "no session"
+  // and showed the login screen, so the user came back to find themselves logged out.
+  // After-first-unlock keeps the tokens readable in the background, still on this
+  // device only (never synced or restored to another phone). The plugin moves existing
+  // items to it on their next write, so nobody is logged out by the change.
+  static const _storage = FlutterSecureStorage(
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+  );
   static const _kAccess = 'api_access_token';
   static const _kRefresh = 'api_refresh_token';
   static const _kUserId = 'api_user_id';
@@ -411,8 +420,8 @@ class ApiClient {
     final access = tokens['accessToken'];
     final refresh = tokens['refreshToken'];
     if (access is String && refresh is String) {
-      await _storage.write(key: _kAccess, value: access);
       await _storage.write(key: _kRefresh, value: refresh);
+      await _storage.write(key: _kAccess, value: access);
     }
   }
 
@@ -422,7 +431,14 @@ class ApiClient {
   }
 
   Future<bool> _doRefresh() async {
-    final rt = await refreshToken;
+    final String? rt;
+    try {
+      rt = await secureRead(_kRefresh).timeout(storageTimeout);
+    } catch (_) {
+      // The token couldn't be *read* (Keychain locked, slow storage): that says nothing
+      // about the session, so keep it and let the next call try again.
+      return false;
+    }
     if (rt == null) {
       await clearSession();
       _sessionExpired.add(null);
@@ -451,10 +467,18 @@ class ApiClient {
     if (res.statusCode == 200) {
       final data =
           (jsonDecode(res.body) as Map<String, dynamic>)['data'] as Map<String, dynamic>;
-      await _storage.write(key: _kAccess, value: data['accessToken'] as String);
+      // Refresh token first: the old one is already spent, so if the app is killed
+      // between the two writes, a new refresh token with a stale access token recovers
+      // (one more refresh); the reverse would leave only the spent one.
       await _storage.write(key: _kRefresh, value: data['refreshToken'] as String);
+      await _storage.write(key: _kAccess, value: data['accessToken'] as String);
       return true;
     }
+
+    // Only a 401/403 is the backend rejecting the refresh token. A 5xx (the server
+    // restarting during a deploy, a proxy 502) or a 429 says nothing about the
+    // session: keep it, as for a network error above.
+    if (res.statusCode != 401 && res.statusCode != 403) return false;
 
     // The backend was actually reached and rejected the refresh token
     // outright — this is a confirmed-dead session, not a network hiccup.
