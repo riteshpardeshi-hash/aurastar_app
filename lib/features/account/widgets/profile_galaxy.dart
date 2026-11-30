@@ -45,7 +45,7 @@ class ProfileGalaxy extends StatefulWidget {
     super.key,
     required this.avatar,
     required this.planets,
-    this.height = 320,
+    this.height = 360,
   });
 
   /// Planets slowly orbit you (client, 30 Nov 2026). Off under `flutter test`
@@ -64,7 +64,7 @@ class _ProfileGalaxyState extends State<ProfileGalaxy>
   // ring, everything else on the dashed outer ring. Fractions of the
   // galaxy's radius, far enough apart to read as three separate orbits and
   // with the inner one clear of your photo.
-  static const _orbitRadius = [0.65, 0.825, 1.0];
+  static const _orbitRadius = [0.7, 0.85, 1.0];
 
   // Starting spots in rank order (best first), degrees clockwise from
   // 3 o'clock: upper right, upper left, lower right, lower left, top, bottom.

@@ -167,7 +167,7 @@ void main() {
       find.textContaining('Each planet is one of your ranks'),
       findsNothing,
     );
-    expect(find.text('See all ranks ›'), findsOneWidget);
+    expect(find.byKey(const Key('profile-ranks-see-all')), findsOneWidget);
     // The city shows with a location icon, not the 📍 emoji.
     final city2 = find.byKey(const Key('profile-city'));
     expect(

@@ -1760,25 +1760,28 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
             ),
           ),
         ),
-        GestureDetector(
-          key: const Key('profile-ranks-see-all'),
-          onTap: planets.isEmpty ? null : () => _openAllRanks(context),
-          child: Padding(
+        // Client, 30 Nov 2026: no "each planet is one of your ranks" line;
+        // tapping a planet explains itself. "See all" is the shared link.
+        if (planets.isEmpty)
+          Padding(
+            key: const Key('profile-galaxy-legend'),
             padding: const EdgeInsets.only(top: 2),
             child: Text(
-              planets.isEmpty
-                  ? (_ranksLoading
-                      ? ' '
-                      : 'Take a challenge to put your first planet in orbit ✦')
-                  // Client, 30 Nov 2026: no "each planet is one of your
-                  // ranks" line; tapping a planet explains itself.
-                  : 'See all ranks ›',
-              key: const Key('profile-galaxy-legend'),
+              _ranksLoading
+                  ? ' '
+                  : 'Take a challenge to put your first planet in orbit ✦',
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
             ),
+          )
+        else
+          Center(
+            child: SeeAllLink(
+              key: const Key('profile-ranks-see-all'),
+              onTap: () => _openAllRanks(context),
+              count: planets.length,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -2091,19 +2094,15 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
       children: [
         _SavedChallengesGrid(challenges: _savedChallenges),
         Center(
-          child: TextButton(
+          child: SeeAllLink(
             key: const Key('profile-saved-see-all'),
-            onPressed:
+            onTap:
                 () => Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => const SavedChallengesScreen(),
                   ),
                 ),
-            child: const Text(
-              'See all saved ›',
-              style: TextStyle(color: galaxyLilac),
-            ),
           ),
         ),
       ],
