@@ -44,6 +44,43 @@ class LeaderboardService {
     return GlobalBoardPage.fromData(data, list);
   }
 
+  /// Top Creators (backend ADR 158): creators ranked by players — one per
+  /// unique player per challenge — with region scope, period and search.
+  /// Entries carry `isFounder`. Throws on a network/server error.
+  Future<GlobalBoardPage> fetchCreatorBoard({
+    int page = 1,
+    int limit = 20,
+    String search = '',
+    String period = 'all',
+    String scope = 'global',
+  }) async {
+    final q =
+        Uri(
+          queryParameters: {
+            'page': '$page',
+            'limit': '$limit',
+            if (search.trim().isNotEmpty) 'search': search.trim(),
+            'period': period,
+            'scope': scope,
+          },
+        ).query;
+    final res = await _client.get('/leaderboard/creators?$q', auth: true);
+    if (res['status'] != 'success') {
+      throw Exception(res['message'] ?? 'Top Creators failed');
+    }
+    final data = res['data'] as Map<String, dynamic>? ?? {};
+    final list =
+        (data['responses'] as List? ?? []).cast<Map<String, dynamic>>();
+    final board = GlobalBoardPage.fromData(data, list);
+    // Founders wear the crown on every row and on the podium.
+    for (var i = 0; i < list.length && i < board.entries.length; i++) {
+      final founder = list[i]['isFounder'] == true;
+      board.entries[i]['isFounder'] = founder;
+      if (founder) board.entries[i]['name'] = '${board.entries[i]['name']} 👑';
+    }
+    return board;
+  }
+
   /// One challenge's board: each player's best score, ranked, optionally
   /// within the viewer's country or city (`scope`), searchable (ADR 155).
   Future<GlobalBoardPage> fetchChallengePlayers(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/services/api_client.dart';
+import '../../core/services/app_config_service.dart';
 import '../../core/services/auth_api_service.dart';
 import '../../core/services/leaderboard_service.dart';
 import '../../core/services/safety_service.dart';
@@ -29,10 +30,15 @@ class LeaderboardScreen extends StatefulWidget {
   /// profile's Ranks tab opens the one you tapped).
   final String initialScope;
 
+  /// Which tab to open on: 0 Region, 1 Challenges, 2 Creators (Creator
+  /// Insights' "Top Creators" card opens 2).
+  final int initialTab;
+
   const LeaderboardScreen({
     super.key,
     this.embeddedInShell = false,
     this.initialScope = 'global',
+    this.initialTab = 0,
   });
 
   @override
@@ -40,14 +46,38 @@ class LeaderboardScreen extends StatefulWidget {
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _bg = Color(0xFF080810);
 
-  late final TabController _tabs = TabController(length: 2, vsync: this)
-    ..addListener(() => setState(() {}));
+  // Region | Challenges | Creators (backend ADR 158). The Creators tab shows
+  // only while an admin has the Top Creators board switched on.
+  final _creatorsOn = AppConfigService.instance.creatorLeaderboard;
+  late TabController _tabs = _makeTabs(widget.initialTab);
+
+  TabController _makeTabs(int index) {
+    final length = _creatorsOn.value ? 3 : 2;
+    return TabController(
+      length: length,
+      vsync: this,
+      initialIndex: index.clamp(0, length - 1),
+    )..addListener(() => setState(() {}));
+  }
+
+  void _onCreatorsSwitch() {
+    final old = _tabs;
+    setState(() => _tabs = _makeTabs(old.index));
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _creatorsOn.addListener(_onCreatorsSwitch);
+  }
 
   @override
   void dispose() {
+    _creatorsOn.removeListener(_onCreatorsSwitch);
     _tabs.dispose();
     super.dispose();
   }
@@ -113,7 +143,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                 border: Border.all(color: lbLine),
               ),
               child: Row(
-                children: [_segment('Region', 0), _segment('Challenges', 1)],
+                children: [
+                  _segment('Region', 0),
+                  _segment('Challenges', 1),
+                  if (_creatorsOn.value) _segment('Creators', 2),
+                ],
               ),
             ),
             const SizedBox(height: 10),
@@ -123,6 +157,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                 children: [
                   _GlobalBoard(initialScope: widget.initialScope),
                   const _ChallengeCards(),
+                  if (_creatorsOn.value)
+                    const _GlobalBoard(
+                      key: Key('creators-board'),
+                      creators: true,
+                    ),
                 ],
               ),
             ),
@@ -144,7 +183,14 @@ const _periods = [
 class _GlobalBoard extends StatefulWidget {
   final String initialScope;
 
-  const _GlobalBoard({this.initialScope = 'global'});
+  /// Top Creators (ADR 158): creators ranked by players, not Aura.
+  final bool creators;
+
+  const _GlobalBoard({
+    super.key,
+    this.initialScope = 'global',
+    this.creators = false,
+  });
 
   @override
   State<_GlobalBoard> createState() => _GlobalBoardState();
@@ -153,7 +199,28 @@ class _GlobalBoard extends StatefulWidget {
 class _GlobalBoardState extends State<_GlobalBoard>
     with AutomaticKeepAliveClientMixin {
   static const _pageSize = 20;
-  static const _cacheKey = 'leaderboard.global.v2';
+  String get _cacheKey =>
+      widget.creators ? 'leaderboard.creators.v1' : 'leaderboard.global.v2';
+  String _key(String name) =>
+      widget.creators ? 'creators-$name' : 'leaderboard-$name';
+
+  Future<GlobalBoardPage> _fetch(int page) =>
+      widget.creators
+          ? LeaderboardService().fetchCreatorBoard(
+            page: page,
+            limit: _pageSize,
+            search: _search,
+            period: _period,
+            scope: _scope,
+          )
+          : LeaderboardService().fetchGlobalBoard(
+            page: page,
+            limit: _pageSize,
+            search: _search,
+            period: _period,
+            sort: 'aura_desc',
+            scope: _scope,
+          );
 
   final _searchCtrl = TextEditingController();
   final _scroll = ScrollController();
@@ -233,14 +300,7 @@ class _GlobalBoardState extends State<_GlobalBoard>
     final request = ++_request;
     setState(() => _loading = true);
     try {
-      final page = await LeaderboardService().fetchGlobalBoard(
-        page: 1,
-        limit: _pageSize,
-        search: _search,
-        period: _period,
-        sort: 'aura_desc',
-        scope: _scope,
-      );
+      final page = await _fetch(1);
       if (!mounted || request != _request) return;
       setState(() {
         _entries
@@ -271,14 +331,7 @@ class _GlobalBoardState extends State<_GlobalBoard>
     final request = _request;
     setState(() => _loading = true);
     try {
-      final page = await LeaderboardService().fetchGlobalBoard(
-        page: _page,
-        limit: _pageSize,
-        search: _search,
-        period: _period,
-        sort: 'aura_desc',
-        scope: _scope,
-      );
+      final page = await _fetch(_page);
       if (!mounted || request != _request) return;
       setState(() {
         _entries.addAll(page.entries);
@@ -356,9 +409,9 @@ class _GlobalBoardState extends State<_GlobalBoard>
       child: Column(
         children: [
           LbSearchField(
-            key: const Key('leaderboard-search'),
+            key: Key(_key('search')),
             controller: _searchCtrl,
-            hint: 'Search players',
+            hint: widget.creators ? 'Search creators' : 'Search players',
             onChanged: _onSearch,
             onClear: _clearSearch,
           ),
@@ -370,7 +423,7 @@ class _GlobalBoardState extends State<_GlobalBoard>
               Expanded(
                 flex: 6,
                 child: LbSelectorPill(
-                  key: const Key('leaderboard-region'),
+                  key: Key(_key('region')),
                   emoji: lbRegionEmoji(_scope),
                   label: lbRegionLabel(_scope, _countryName, _cityName),
                   onTap: _pickRegion,
@@ -380,7 +433,7 @@ class _GlobalBoardState extends State<_GlobalBoard>
               Expanded(
                 flex: 5,
                 child: LbSelectorPill(
-                  key: const Key('leaderboard-time'),
+                  key: Key(_key('time')),
                   emoji: '⏳',
                   label: _periods.firstWhere((p) => p.$1 == _period).$2,
                   onTap: _pickTime,
@@ -415,7 +468,9 @@ class _GlobalBoardState extends State<_GlobalBoard>
             child:
                 _search.isNotEmpty
                     ? lbEmpty(
-                      'No players match "$_search"',
+                      widget.creators
+                          ? 'No creators match "$_search"'
+                          : 'No players match "$_search"',
                       'Try another name or @handle.',
                       icon: Icons.search_off_rounded,
                     )
@@ -430,6 +485,11 @@ class _GlobalBoardState extends State<_GlobalBoard>
                       'Add your country to see your national board',
                       'Set it in your profile, then come back 🗺️',
                       icon: Icons.public_rounded,
+                    )
+                    : widget.creators
+                    ? lbEmpty(
+                      'No creators on the board yet',
+                      'Drop a challenge — every player puts you higher ✦',
                     )
                     : _period != 'all'
                     ? lbEmpty(
@@ -482,6 +542,7 @@ class _GlobalBoardState extends State<_GlobalBoard>
             rank: rank,
             isMe: isMe,
             onTap: isMe ? null : () => _openSafety(e),
+            scoreLabel: widget.creators ? 'players' : 'Aura',
           );
         },
       );
@@ -511,6 +572,7 @@ class _GlobalBoardState extends State<_GlobalBoard>
                     name: _myName,
                     avatarUrl: _myAvatar,
                     periodLabel: _periodWord.isEmpty ? 'now' : _periodWord,
+                    scoreLabel: widget.creators ? 'players' : 'Aura',
                   ),
                 ),
             ],

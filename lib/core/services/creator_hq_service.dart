@@ -50,6 +50,12 @@ class CreatorHq {
   final int totalChallenges;
   final int targetRewardAura;
 
+  /// Aura each new player earns this creator now (× Founder multiplier; 0 when
+  /// off), and the creator's Founder status (backend ADR 158).
+  final int auraPerPlayer;
+  final bool isFounder;
+  final num founderMultiplier;
+
   const CreatorHq({
     this.weekViews = 0,
     this.weekEntries = 0,
@@ -58,6 +64,9 @@ class CreatorHq {
     this.liveCount = 0,
     this.totalChallenges = 0,
     this.targetRewardAura = 0,
+    this.auraPerPlayer = 0,
+    this.isFounder = false,
+    this.founderMultiplier = 1,
   });
 
   factory CreatorHq.fromJson(Map<String, dynamic> j) {
@@ -74,6 +83,9 @@ class CreatorHq {
       liveCount: n(j['liveCount']),
       totalChallenges: n(j['totalChallenges']),
       targetRewardAura: n(j['targetRewardAura']),
+      auraPerPlayer: n(j['auraPerPlayer']),
+      isFounder: (j['founder'] as Map?)?['isFounder'] == true,
+      founderMultiplier: ((j['founder'] as Map?)?['multiplier'] as num?) ?? 1,
     );
   }
 }

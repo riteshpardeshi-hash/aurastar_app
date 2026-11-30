@@ -1,8 +1,62 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/services/app_config_service.dart';
 import '../../../core/services/creator_account_service.dart';
-import '../../../core/services/creator_challenges_service.dart' show pickField, pickInt, pickString;
+import '../../../core/services/creator_economy_service.dart';
+import '../../../shared/widgets/avatar_widget.dart';
+import '../../leaderboard/leaderboard_screen.dart';
+import '../../leaderboard/widgets/leaderboard_widgets.dart';
 import '../widgets/creator_insights_chart.dart';
-import '../../../shared/theme/app_colors.dart';
+import 'creator_challenge_analytics_screen.dart';
+import 'founder_creator_screen.dart';
+
+// Creator Insights, round two (client, 30 Nov 2026): participants first, every
+// statistic the old three-tab screen showed still here, and the date as ONE
+// filter instead of a row of buttons. Data: GET /creator/insights/players
+// (players, entries, Aura from players, daily players, top fans, Top Creators
+// rank, Founder) plus the existing /creator/insights (totals, gates),
+// /insights/chart (other metrics) and /insights/top-challenges (sorted list).
+
+const _bg = Color(0xFF080810);
+const _card = Color(0xFF12101E);
+const _muted = Color(0xFF9A94B8);
+const _lilac = Color(0xFFD4A8FF);
+const _gold = Color(0xFFF5C451);
+
+/// The date filter's choices: (value, label, emoji, subtitle).
+const insightsRanges = [
+  ('today', 'Today', '☀️', 'Since midnight'),
+  ('7d', 'Last 7 days', '⚡', 'This week of farming'),
+  ('30d', 'Last 30 days', '📅', 'The last month'),
+  ('90d', 'Last 90 days', '🗓️', 'The last three months'),
+  ('year', 'This year', '🎆', 'Since 1 January'),
+  ('lifetime', 'All time', '👑', 'Since your first drop'),
+];
+
+/// Chart metrics: (value, label). "players" is the new ledger series; the
+/// rest are the old screen's metrics from /creator/insights/chart.
+const insightsChartMetrics = [
+  ('players', 'Players'),
+  ('attempts', 'Entries'),
+  ('views', 'Views'),
+  ('likes', 'Likes'),
+  ('shares', 'Shares'),
+  ('followers', 'Followers'),
+  ('auraEarned', 'Aura'),
+  ('rewardEarned', 'Reward'),
+];
+
+/// The challenge list's sorts — the same eight the old Top Challenges tab had.
+const insightsSorts = [
+  ('most_participated', 'Most players'),
+  ('most_viewed', 'Most viewed'),
+  ('most_liked', 'Most liked'),
+  ('most_shared', 'Most shared'),
+  ('highest_aura', 'Highest Aura'),
+  ('highest_reward', 'Highest reward'),
+  ('newest', 'Newest'),
+  ('oldest', 'Oldest'),
+];
 
 class CreatorInsightsScreen extends StatefulWidget {
   const CreatorInsightsScreen({super.key});
@@ -11,675 +65,957 @@ class CreatorInsightsScreen extends StatefulWidget {
   State<CreatorInsightsScreen> createState() => _CreatorInsightsScreenState();
 }
 
-class _CreatorInsightsScreenState extends State<CreatorInsightsScreen>
-    with SingleTickerProviderStateMixin {
-  static const _bg     = Color(0xFF080810);
-  static const _accent = Color(0xFF7B2CBF);
+class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
+  final _economy = CreatorEconomyService();
+  final _account = CreatorAccountService();
 
-  late TabController _tabs;
+  String _range = '7d';
+  String _metric = 'players';
+  String _sort = 'most_participated';
+  String _status = 'all';
+
+  PlayerInsights? _players;
+  Map<String, dynamic> _summary = const {};
+  Map<String, dynamic> _growth = const {};
+  List<MapEntry<String, num>> _chart = const [];
+  List<Map<String, dynamic>> _challenges = const [];
+  bool _loading = true;
+  bool _failed = false;
+  int _request = 0;
+
+  /// The older endpoints don't take "lifetime": no range = all-time there.
+  String? get _legacyRange => _range == 'lifetime' ? null : _range;
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 3, vsync: this);
+    _load();
   }
 
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
+  Future<void> _load() async {
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final results = await Future.wait([
+        _economy.fetchPlayerInsights(_range),
+        _account
+            .fetchInsights(dateRange: _legacyRange)
+            .catchError((_) => <String, dynamic>{}),
+        _account.fetchTopChallenges(
+          sort: _sort,
+          dateRange: _legacyRange,
+          limit: 50,
+        ),
+      ]);
+      if (!mounted || request != _request) return;
+      final insights = results[1] as Map<String, dynamic>;
+      setState(() {
+        _players = results[0] as PlayerInsights;
+        _summary = _map(insights['summary']);
+        _growth = _map(insights['growth']);
+        _challenges = List<Map<String, dynamic>>.from(
+          (results[2] as Map<String, dynamic>)['items'] as List? ?? const [],
+        );
+        _loading = false;
+      });
+      await _loadChart();
+    } catch (_) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _loading = false;
+        _failed = _players == null;
+      });
+    }
+  }
+
+  Future<void> _loadChart() async {
+    if (_metric == 'players') {
+      setState(() => _chart = _players?.series ?? const []);
+      return;
+    }
+    final points = await _account.fetchInsightsChart(
+      metric: _metric,
+      // The chart needs a window; "All time" charts the year.
+      dateRange: _legacyRange ?? 'year',
+    );
+    if (!mounted) return;
+    setState(() {
+      _chart = [
+        for (final p in points)
+          MapEntry(
+            '${p['date'] ?? p['_id'] ?? ''}',
+            (p['value'] as num?) ?? (p['count'] as num?) ?? 0,
+          ),
+      ];
+    });
+  }
+
+  Future<void> _loadChallenges() async {
+    final res = await _account.fetchTopChallenges(
+      sort: _sort,
+      dateRange: _legacyRange,
+      limit: 50,
+    );
+    if (!mounted) return;
+    setState(
+      () =>
+          _challenges = List<Map<String, dynamic>>.from(
+            res['items'] as List? ?? const [],
+          ),
+    );
+  }
+
+  static Map<String, dynamic> _map(Object? v) =>
+      v is Map ? v.cast<String, dynamic>() : const {};
+  static int _int(Map<String, dynamic> m, String k) =>
+      (m[k] as num?)?.toInt() ?? 0;
+  static String _fmt(num n) {
+    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
+    return n % 1 == 0 ? '${n.toInt()}' : n.toStringAsFixed(1);
+  }
+
+  String get _rangeLabel => insightsRanges.firstWhere((r) => r.$1 == _range).$2;
+  String get _metricLabel =>
+      insightsChartMetrics.firstWhere((m) => m.$1 == _metric).$2;
+  String get _sortLabel => insightsSorts.firstWhere((s) => s.$1 == _sort).$2;
+
+  Future<void> _pickRange() async {
+    final picked = await showLbOptionSheet<String>(
+      context,
+      title: 'Pick your window 📅',
+      options: [
+        for (final r in insightsRanges) LbOption(r.$1, r.$3, r.$2, r.$4),
+      ],
+      current: _range,
+    );
+    if (picked != null && picked != _range) {
+      setState(() => _range = picked);
+      _load();
+    }
+  }
+
+  Future<void> _pickMetric() async {
+    final picked = await showLbOptionSheet<String>(
+      context,
+      title: 'Chart it 📈',
+      options: [
+        for (final m in insightsChartMetrics) LbOption(m.$1, '✦', m.$2, ''),
+      ],
+      current: _metric,
+    );
+    if (picked != null && picked != _metric) {
+      setState(() => _metric = picked);
+      _loadChart();
+    }
+  }
+
+  Future<void> _pickSort() async {
+    final picked = await showLbOptionSheet<String>(
+      context,
+      title: 'Sort your challenges',
+      options: [for (final s in insightsSorts) LbOption(s.$1, '↕', s.$2, '')],
+      current: _sort,
+    );
+    if (picked != null && picked != _sort) {
+      setState(() => _sort = picked);
+      _loadChallenges();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: const Text('Creator Insights'),
-        bottom: TabBar(
-          controller: _tabs,
-          indicatorColor: _accent,
-          indicatorWeight: 3,
-          labelColor: Colors.white,
-          unselectedLabelColor: AppColors.textFaint,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-          tabs: const [
-            Tab(text: 'Overview'),
-            Tab(text: 'Performance'),
-            Tab(text: 'Top Challenges'),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _header(),
+            Expanded(
+              child: RefreshIndicator(
+                color: _lilac,
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                  children: _body(),
+                ),
+              ),
+            ),
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabs,
-        children: const [
-          _OverviewTab(),
-          _PerformanceTab(),
-          _TopChallengesTab(),
+    );
+  }
+
+  Widget _header() => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 8, 16, 4),
+    child: Row(
+      children: [
+        IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+        ),
+        const Expanded(
+          child: Text(
+            'Insights 📈',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'ClashDisplay',
+              wordSpacing: 5,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  List<Widget> _body() {
+    final filter = Align(
+      alignment: Alignment.centerLeft,
+      child: _pill(
+        key: const Key('insights-range'),
+        label: '📅 $_rangeLabel',
+        onTap: _pickRange,
+      ),
+    );
+    if (_loading && _players == null) {
+      return [
+        filter,
+        const SizedBox(height: 140),
+        const Center(child: CircularProgressIndicator(color: _lilac)),
+      ];
+    }
+    if (_failed) {
+      return [
+        filter,
+        const SizedBox(height: 120),
+        const Center(
+          child: Text(
+            "Couldn't load your insights — check your connection",
+            style: TextStyle(color: _muted, fontSize: 13),
+          ),
+        ),
+        Center(
+          child: TextButton(
+            key: const Key('insights-retry'),
+            onPressed: _load,
+            child: const Text('Try again', style: TextStyle(color: _lilac)),
+          ),
+        ),
+      ];
+    }
+    final p = _players!;
+    return [
+      filter,
+      const SizedBox(height: 10),
+      _hero(p),
+      _section('The numbers'),
+      _numbers(p),
+      ..._standing(p),
+      _section(
+        'Your challenges',
+        trailing: _pill(
+          key: const Key('insights-sort'),
+          label: 'Sort: $_sortLabel',
+          onTap: _pickSort,
+          small: true,
+        ),
+      ),
+      ..._challengeList(p),
+      _section('Top fans 🔥'),
+      const Padding(
+        padding: EdgeInsets.only(bottom: 10),
+        child: Text(
+          'Players who took the most of your challenges',
+          style: TextStyle(color: _muted, fontSize: 12),
+        ),
+      ),
+      _fans(p),
+      _section('Gates & rewards'),
+      _gates(),
+      const SizedBox(height: 12),
+      _howYouEarn(),
+    ];
+  }
+
+  Widget _pill({
+    required Key key,
+    required String label,
+    required VoidCallback onTap,
+    bool small = false,
+  }) => GestureDetector(
+    key: key,
+    onTap: onTap,
+    child: Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: small ? 10 : 13,
+        vertical: small ? 5 : 8,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: const Color(0xFF7B2CBF).withValues(alpha: 0.18),
+        border: Border.all(color: _lilac.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: small ? 11 : 13,
+            ),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.expand_more_rounded, color: _lilac, size: 18),
+        ],
+      ),
+    ),
+  );
+
+  Widget _section(String title, {Widget? trailing}) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontFamily: 'ClashDisplay',
+              fontWeight: FontWeight.w600,
+              fontSize: 17,
+              wordSpacing: 4,
+            ),
+          ),
+        ),
+        if (trailing != null) trailing,
+      ],
+    ),
+  );
+
+  Widget _hero(PlayerInsights p) {
+    final best = p.bestDay;
+    return Container(
+      key: const Key('insights-hero'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _lilac.withValues(alpha: 0.35)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF3A1460), Color(0xFF140D2A), Color(0xFF15265C)],
+          stops: [0, 0.55, 1],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'PLAYERS',
+                style: TextStyle(
+                  color: Color(0xFFE6DCFF),
+                  fontSize: 11,
+                  letterSpacing: 1,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              _pill(
+                key: const Key('insights-metric'),
+                label: 'Chart: $_metricLabel',
+                onTap: _pickMetric,
+                small: true,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                _fmt(p.players),
+                key: const Key('insights-players'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'ClashDisplay',
+                  fontWeight: FontWeight.w600,
+                  fontSize: 34,
+                  wordSpacing: 7,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 7),
+                child: Text(
+                  'unique players',
+                  style: TextStyle(color: Color(0xFFE6DCFF), fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 150,
+            child:
+                _chart.isEmpty
+                    ? const Center(
+                      child: Text(
+                        'Nothing to chart yet — drop a challenge ✦',
+                        style: TextStyle(color: _muted, fontSize: 12),
+                      ),
+                    )
+                    : CreatorInsightsChart(points: _chart, color: _lilac),
+          ),
+          if (_metric == 'players' && best != null && best.players > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'Best day: ${best.date} · ${best.players} new player${best.players == 1 ? '' : 's'} 🔥',
+                key: const Key('insights-best-day'),
+                style: const TextStyle(color: Color(0xFFE6DCFF), fontSize: 12),
+              ),
+            ),
         ],
       ),
     );
   }
-}
 
-class _OverviewTab extends StatefulWidget {
-  const _OverviewTab();
-
-  @override
-  State<_OverviewTab> createState() => _OverviewTabState();
-}
-
-class _OverviewTabState extends State<_OverviewTab> {
-  static const _accent = Color(0xFF7B2CBF);
-
-  bool _loading = true;
-  Map<String, dynamic> _insights = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final data = await CreatorAccountService().fetchInsights();
-    if (!mounted) return;
-    setState(() {
-      _insights = data;
-      _loading = false;
-    });
-  }
-
-  int _int(Map? m, String key) => (m?[key] as num?)?.toInt() ?? 0;
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: _accent));
-    }
-    // `GET /creator/insights` (all-time): counts under `summary`, gate
-    // progress under `growth`.
-    final summary = _insights['summary'] as Map<String, dynamic>?;
-    final growth = _insights['growth'] as Map<String, dynamic>?;
-
-    return RefreshIndicator(
-      color: _accent,
-      onRefresh: _load,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Overview',
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            _InsightStatGrid(
-              children: [
-                _stat('Total Challenges', _int(summary, 'totalChallenges'), Icons.flash_on, Colors.amber),
-                _stat('Live Challenges', _int(summary, 'activeChallenges'), Icons.bolt_rounded, _accent),
-                _stat('Completed', _int(summary, 'completedChallenges'), Icons.check_circle_outline, Colors.green),
-                _stat('Followers', _int(summary, 'followers'), Icons.people_rounded, Colors.blue),
-                _stat('Views', _int(summary, 'totalViews'), Icons.visibility_rounded, Colors.teal),
-                _stat('Participants', _int(summary, 'participants'), Icons.groups_rounded, Colors.purple),
-                _stat('Likes', _int(summary, 'totalLikes'), Icons.favorite_rounded, Colors.pinkAccent),
-                _stat('Shares', _int(summary, 'shares'), Icons.share_rounded, Colors.orange),
-              ],
-            ),
-
-            const SizedBox(height: 24),
-            const Text('Gate Rewards',
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: _stat('Total Reward Earned', _int(growth, 'totalGateRewardEarned'), Icons.emoji_events_rounded, Colors.amber)),
-                const SizedBox(width: 10),
-                Expanded(child: _stat('Completed Gates', _int(growth, 'totalCompletedGates'), Icons.verified_rounded, Colors.green)),
-              ],
-            ),
-
-            const SizedBox(height: 24),
-            const Text('Gate Engagement',
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: _stat('Challenges w/ Gates', _int(growth, 'challengesWithGateProgress'), Icons.stairs_rounded, Colors.indigo)),
-                const SizedBox(width: 10),
-                Expanded(child: _stat('Fully Completed', _int(growth, 'completedAllGates'), Icons.done_all_rounded, Colors.green)),
-              ],
-            ),
-          ],
-        ),
+  Widget _numbers(PlayerInsights p) {
+    final s = _summary;
+    final tiles = <(String, String, String)>[
+      ('players', _fmt(p.players), 'Players'),
+      ('entries', _fmt(p.entries), 'Entries'),
+      ('per-player', _fmt(p.entriesPerPlayer), 'Entries / player'),
+      ('aura', '${_fmt(p.auraFromPlayers)} ✦', 'Aura from players'),
+      ('reward', _fmt(_int(s, 'rewardEarned')), 'Reward earned'),
+      ('new-followers', '+${_fmt(p.newFollowers)}', 'New followers'),
+      ('followers', _fmt(_int(s, 'followers')), 'Total followers'),
+      ('views', _fmt(_int(s, 'totalViews')), 'Views'),
+      ('likes', _fmt(_int(s, 'totalLikes')), 'Likes'),
+      ('shares', _fmt(_int(s, 'shares')), 'Shares'),
+      ('challenges', _fmt(_int(s, 'totalChallenges')), 'Challenges'),
+      (
+        'status',
+        '${_int(s, 'activeChallenges')} · ${_int(s, 'completedChallenges')}',
+        'Live · Completed',
       ),
+    ];
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 1.45,
+      children: [
+        for (final (key, value, label) in tiles)
+          Container(
+            key: Key('insights-stat-$key'),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: _card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FittedBox(
+                  child: Text(
+                    value,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontFamily: 'ClashDisplay',
+                      fontWeight: FontWeight.w600,
+                      fontSize: 17,
+                      wordSpacing: 4,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 2,
+                  style: const TextStyle(color: _muted, fontSize: 10.5),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
-  Widget _stat(String label, int value, IconData icon, Color color) =>
-      _InsightStat(label: label, value: value, icon: icon, color: color);
-}
-
-class _PerformanceTab extends StatefulWidget {
-  const _PerformanceTab();
-
-  @override
-  State<_PerformanceTab> createState() => _PerformanceTabState();
-}
-
-class _PerformanceTabState extends State<_PerformanceTab> {
-  static const _card   = Color(0xFF100A20);
-  static const _accent = Color(0xFF7B2CBF);
-
-  static const _dateRanges = ['today', '7d', '30d', '90d', 'year'];
-  static const _dateRangeLabels = {
-    'today': 'Today', '7d': '7D', '30d': '30D', '90d': '90D', 'year': 'Year',
-  };
-  static const _metrics = [
-    'views', 'participants', 'likes', 'shares', 'followers', 'auraEarned', 'rewardEarned', 'attempts',
-  ];
-  static const _metricLabels = {
-    'views': 'Views',
-    'participants': 'Participants',
-    'likes': 'Likes',
-    'shares': 'Shares',
-    'followers': 'Followers',
-    'auraEarned': 'Aura Earned',
-    'rewardEarned': 'Reward Earned',
-    'attempts': 'Attempts',
-  };
-
-  final _service = CreatorAccountService();
-  bool _loading = true;
-  String _dateRange = '30d';
-  String _metric = 'views';
-  List<String> _availableMetrics = _metrics;
-  List<String> _availableDateRanges = _dateRanges;
-  // Labels the backend supplied for its filter options, merged over the const
-  // fallback maps above at display time. `GET /creator/insights/filter-options`
-  // returns each option as a `{value, label}` object, not a bare string.
-  Map<String, String> _dateRangeLabelOverrides = const {};
-  Map<String, String> _metricLabelOverrides = const {};
-  Map<String, dynamic> _overview = {};
-  List<MapEntry<String, num>> _chartPoints = [];
-
-  String _dateRangeLabelOf(String v) =>
-      _dateRangeLabelOverrides[v] ?? _dateRangeLabels[v] ?? v;
-  String _metricLabelOf(String v) =>
-      _metricLabelOverrides[v] ?? _metricLabels[v] ?? v;
-
-  /// Each entry from `/creator/insights/filter-options` is either a bare
-  /// string or a `{value|id|key, label|name}` object. Return the option
-  /// values, recording any backend-supplied display label into [labelSink].
-  static List<String> _parseFilterOptions(
-      dynamic raw, Map<String, String> labelSink) {
-    if (raw is! List) return const [];
-    final out = <String>[];
-    for (final e in raw) {
-      if (e is Map) {
-        final value = (e['value'] ?? e['id'] ?? e['key'] ?? '').toString();
-        if (value.isEmpty) continue;
-        final label = (e['label'] ?? e['name'] ?? '').toString();
-        if (label.isNotEmpty) labelSink[value] = label;
-        out.add(value);
-      } else {
-        final value = e.toString();
-        if (value.isNotEmpty) out.add(value);
-      }
+  /// The Founder card and the Top Creators rank card, each only while the
+  /// admin has that feature on.
+  List<Widget> _standing(PlayerInsights p) {
+    final cfg = AppConfigService.instance;
+    final f = p.founder;
+    final out = <Widget>[const SizedBox(height: 12)];
+    if (cfg.founderCreators.value &&
+        f.enabled &&
+        (f.isFounder || f.joinedInTime)) {
+      out.add(
+        GestureDetector(
+          key: const Key('insights-founder'),
+          onTap:
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const FounderCreatorScreen()),
+              ),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _gold.withValues(alpha: 0.55)),
+              gradient: LinearGradient(
+                colors: [
+                  _gold.withValues(alpha: 0.2),
+                  const Color(0xFF7B2CBF).withValues(alpha: 0.16),
+                  _card,
+                ],
+              ),
+            ),
+            child: Row(
+              children: [
+                const Text('👑', style: TextStyle(fontSize: 28)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        f.isFounder
+                            ? 'Founder Creator'
+                            : 'Become a Founder Creator',
+                        style: const TextStyle(
+                          color: _gold,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        f.isFounder
+                            ? 'Every Aura you earn as a creator counts ×${_fmt(f.multiplier)} ✦'
+                            : '${f.qualifyingChallenges} / ${f.minChallenges} challenges with ${f.minPlayersPerChallenge}+ players — then ×${_fmt(f.multiplier)} Aura',
+                        style: const TextStyle(
+                          color: Color(0xFFF3E6C4),
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: _gold),
+              ],
+            ),
+          ),
+        ),
+      );
+      out.add(const SizedBox(height: 8));
+    }
+    if (cfg.creatorLeaderboard.value) {
+      final rank = p.rank;
+      out.add(
+        GestureDetector(
+          key: const Key('insights-rank'),
+          onTap:
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const LeaderboardScreen(initialTab: 2),
+                ),
+              ),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: _card,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _lilac.withValues(alpha: 0.4)),
+            ),
+            child: Row(
+              children: [
+                const Text('🏆', style: TextStyle(fontSize: 22)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        rank == null
+                            ? 'Not on Top Creators yet'
+                            : '#$rank on Top Creators',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        rank == null
+                            ? 'Get players in your challenges to get ranked ✦'
+                            : rank == 1
+                            ? "You're the GOAT of creators 🐐"
+                            : '${p.gapToNext} more player${p.gapToNext == 1 ? '' : 's'} to pass #${rank - 1} — lock in',
+                        style: const TextStyle(color: _muted, fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: _muted),
+              ],
+            ),
+          ),
+        ),
+      );
     }
     return out;
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _loadFilters();
-    _load();
-  }
+  List<Widget> _challengeList(PlayerInsights p) {
+    final playersOf = {for (final c in p.challenges) '${c['challengeId']}': c};
+    bool isLive(Map<String, dynamic> c) => c['status'] == 'LIVE';
+    final live = _challenges.where(isLive).length;
+    final done = _challenges.length - live;
+    final shown = switch (_status) {
+      'live' => _challenges.where(isLive).toList(),
+      'completed' => _challenges.where((c) => !isLive(c)).toList(),
+      _ => _challenges,
+    };
+    Widget chip(String key, String label) {
+      final on = _status == key;
+      return GestureDetector(
+        key: Key('insights-status-$key'),
+        onTap: () => setState(() => _status = key),
+        child: Container(
+          margin: const EdgeInsets.only(right: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: on ? const Color(0xFFF4F1FF) : _card,
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: on ? const Color(0xFF120C22) : Colors.white,
+              fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 12,
+            ),
+          ),
+        ),
+      );
+    }
 
-  /// Narrows the chip lists if the backend restricts what's available for
-  /// this creator; falls back to the full documented enum otherwise.
-  Future<void> _loadFilters() async {
-    final filters = await _service.fetchInsightsFilterOptions();
-    final metricOverrides = <String, String>{};
-    final dateRangeOverrides = <String, String>{};
-    final metrics =
-        _parseFilterOptions(pickField(filters, ['metrics']), metricOverrides);
-    final dateRanges = _parseFilterOptions(
-        pickField(filters, ['dateRanges', 'dateRange']), dateRangeOverrides);
-    if (!mounted) return;
-    setState(() {
-      if (metrics.isNotEmpty) {
-        _availableMetrics = metrics;
-        _metricLabelOverrides = metricOverrides;
-        if (!metrics.contains(_metric)) _metric = metrics.first;
-      }
-      if (dateRanges.isNotEmpty) {
-        _availableDateRanges = dateRanges;
-        _dateRangeLabelOverrides = dateRangeOverrides;
-        if (!dateRanges.contains(_dateRange)) _dateRange = dateRanges.first;
-      }
-    });
-  }
-
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    final overview = await _service.fetchInsights(dateRange: _dateRange);
-    final rawPoints = await _service.fetchInsightsChart(metric: _metric, dateRange: _dateRange);
-    if (!mounted) return;
-    setState(() {
-      _overview = overview;
-      _chartPoints = rawPoints.map((p) {
-        final label = pickString(p, ['date', 'label', 'day', 'x']);
-        final value = pickInt(p, ['value', 'count', 'y']);
-        return MapEntry(label, value);
-      }).toList();
-      _loading = false;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // `GET /creator/insights?dateRange=` — figures for the selected window.
-    final summary = (_overview['summary'] as Map<String, dynamic>?) ?? const <String, dynamic>{};
-    final views = pickInt(summary, ['totalViews']);
-    final participants = pickInt(summary, ['participants']);
-    final reward = pickInt(summary, ['rewardEarned']);
-    final newFollowers = pickInt(summary, ['newFollowers']);
-    final liveChallenges = pickInt(summary, ['activeChallenges']);
-
-    return RefreshIndicator(
-      color: _accent,
-      onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+    return [
+      Row(
         children: [
-          _chipRow(_availableDateRanges, _dateRangeLabelOf, _dateRange, (r) {
-            setState(() => _dateRange = r);
-            _load();
-          }),
-          const SizedBox(height: 16),
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.only(top: 40),
-              child: Center(child: CircularProgressIndicator(color: _accent)),
-            )
-          else ...[
-            _InsightStatGrid(
-              children: [
-                _stat('Views', views, Icons.visibility_rounded, Colors.blue),
-                _stat('Participants', participants, Icons.groups_rounded, Colors.purple),
-                _stat('Reward Earned', reward, Icons.emoji_events_rounded, Colors.amber),
-                _stat('New Followers', newFollowers, Icons.person_add_alt_1_rounded, Colors.teal),
-              ],
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: _stat('Live Challenges', liveChallenges, Icons.flash_on, Colors.amber),
-            ),
-            const SizedBox(height: 24),
-            Text(_metricLabelOf(_metric),
-                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
-            _chipRow(_availableMetrics, _metricLabelOf, _metric, (m) {
-              setState(() => _metric = m);
-              _load();
-            }),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
-              decoration: BoxDecoration(
-                color: _card,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-              ),
-              child: CreatorInsightsChart(points: _chartPoints),
-            ),
-          ],
+          chip('all', 'All ${_challenges.length}'),
+          chip('live', 'Live $live'),
+          chip('completed', 'Completed $done'),
         ],
       ),
-    );
-  }
-
-  Widget _chipRow(List<String> values, String Function(String) labelOf, String selected,
-      void Function(String) onSelect) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: values
-            .map((v) => Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _chip(labelOf(v), selected == v, () => onSelect(v)),
-                ))
-            .toList(),
-      ),
-    );
-  }
-
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? _accent : _card,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? _accent : Colors.white.withValues(alpha: 0.1)),
+      const SizedBox(height: 10),
+      if (shown.isEmpty)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 18),
+          child: Text(
+            'No challenges here yet',
+            style: TextStyle(color: _muted, fontSize: 13),
+          ),
         ),
-        child: Text(label,
-            style: TextStyle(
-                color: selected ? Colors.white : AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-      ),
-    );
+      for (final c in shown)
+        _challengeCard(c, playersOf['${c['challengeId']}']),
+    ];
   }
 
-  Widget _stat(String label, int value, IconData icon, Color color) =>
-      _InsightStat(label: label, value: value, icon: icon, color: color);
-}
-
-class _TopChallengesTab extends StatefulWidget {
-  const _TopChallengesTab();
-
-  @override
-  State<_TopChallengesTab> createState() => _TopChallengesTabState();
-}
-
-class _TopChallengesTabState extends State<_TopChallengesTab> {
-  static const _card   = Color(0xFF100A20);
-  static const _accent = Color(0xFF7B2CBF);
-
-  static const _sortOptions = {
-    'most_viewed': 'Most Viewed',
-    'most_participated': 'Most Participated',
-    'most_liked': 'Most Liked',
-    'most_shared': 'Most Shared',
-    'highest_aura': 'Highest Aura',
-    'highest_reward': 'Highest Reward',
-    'newest': 'Newest',
-    'oldest': 'Oldest',
-  };
-  static const _dateRanges = ['today', '7d', '30d', '90d', 'year'];
-  static const _dateRangeLabels = {
-    'today': 'Today', '7d': '7D', '30d': '30D', '90d': '90D', 'year': 'Year',
-  };
-
-  final _service = CreatorAccountService();
-  bool _loading = true;
-  bool _loadingMore = false;
-  String _sort = 'most_viewed';
-  String _dateRange = '30d';
-  List<Map<String, dynamic>> _items = [];
-  int _page = 1;
-  int _totalPages = 1;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    final res = await _service.fetchTopChallenges(sort: _sort, dateRange: _dateRange);
-    if (!mounted) return;
-    setState(() {
-      _items = (res['items'] as List).cast<Map<String, dynamic>>();
-      _page = res['page'] as int;
-      _totalPages = res['totalPages'] as int;
-      _loading = false;
-    });
-  }
-
-  Future<void> _loadMore() async {
-    if (_loadingMore || _page >= _totalPages) return;
-    setState(() => _loadingMore = true);
-    final res = await _service.fetchTopChallenges(sort: _sort, dateRange: _dateRange, page: _page + 1);
-    if (!mounted) return;
-    setState(() {
-      _items.addAll((res['items'] as List).cast<Map<String, dynamic>>());
-      _page = res['page'] as int;
-      _totalPages = res['totalPages'] as int;
-      _loadingMore = false;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n.metrics.pixels > n.metrics.maxScrollExtent - 200) _loadMore();
-        return false;
-      },
-      child: RefreshIndicator(
-        color: _accent,
-        onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+  Widget _challengeCard(Map<String, dynamic> c, Map<String, dynamic>? ledger) {
+    final id = '${c['challengeId'] ?? c['_id'] ?? ''}';
+    // Players from the ledger when the window has them; the older stat otherwise.
+    final players =
+        (ledger?['players'] as num?)?.toInt() ?? _int(c, 'participants');
+    final entries = (ledger?['entries'] as num?)?.toInt();
+    final aura = _int(c, 'auraEarned');
+    final reward = _int(c, 'rewardEarned');
+    final thumb = c['thumbnail'] as String? ?? '';
+    return GestureDetector(
+      key: Key('insights-challenge-$id'),
+      onTap:
+          id.isEmpty
+              ? null
+              : () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder:
+                      (_) => CreatorChallengeAnalyticsScreen(challengeId: id),
+                ),
+              ),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: _card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        ),
+        child: Row(
           children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: _dateRanges
-                    .map((r) => Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: _chip(_dateRangeLabels[r]!, _dateRange == r, () {
-                            setState(() => _dateRange = r);
-                            _load();
-                          }),
-                        ))
-                    .toList(),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 46,
+                height: 58,
+                child:
+                    thumb.isEmpty
+                        ? const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [Color(0xFF5B3A8F), Color(0xFF1D1440)],
+                            ),
+                          ),
+                        )
+                        : Image.network(
+                          thumb,
+                          fit: BoxFit.cover,
+                          errorBuilder:
+                              (_, _, _) =>
+                                  const ColoredBox(color: Color(0xFF1D1440)),
+                        ),
               ),
             ),
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: PopupMenuButton<String>(
-                color: const Color(0xFF12102A),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                onSelected: (v) {
-                  setState(() => _sort = v);
-                  _load();
-                },
-                itemBuilder: (_) => _sortOptions.entries
-                    .map((e) => PopupMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(color: Colors.white))))
-                    .toList(),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: _card,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_sortOptions[_sort] ?? 'Sort',
-                          style: const TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.arrow_drop_down_rounded, color: Colors.white54, size: 18),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.only(top: 40),
-                child: Center(child: CircularProgressIndicator(color: _accent)),
-              )
-            else if (_items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 40),
-                child: Center(child: Text('No challenges found', style: TextStyle(color: AppColors.textFaint, fontSize: 13))),
-              )
-            else
-              ..._items.map(_tile),
-            if (_loadingMore)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: Center(child: CircularProgressIndicator(color: _accent, strokeWidth: 2)),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? _accent : _card,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? _accent : Colors.white.withValues(alpha: 0.1)),
-        ),
-        child: Text(label,
-            style: TextStyle(
-                color: selected ? Colors.white : AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-      ),
-    );
-  }
-
-  Widget _tile(Map<String, dynamic> c) {
-    final title = pickString(c, ['title', 'name'], fallback: 'Challenge');
-    final status = pickString(c, ['status', 'submissionStatus']);
-    final views = pickInt(c, ['views', 'viewCount']);
-    final participants = pickInt(c, ['participants', 'participantCount']);
-    final aura = pickField(c, ['aura', 'auraEarned', 'reward', 'rewardEarned']);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
-                if (status.isNotEmpty)
-                  Text(status, style: const TextStyle(color: AppColors.textFaint, fontSize: 11)),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Row(
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.visibility_rounded, color: Colors.white38, size: 13),
-                  const SizedBox(width: 3),
-                  Text('$views', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.groups_rounded, color: Colors.white38, size: 13),
-                  const SizedBox(width: 3),
-                  Text('$participants', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                ],
-              ),
-              if (aura != null) ...[
-                const SizedBox(height: 3),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.auto_awesome, color: Color(0xFFFFD700), size: 12),
-                    const SizedBox(width: 3),
-                    Text('$aura', style: const TextStyle(color: Color(0xFFFFD700), fontWeight: FontWeight.bold, fontSize: 12)),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One Insights stat card: icon, value and label, vertically centred. Shared
-/// by the Overview and Performance tabs so both look the same.
-class _InsightStat extends StatelessWidget {
-  final String label;
-  final int value;
-  final IconData icon;
-  final Color color;
-
-  const _InsightStat({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF100A20),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(radius: 16, backgroundColor: color.withValues(alpha: 0.15), child: Icon(icon, color: color, size: 16)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('$value', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17)),
-                Text(label,
+                  Text(
+                    (c['title'] as String?) ?? '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    [
+                      '$players player${players == 1 ? '' : 's'}',
+                      if (entries != null) '$entries entries',
+                      '${_fmt(_int(c, 'views'))} views',
+                    ].join(' · '),
+                    style: const TextStyle(color: _muted, fontSize: 11),
+                  ),
+                  Text(
+                    '❤️ ${_fmt(_int(c, 'likes'))} · ↗ ${_fmt(_int(c, 'shares'))}',
+                    style: const TextStyle(color: _muted, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '+${_fmt(aura)} ✦',
+                  style: const TextStyle(
+                    color: _gold,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+                if (reward > 0)
+                  Text(
+                    '+${_fmt(reward)} reward',
+                    style: const TextStyle(color: _muted, fontSize: 10.5),
+                  ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _fans(PlayerInsights p) {
+    if (p.topFans.isEmpty) {
+      return const Text(
+        'Your top fans show up here once players take your challenges ✦',
+        key: Key('insights-fans-empty'),
+        style: TextStyle(color: _muted, fontSize: 12.5),
+      );
+    }
+    return SizedBox(
+      height: 112,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: p.topFans.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final f = p.topFans[i];
+          final name =
+              ((f['displayName'] as String?)?.trim().isNotEmpty ?? false)
+                  ? f['displayName'] as String
+                  : (f['profileName'] as String? ?? 'Player');
+          final taken = _int(f, 'challenges');
+          return Container(
+            key: Key('insights-fan-$i'),
+            width: 86,
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+            decoration: BoxDecoration(
+              color: _card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color:
+                    i == 0
+                        ? _gold.withValues(alpha: 0.6)
+                        : Colors.white.withValues(alpha: 0.08),
+              ),
+            ),
+            child: Column(
+              children: [
+                AvatarWidget(
+                  photoUrl: f['avatar'] as String? ?? '',
+                  fallbackText: name.isEmpty ? '?' : name[0].toUpperCase(),
+                  radius: 18,
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  i == 0 ? '#1 fan · $taken taken' : '$taken taken',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: i == 0 ? _gold : _muted,
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _gates() {
+    final g = _growth;
+    final tiles = [
+      (
+        'gate-reward',
+        _fmt(_int(g, 'totalGateRewardEarned')),
+        'Gate reward earned',
+      ),
+      (
+        'gates-completed',
+        _fmt(_int(g, 'totalCompletedGates')),
+        'Gates completed',
+      ),
+      (
+        'gates-challenges',
+        _fmt(_int(g, 'challengesWithGateProgress')),
+        'Challenges with gates',
+      ),
+      ('gates-all-done', _fmt(_int(g, 'completedAllGates')), 'All gates done'),
+    ];
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 2.4,
+      children: [
+        for (final (key, value, label) in tiles)
+          Container(
+            key: Key('insights-stat-$key'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: _card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontFamily: 'ClashDisplay',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    wordSpacing: 3.5,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: const TextStyle(color: _muted, fontSize: 10.5),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _howYouEarn() {
+    final cfg = AppConfigService.instance;
+    final per = cfg.auraPerPlayer;
+    final text =
+        per > 0
+            ? '+$per Aura for every player in each challenge. Same player twice in one challenge = $per. Same player in two of your challenges = ${per * 2}.'
+                '${cfg.founderCreators.value ? ' Founder Creators get ×${_fmt(cfg.founderMultiplier)}.' : ''}'
+            : 'Creators earn no Aura per player right now.';
+    return Container(
+      key: const Key('insights-how-you-earn'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'HOW YOU EARN AURA ✦',
+            style: TextStyle(color: _muted, fontSize: 10.5, letterSpacing: 0.8),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12.5,
+              height: 1.45,
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Two-column grid of [_InsightStat] cards with a fixed row height (grown with
-/// the user's text size). A width-based aspect ratio made the cards very tall
-/// on phones, leaving the value and label stranded at the top.
-class _InsightStatGrid extends StatelessWidget {
-  final List<Widget> children;
-
-  const _InsightStatGrid({required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final extent = MediaQuery.textScalerOf(context).scale(44) + 28;
-    return GridView(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        mainAxisExtent: extent,
-      ),
-      children: children,
     );
   }
 }
