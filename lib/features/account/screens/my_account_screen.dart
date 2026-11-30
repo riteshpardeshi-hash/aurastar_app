@@ -1,6 +1,10 @@
 import '../../../core/services/analytics_service.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../../core/services/badges_service.dart';
+import '../widgets/profile_badges.dart';
+import '../widgets/profile_galaxy.dart';
+import '../widgets/profile_invite_card.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import '../../../core/services/api_client.dart';
@@ -308,10 +312,12 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
   static const _gold = Color(0xFFF5C451);
 
   bool _loading = true;
-  // Videos | Ranks | Cards.
+  // Videos | Saved | Cards.
   int _tab = 0;
   MyRanks? _ranks;
   bool _ranksLoading = true;
+  // Null until loaded, or when the server has no /aura/badges (section hidden).
+  List<ProfileBadge>? _badges;
   String? _error;
   String? _uid;
   Map<String, dynamic> _profile = {};
@@ -404,6 +410,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
       });
     }
     _loadRanks();
+    _loadBadges();
     try {
       final uid = await ApiClient().userId;
       final results = await Future.wait<dynamic>([
@@ -463,6 +470,12 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
       if (ranks != null) _ranks = ranks;
       _ranksLoading = false;
     });
+  }
+
+  Future<void> _loadBadges() async {
+    final badges = await BadgesService().fetchBadges();
+    if (!mounted || badges == null) return;
+    setState(() => _badges = badges);
   }
 
   Future<void> _reloadRewards() async {
@@ -587,337 +600,6 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
     );
   }
 
-  Widget _countCell({
-    Key? key,
-    required String value,
-    required String label,
-    Color valueColor = Colors.white,
-    VoidCallback? onTap,
-  }) {
-    return GestureDetector(
-      key: key,
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                fontFamily: 'ClashDisplay',
-                fontWeight: FontWeight.w600,
-                fontSize: 18,
-                wordSpacing: 4,
-                color: valueColor,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(
-    BuildContext context,
-    int totalRewards,
-    AuraTier tier, {
-    required int level,
-    required VoidCallback onLevelTap,
-  }) {
-    final photoUrl =
-        (_profile['avatar'] as String? ?? '').isNotEmpty
-            ? _profile['avatar'] as String
-            : _profile['profileImageUrl'] as String? ?? '';
-    final city =
-        (_profile['city'] as Map<String, dynamic>?)?['name'] as String? ?? '';
-    final gender = (_profile['gender'] as String? ?? '').trim();
-    final place = [city, gender].where((s) => s.isNotEmpty).join(' · ');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            GestureDetector(
-              key: const Key('profile-avatar'),
-              onTap: _openEditProfile,
-              child: Stack(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: SweepGradient(
-                        colors: [
-                          Color(0xFFB62FD6),
-                          Color(0xFF2F7BFF),
-                          Color(0xFFB62FD6),
-                        ],
-                      ),
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: _bg,
-                        shape: BoxShape.circle,
-                      ),
-                      child: AvatarWidget(
-                        photoUrl: photoUrl,
-                        fallbackText: _displayName[0].toUpperCase(),
-                        radius: 36,
-                        backgroundColor: _accent.withValues(alpha: 0.20),
-                        textStyle: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 2,
-                    right: 2,
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: _accent,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: _bg, width: 2),
-                      ),
-                      child: const Icon(
-                        Icons.edit,
-                        color: Colors.white,
-                        size: 11,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _countCell(
-                    key: const Key('profile-count-videos'),
-                    value: _fmt(_videos.length),
-                    label: 'Videos',
-                    onTap: () => setState(() => _tab = 0),
-                  ),
-                  _countCell(
-                    key: const Key('profile-count-aura'),
-                    value: _fmt(totalRewards),
-                    label: 'Aura',
-                  ),
-                  _countCell(
-                    key: const Key('profile-count-level'),
-                    value: 'L$level',
-                    label: 'Level',
-                    onTap: onLevelTap,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Flexible(
-              child: Text(
-                _displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              key: const Key('profile-tier-chip'),
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(
-                color: tier.color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: tier.color.withValues(alpha: 0.45)),
-              ),
-              child: Text(
-                tier.name,
-                style: TextStyle(
-                  color: tier.color,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (place.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                color: Colors.white38,
-                size: 14,
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  place,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-        // Client, 27 Nov 2026 (option B2): all your ranks right under your
-        // name — best region rank first, then challenges most recent first.
-        _buildRankCardsRow(context),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _pillButton(
-                key: const Key('profile-edit'),
-                label: 'Edit profile',
-                onTap: _openEditProfile,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _pillButton(
-                key: const Key('profile-share'),
-                label: 'Share profile',
-                onTap: _shareProfile,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _pillButton({
-    Key? key,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      key: key,
-      onTap: onTap,
-      child: Container(
-        height: 38,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ── Highlights (round bubbles) ───────────────────────────────────────────────
-  Widget _highlight({
-    required Key key,
-    required String label,
-    required Color ring,
-    required Widget child,
-    required VoidCallback onTap,
-    String? badge,
-  }) {
-    return GestureDetector(
-      key: key,
-      onTap: onTap,
-      child: SizedBox(
-        width: 64,
-        child: Column(
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: _card,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: ring, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: ring.withValues(alpha: 0.25),
-                        blurRadius: 10,
-                      ),
-                    ],
-                  ),
-                  child: child,
-                ),
-                if (badge != null)
-                  Positioned(
-                    right: -4,
-                    top: -4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _accent,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: _bg, width: 1.5),
-                      ),
-                      child: Text(
-                        badge,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 5),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 10.5),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<void> _showSheet(Widget Function(BuildContext) builder) {
     return showModalBottomSheet<void>(
       context: context,
@@ -950,122 +632,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
     );
   }
 
-  Widget _buildHighlights(
-    BuildContext context,
-    int totalRewards,
-    int level,
-    String? tierName,
-    Map<String, dynamic>? levelProgressData,
-    AuraTier tier,
-  ) {
-    final (String creatorLabel, VoidCallback creatorTap) =
-        _isCreator
-            ? (
-              'Creator',
-              () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const CreatorActivityScreen(),
-                ),
-              ),
-            )
-            : (
-              switch (_creatorStep) {
-                'PENDING_REVIEW' => 'In review',
-                'CHANGES_REQUESTED' => 'Fix & resend',
-                'REJECTED' => 'Re-apply',
-                _ => 'Go creator',
-              },
-              () async {
-                AnalyticsService().logAuraCreatorJoinClick('profile_banner');
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const CreateCreatorProfileScreen(),
-                  ),
-                );
-                // This tab stays mounted in the shell, so it won't re-init on return.
-                _refreshCreatorStatus();
-              },
-            );
-    final claimable =
-        _rewards
-            .where(
-              (r) =>
-                  r['rewardType'] == 'coupon_code' && r['status'] == 'active',
-            )
-            .length;
-
-    return SizedBox(
-      height: 76,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          // Coupons switched off by an admin (ADR 119): the coupon wallet is hidden.
-          ValueListenableBuilder<bool>(
-            valueListenable: AppConfigService.instance.couponsEnabled,
-            builder:
-                (context, on, _) =>
-                    !on
-                        ? const SizedBox.shrink()
-                        : _highlight(
-                          key: const Key('highlight-rewards'),
-                          label: 'Rewards',
-                          ring: _gold,
-                          badge: claimable > 0 ? '$claimable' : null,
-                          child: const Text(
-                            '🎁',
-                            style: TextStyle(fontSize: 20),
-                          ),
-                          onTap: () async {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const RewardsScreen(),
-                              ),
-                            );
-                            await _reloadRewards();
-                          },
-                        ),
-          ),
-          if (_referralCode.isNotEmpty)
-            _highlight(
-              key: const Key('highlight-invite'),
-              label: 'Invite',
-              ring: const Color(0xFF4FA3FF),
-              child: const Text('🤝', style: TextStyle(fontSize: 20)),
-              onTap: () => _showSheet((ctx) => _buildReferralCard(ctx)),
-            ),
-          _highlight(
-            key: const Key('highlight-creator'),
-            label: creatorLabel,
-            ring: _isCreator ? _accent : Colors.white.withValues(alpha: 0.25),
-            child: const Text('🎬', style: TextStyle(fontSize: 20)),
-            onTap: creatorTap,
-          ),
-          _highlight(
-            key: const Key('highlight-saved'),
-            label: 'Saved',
-            ring: const Color(0xFFFF5EA8),
-            child: const Icon(
-              Icons.bookmark_rounded,
-              color: Colors.white,
-              size: 22,
-            ),
-            onTap:
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const SavedChallengesScreen(),
-                  ),
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── Tabs: Videos | Cards ────────────────────────────────────────────
+  // ── Tabs: Videos | Saved | Cards ────────────────────────────────────────────
   Widget _buildTabBar() {
     Widget tab(int i, IconData icon, String label) {
       final on = _tab == i;
@@ -1114,7 +681,8 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
     return Row(
       children: [
         tab(0, Icons.grid_view_rounded, 'Videos'),
-        tab(1, Icons.style_rounded, 'Cards'),
+        tab(1, Icons.bookmark_rounded, 'Saved'),
+        tab(2, Icons.style_rounded, 'Cards'),
       ],
     );
   }
@@ -1278,181 +846,6 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
             .firstOrNull;
     final score = (data['aiScore'] as num?)?.toInt() ?? auraPoints;
     return rank == null ? '+$auraPoints' : '$score · #$rank';
-  }
-
-  /// Region ranks best first (unranked last), then challenges in the server's
-  /// order: most recently played first, then best rank.
-  List<_RankCardData> get _rankCards {
-    final ranks = _ranks;
-    if (ranks == null) return const [];
-    final regions = [
-      if (ranks.global != null) ('global', ranks.global!),
-      if (ranks.country != null) ('country', ranks.country!),
-      if (ranks.city != null) ('city', ranks.city!),
-    ].._sortRegionsBestFirst();
-    return [
-      for (final (scope, r) in regions)
-        _RankCardData(
-          key: 'region-$scope',
-          label: r.name,
-          rank: r.rank,
-          total: r.total,
-          onTap: () => _openAuraFarmers(scope),
-        ),
-      for (final c in ranks.challenges)
-        _RankCardData(
-          key: 'challenge-${c.challengeId}',
-          label: c.title,
-          rank: c.rank,
-          total: c.total,
-          onTap:
-              () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder:
-                      (_) => ChallengeLeaderboardScreen(
-                        challengeId: c.challengeId,
-                        challengeTitle: c.title,
-                      ),
-                ),
-              ),
-        ),
-    ];
-  }
-
-  static String _rankCardLine(int? rank, int? total) {
-    if (rank == null) return 'not ranked yet';
-    if (rank == 1) return 'GOAT 🐐';
-    if (total != null && total > 0) {
-      final pct = (rank / total * 100).ceil();
-      if (pct <= 10) return 'top $pct% 🔥';
-      return 'of ${_fmtStatic(total)}';
-    }
-    return 'keep farming ✦';
-  }
-
-  Widget _buildRankCardsRow(BuildContext context) {
-    final cards = _rankCards;
-    if (cards.isEmpty) {
-      if (_ranksLoading) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Text(
-          'No ranks yet — take a challenge and start farming aura ✦',
-          key: const Key('profile-ranks-empty'),
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
-        ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Your ranks',
-                style: TextStyle(
-                  fontFamily: 'ClashDisplay',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 16,
-                  wordSpacing: 3.5,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-            SeeAllLink(
-              key: const Key('profile-ranks-see-all'),
-              count: cards.length,
-              onTap: () => _openAllRanks(context),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 96,
-          child: ListView.separated(
-            key: const Key('profile-rank-cards'),
-            scrollDirection: Axis.horizontal,
-            itemCount: cards.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, i) => _rankCard(cards[i]),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _rankCard(_RankCardData c) {
-    final tint = switch (c.rank) {
-      1 => const Color(0xFF4ADE80),
-      2 || 3 => _gold,
-      _ => null,
-    };
-    return GestureDetector(
-      key: Key('rank-card-${c.key}'),
-      onTap: c.onTap,
-      child: Container(
-        width: 112,
-        padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: (tint ?? Colors.white).withValues(
-              alpha: tint == null ? 0.08 : 0.45,
-            ),
-          ),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              (tint ?? Colors.white).withValues(
-                alpha: tint == null ? 0.03 : 0.16,
-              ),
-              _card,
-            ],
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              c.label.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 9.5,
-                letterSpacing: 1.2,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              c.rank == null ? '–' : '#${c.rank}',
-              style: const TextStyle(
-                fontFamily: 'ClashDisplay',
-                fontWeight: FontWeight.w600,
-                fontSize: 24,
-                wordSpacing: 5,
-                color: Colors.white,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              _rankCardLine(c.rank, c.total),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: tint ?? AppColors.textMuted,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   /// "See All": every rank on its own page.
@@ -1826,247 +1219,6 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
     );
   }
 
-  // ── Referral card ─────────────────────────────────────────────────────────────
-  Widget _buildReferralCard(BuildContext context) {
-    // GET /referrals's live response names this field `code`, not the
-    // `referralCode` the OpenAPI spec documents (confirmed against the
-    // running backend) — read both so a future spec-alignment fix on either
-    // side doesn't silently re-break this.
-    final referralCode =
-        _referral?['code'] as String? ??
-        _referral?['referralCode'] as String? ??
-        '';
-    if (referralCode.isEmpty) return const SizedBox.shrink();
-
-    final link = 'https://aura-app-efae1.web.app/ref/$referralCode';
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _accent.withValues(alpha: 0.25)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'REFER TO FRIENDS',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Share your code. When your friend completes a challenge, you earn 50 Auras!',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    'Tap to copy Referral code',
-                    style: TextStyle(color: AppColors.textFaint, fontSize: 9),
-                  ),
-                  const SizedBox(height: 5),
-                  GestureDetector(
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: referralCode));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Referral code copied!'),
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _accent,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _accent.withValues(alpha: 0.40),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        referralCode,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          if (_referralStatsDetail != null) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                _referralStatChip(
-                  Icons.people_alt_rounded,
-                  '${((_referralStatsDetail!['totalReferrals'] ?? _referralStatsDetail!['total']) as num?)?.toInt() ?? 0}',
-                  'Referred',
-                ),
-                const SizedBox(width: 10),
-                _referralStatChip(
-                  Icons.diamond_rounded,
-                  '${((_referralStatsDetail!['auraEarned'] ?? _referralStatsDetail!['totalAuraEarned'] ?? _referralStatsDetail!['earnedAura']) as num?)?.toInt() ?? 0}',
-                  'Auras Earned',
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 16),
-          GestureDetector(
-            onTap: () {
-              AnalyticsService().logShare(contentType: 'referral');
-              Share.share(
-                '🎯 Join Aura Arena — copy viral challenges and earn real rewards!\n\n'
-                'Use my referral code: $referralCode\n\n'
-                '👉 $link\n\n'
-                'Complete any challenge after signing up and I earn 50 bonus Auras! 🏆',
-                sharePositionOrigin: shareOrigin(context),
-              );
-            },
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF7B2CBF), Color(0xFF4B6EF6)],
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.share_rounded, color: Colors.white, size: 16),
-                    SizedBox(width: 8),
-                    Text(
-                      'SHARE REFERRAL LINK',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          GestureDetector(
-            onTap: () => _showReferralsSheet(context),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: _accent.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _accent.withValues(alpha: 0.25)),
-              ),
-              child: const Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.people_outline_rounded,
-                      color: Color(0xFFD4A8FF),
-                      size: 16,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'VIEW REFERRED USERS',
-                      style: TextStyle(
-                        color: Color(0xFFD4A8FF),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _referralStatChip(IconData icon, String value, String label) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: const Color(0xFFD4A8FF), size: 15),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _showReferralsSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -2364,8 +1516,22 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                         ),
                       ),
                     ),
+                    _headerPill(
+                      key: const Key('profile-share'),
+                      icon: Icons.ios_share_rounded,
+                      label: 'Share',
+                      onTap: _shareProfile,
+                    ),
+                    const SizedBox(width: 6),
+                    _headerPill(
+                      key: const Key('profile-edit'),
+                      icon: Icons.edit_rounded,
+                      label: 'Edit',
+                      onTap: _openEditProfile,
+                    ),
                     IconButton(
                       key: const Key('profile-settings'),
+                      tooltip: 'Settings',
                       icon: const Icon(
                         Icons.settings_outlined,
                         color: Colors.white,
@@ -2381,13 +1547,53 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                _buildHeader(
-                  context,
+                _buildGalaxy(context),
+                const SizedBox(height: 10),
+                Center(
+                  child: Text(
+                    _displayName,
+                    style: const TextStyle(
+                      fontFamily: 'ClashDisplay',
+                      fontWeight: FontWeight.w600,
+                      fontSize: 22,
+                      wordSpacing: 4.8,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                if (_cityName.isNotEmpty)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      // A location icon, not the 📍 pin (client, 30 Nov 2026).
+                      child: Row(
+                        key: const Key('profile-city'),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.location_on_rounded,
+                            size: 14,
+                            color: AppColors.textMuted,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            _cityName,
+                            style: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                _buildLevelCard(
                   totalRewards,
+                  level,
                   tier,
-                  level: level,
-                  onLevelTap:
+                  levelProgressData,
+                  onTap:
                       () => _showSheet(
                         (_) => _buildAuraPointsCard(
                           totalRewards,
@@ -2397,22 +1603,31 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                         ),
                       ),
                 ),
-                const SizedBox(height: 14),
-                _buildHighlights(
-                  context,
-                  totalRewards,
-                  level,
-                  tierName,
-                  levelProgressData,
-                  tier,
-                ),
-                const SizedBox(height: 4),
+                ..._buildBadgesSection(context),
+                if (_referralCode.isNotEmpty) ...[
+                  _sectionTitle(
+                    'Invite your squad 🤝',
+                    trailing: '+$_perFriendAura Aura each',
+                  ),
+                  InviteSquadCard(
+                    code: _referralCode,
+                    perFriend: _perFriendAura,
+                    joined: _friendsJoined,
+                    earned: _referralAuraEarned,
+                    onInvite: _shareProfile,
+                    onViewFriends: () => _showReferralsSheet(context),
+                  ),
+                ],
+                ..._buildCreatorSection(context),
+                ..._buildRewardsSection(context),
+                const SizedBox(height: 10),
                 _buildTabBar(),
                 const SizedBox(height: 12),
-                if (_tab == 0) ...[
-                  _buildMyVideosSection(context),
-                  _SavedChallengesGrid(challenges: _savedChallenges),
-                ] else
+                if (_tab == 0)
+                  _buildMyVideosSection(context)
+                else if (_tab == 1)
+                  _buildSavedTab()
+                else
                   _buildCardsTab(),
                 const SizedBox(height: 24),
               ],
@@ -2420,6 +1635,477 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  // ── G1 "Your galaxy" profile (client, 30 Nov 2026) ─────────────────────────
+
+  String get _cityName =>
+      (_profile['city'] as Map<String, dynamic>?)?['name'] as String? ?? '';
+
+  int get _perFriendAura =>
+      (_referralStatsDetail?['auraPerReferral'] as num?)?.toInt() ?? 50;
+  int get _friendsJoined =>
+      (_referralStatsDetail?['usedCount'] as num?)?.toInt() ??
+      (_referral?['usedCount'] as num?)?.toInt() ??
+      0;
+  int get _referralAuraEarned =>
+      (_referralStatsDetail?['totalAuraEarned'] as num?)?.toInt() ??
+      _friendsJoined * _perFriendAura;
+
+  Widget _headerPill({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      key: key,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: galaxyLilac.withValues(alpha: 0.22)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: Colors.white),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Your ranks as planets: Global, country, city, then your two most recent
+  /// challenge ranks. Better rank = closer orbit.
+  List<GalaxyPlanet> get _planets {
+    final ranks = _ranks;
+    if (ranks == null) return const [];
+    final regions = [
+      if (ranks.global != null) ('global', ranks.global!),
+      if (ranks.country != null) ('country', ranks.country!),
+      if (ranks.city != null) ('city', ranks.city!),
+    ];
+    return [
+      for (final (scope, r) in regions)
+        if (r.rank != null)
+          GalaxyPlanet(
+            key: 'region-$scope',
+            label: r.name,
+            rank: r.rank,
+            onTap: () => _openAuraFarmers(scope),
+          ),
+      for (final c in ranks.challenges.where((c) => c.rank != null).take(2))
+        GalaxyPlanet(
+          key: 'challenge-${c.challengeId}',
+          label: c.title,
+          rank: c.rank,
+          onTap:
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder:
+                      (_) => ChallengeLeaderboardScreen(
+                        challengeId: c.challengeId,
+                        challengeTitle: c.title,
+                      ),
+                ),
+              ),
+        ),
+    ];
+  }
+
+  Widget _buildGalaxy(BuildContext context) {
+    final photoUrl =
+        (_profile['avatar'] as String? ?? '').isNotEmpty
+            ? _profile['avatar'] as String
+            : _profile['profileImageUrl'] as String? ?? '';
+    final planets = _planets;
+    return Column(
+      children: [
+        ProfileGalaxy(
+          key: const Key('profile-galaxy'),
+          planets: planets,
+          avatar: GestureDetector(
+            key: const Key('profile-avatar'),
+            onTap: _openEditProfile,
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: AvatarWidget(
+                photoUrl: photoUrl,
+                fallbackText: _displayName[0].toUpperCase(),
+                radius: 32,
+                backgroundColor: _accent.withValues(alpha: 0.3),
+                textStyle: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Client, 30 Nov 2026: no "each planet is one of your ranks" line;
+        // tapping a planet explains itself. "See all" is the shared link.
+        if (planets.isEmpty)
+          Padding(
+            key: const Key('profile-galaxy-legend'),
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              _ranksLoading
+                  ? ' '
+                  : 'Take a challenge to put your first planet in orbit ✦',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+            ),
+          )
+        else
+          Center(
+            child: SeeAllLink(
+              key: const Key('profile-ranks-see-all'),
+              onTap: () => _openAllRanks(context),
+              count: planets.length,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildLevelCard(
+    int totalRewards,
+    int level,
+    AuraTier tier,
+    Map<String, dynamic>? levelProgressData, {
+    required VoidCallback onTap,
+  }) {
+    final pct = ((levelProgressData?['pct'] as num?) ?? 0).toDouble().clamp(
+      0.0,
+      1.0,
+    );
+    final toNext = (levelProgressData?['auraToNextLevel'] as num?)?.toInt();
+    return GestureDetector(
+      key: const Key('profile-level-card'),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.04),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: galaxyLilac.withValues(alpha: 0.2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Level $level',
+                  style: const TextStyle(
+                    fontFamily: 'ClashDisplay',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 17,
+                    wordSpacing: 3.7,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  key: const Key('profile-tier-chip'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: galaxyLilac.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Text(
+                    tier.name,
+                    style: const TextStyle(
+                      color: galaxyLilac,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  _fmt(totalRewards),
+                  key: const Key('profile-aura'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Text(
+                  ' Aura',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                height: 8,
+                child: Stack(
+                  children: [
+                    Container(color: Colors.white.withValues(alpha: 0.08)),
+                    FractionallySizedBox(
+                      widthFactor: pct,
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [galaxyMagenta, galaxyBlue],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Text(
+                  toNext == null
+                      ? 'Tap to see every level'
+                      : 'Level ${level + 1} at ${_fmt(totalRewards + toNext)}',
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 11,
+                  ),
+                ),
+                const Spacer(),
+                if (toNext != null)
+                  Text(
+                    toNext > 0 ? '$toNext Aura to go 🔥' : 'Level up ready! ✦',
+                    key: const Key('profile-aura-to-next'),
+                    style: const TextStyle(
+                      color: galaxyLilac,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(
+    String title, {
+    String? trailing,
+    VoidCallback? onTrailingTap,
+    Key? trailingKey,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 20, 2, 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontFamily: 'ClashDisplay',
+                fontWeight: FontWeight.w600,
+                fontSize: 17,
+                wordSpacing: 3.7,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          if (trailing != null)
+            GestureDetector(
+              key: trailingKey,
+              onTap: onTrailingTap,
+              child: Text(
+                trailing,
+                style: const TextStyle(
+                  color: galaxyLilac,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _hint(String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+    child: Text(
+      text,
+      style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+    ),
+  );
+
+  List<Widget> _buildBadgesSection(BuildContext context) {
+    final badges = _badges;
+    if (badges == null || badges.isEmpty) return const [];
+    final earned = badges.where((b) => b.unlocked).length;
+    final preview = previewBadges(badges);
+    return [
+      _sectionTitle(
+        'Badges 🏅',
+        trailing: '$earned of ${badges.length} · See all ›',
+        trailingKey: const Key('profile-badges-see-all'),
+        onTrailingTap: () => showAllBadgesSheet(context, badges),
+      ),
+      _hint('Hit a goal to earn a badge — each one gives you bonus Aura.'),
+      GestureDetector(
+        onTap: () => showAllBadgesSheet(context, badges),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final b in preview) Expanded(child: BadgeHex(badge: b)),
+            for (var i = preview.length; i < 4; i++)
+              const Expanded(child: SizedBox()),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  /// Creator Tools for creators; for players the application, with its status.
+  (String, VoidCallback) _creatorAction(BuildContext context) {
+    if (_isCreator) {
+      return (
+        'Open Creator Tools ›',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CreatorActivityScreen()),
+        ),
+      );
+    }
+    return (
+      switch (_creatorStep) {
+        'PENDING_REVIEW' => 'In review ⏳',
+        'CHANGES_REQUESTED' => 'Fix & resend ›',
+        'REJECTED' => 'Re-apply ›',
+        _ => 'Go creator ›',
+      },
+      () async {
+        AnalyticsService().logAuraCreatorJoinClick('profile_banner');
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CreateCreatorProfileScreen()),
+        );
+        // This tab stays mounted in the shell, so it won't re-init on return.
+        _refreshCreatorStatus();
+      },
+    );
+  }
+
+  List<Widget> _buildCreatorSection(BuildContext context) {
+    final (label, onTap) = _creatorAction(context);
+    return [
+      _sectionTitle(
+        'Creator 🎬',
+        trailing: label,
+        trailingKey: const Key('profile-creator'),
+        onTrailingTap: onTap,
+      ),
+      GestureDetector(
+        onTap: onTap,
+        child: _hint(
+          _isCreator
+              ? 'Your challenges, entries and insights live here.'
+              : 'Make your own challenges for others to farm aura on.',
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _buildRewardsSection(BuildContext context) {
+    final claimable =
+        _rewards
+            .where(
+              (r) =>
+                  r['rewardType'] == 'coupon_code' && r['status'] == 'active',
+            )
+            .length;
+    return [
+      // Coupons switched off by an admin (ADR 119): the coupon wallet is hidden.
+      ValueListenableBuilder<bool>(
+        valueListenable: AppConfigService.instance.couponsEnabled,
+        builder: (context, on, _) {
+          if (!on) return const SizedBox.shrink();
+          Future<void> open() async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const RewardsScreen()),
+            );
+            await _reloadRewards();
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sectionTitle(
+                'Rewards 🎁',
+                trailing: claimable > 0 ? '$claimable to claim ›' : 'Open ›',
+                trailingKey: const Key('profile-rewards'),
+                onTrailingTap: open,
+              ),
+              GestureDetector(
+                onTap: open,
+                child: _hint('Coupons, bonuses and prizes you have won.'),
+              ),
+            ],
+          );
+        },
+      ),
+    ];
+  }
+
+  Widget _buildSavedTab() {
+    if (_savedChallenges.isEmpty) {
+      return _emptyNote(
+        'Nothing saved yet',
+        'Tap 🔖 on any challenge to keep it for later.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SavedChallengesGrid(challenges: _savedChallenges),
+        Center(
+          child: SeeAllLink(
+            key: const Key('profile-saved-see-all'),
+            onTap:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SavedChallengesScreen(),
+                  ),
+                ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -2753,22 +2439,6 @@ class _ReferralsSheetState extends State<_ReferralsSheet> {
           ),
     );
   }
-}
-
-class _RankCardData {
-  final String key;
-  final String label;
-  final int? rank;
-  final int? total;
-  final VoidCallback onTap;
-
-  const _RankCardData({
-    required this.key,
-    required this.label,
-    required this.rank,
-    required this.total,
-    required this.onTap,
-  });
 }
 
 extension on List<(String, RankEntry)> {

@@ -55,31 +55,44 @@ void main() {
   });
 
   testWidgets(
-      'shows the server-provided level/tier, not a locally-recomputed one',
-      (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: MyAccountScreen()));
+    'shows the server-provided level/tier, not a locally-recomputed one',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: MyAccountScreen()));
 
-    // Real network calls run through the real event loop even when mocked.
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
-    await tester.pump();
+      // Real network calls run through the real event loop even when mocked.
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
 
-    expect(tester.takeException(), isNull,
-        reason: '_HorizontalTierCard used to overflow its fixed 148px height '
+      expect(
+        tester.takeException(),
+        isNull,
+        reason:
+            '_HorizontalTierCard used to overflow its fixed 148px height '
             'whenever an unlocked tier has a reward to show (true for every '
-            'user, since Rookie is always unlocked and always has one)');
+            'user, since Rookie is always unlocked and always has one)',
+      );
 
-    // Profile redesign (27 Nov 2026): the level shows in the header counts.
-    expect(find.text('L42'), findsOneWidget,
-        reason: 'level must come from the profile API field (42), not '
-            'auraPoints ~/ 1300 + 1 (which would give 1 for 500 points)');
-    // _RewardsSection's ladder legitimately lists every tier name
-    // (including "Elite") regardless of the current tier, so this only
-    // confirms the real tier renders somewhere — the level assertion above
-    // is what actually pins down the fix.
-    expect(find.text('Elite'), findsWidgets,
-        reason: 'tier must come from the profile API field (elite), not '
-            'be recomputed from a level threshold (which would give Rookie)');
-  });
+      // Galaxy profile (30 Nov 2026): the level shows on the level card.
+      expect(
+        find.text('Level 42'),
+        findsOneWidget,
+        reason:
+            'level must come from the profile API field (42), not '
+            'auraPoints ~/ 1300 + 1 (which would give 1 for 500 points)',
+      );
+      // _RewardsSection's ladder legitimately lists every tier name
+      // (including "Elite") regardless of the current tier, so this only
+      // confirms the real tier renders somewhere — the level assertion above
+      // is what actually pins down the fix.
+      expect(
+        find.text('Elite'),
+        findsWidgets,
+        reason:
+            'tier must come from the profile API field (elite), not '
+            'be recomputed from a level threshold (which would give Rookie)',
+      );
+    },
+  );
 }
