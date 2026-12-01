@@ -52,7 +52,6 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: CreatorChallengesScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('Draft 2'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('create-challenge-fab')));
     await tester.pumpAndSettle();
@@ -60,7 +59,10 @@ void main() {
     Navigator.of(tester.element(find.byType(CreatorChallengeDraftScreen))).pop(true);
     await tester.pumpAndSettle();
 
-    expect(find.text('Draft 3'), findsOneWidget);
-    expect(find.text('All 3'), findsOneWidget);
+    // The counts live in the Filter & sort sheet now.
+    await tester.tap(find.byKey(const Key('my-challenges-filter')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('mc-status-DRAFT')), matching: find.text('3')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('mc-status-all')), matching: find.text('3')), findsOneWidget);
   });
 }
