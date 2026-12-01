@@ -52,15 +52,15 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: CreatorChallengesScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('Draft (2)'), findsOneWidget);
+    expect(find.text('Draft 2'), findsOneWidget);
 
-    await tester.tap(find.text('New Challenge'));
+    await tester.tap(find.byKey(const Key('create-challenge-fab')));
     await tester.pumpAndSettle();
     drafts = 3; // the draft screen created one
     Navigator.of(tester.element(find.byType(CreatorChallengeDraftScreen))).pop(true);
     await tester.pumpAndSettle();
 
-    expect(find.text('Draft (3)'), findsOneWidget);
-    expect(find.text('All (3)'), findsOneWidget);
+    expect(find.text('Draft 3'), findsOneWidget);
+    expect(find.text('All 3'), findsOneWidget);
   });
 }

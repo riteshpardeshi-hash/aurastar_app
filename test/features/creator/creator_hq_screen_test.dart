@@ -102,7 +102,7 @@ void main() {
     expect(find.text('14 / 20 players · 6 more for +200 Aura'), findsOneWidget);
     expect(find.text('20 / 20 · target hit, W 🏆'), findsOneWidget);
     expect(find.text('7 total · 2 live'), findsOneWidget);
-    expect(find.byKey(const Key('creator-hq-create')), findsOneWidget);
+    expect(find.byKey(const Key('create-challenge-fab')), findsOneWidget);
   });
 
   testWidgets('a live challenge opens its status; tiles and cog open theirs', (

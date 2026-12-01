@@ -66,6 +66,38 @@ class CreatorChallengesService {
         ? list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
         : [];
   }
+  /// My Challenges (client, 30 Nov 2026): one page of the creator's
+  /// challenges, searched / filtered / sorted on the server, with the total.
+  /// Throws on a failed request so the screen can show a retry.
+  Future<({List<Map<String, dynamic>> items, int total})> fetchMyChallengesPage({
+    String? submissionStatus,
+    String search = '',
+    String sort = 'recently_updated',
+    String? categoryId,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final q = Uri(queryParameters: {
+      'page': '$page',
+      'limit': '$limit',
+      'sort': sort,
+      if (submissionStatus != null) 'status': submissionStatus,
+      if (search.trim().isNotEmpty) 'search': search.trim(),
+      if (categoryId != null && categoryId.isNotEmpty) 'category': categoryId,
+    }).query;
+    final res = await _client.get('/creator/challenges/submissions?$q', auth: true);
+    if (res['status'] != 'success') {
+      throw Exception(res['message'] as String? ?? 'Failed to load challenges');
+    }
+    final data = res['data'];
+    final list = data is Map ? (data['responses'] ?? data['data']) : data;
+    final items = list is List
+        ? list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+        : <Map<String, dynamic>>[];
+    final total = data is Map ? (data['totalCount'] as num?)?.toInt() ?? items.length : items.length;
+    return (items: items, total: total);
+  }
+
 
   /// `videoId` must be passed back to [createDraft] to claim this placeholder.
   Future<Map<String, dynamic>> getReferenceVideoUploadUrl() async {
@@ -312,6 +344,17 @@ class CreatorChallengesService {
     if (res['status'] != 'success') {
       throw res['message'] as String? ?? 'Failed to archive challenge';
     }
+  }
+
+  /// Brings an archived challenge back (backend ADR 161): PAUSED if it was ever
+  /// published (Resume takes it live), else APPROVED. Returns the new status.
+  Future<String> unarchive(String id) async {
+    final res = await _client.patch('/creator/challenges/$id/unarchive', {});
+    if (res['status'] != 'success') {
+      throw res['message'] as String? ?? 'Failed to unarchive challenge';
+    }
+    final data = res['data'];
+    return data is Map ? data['status'] as String? ?? 'PAUSED' : 'PAUSED';
   }
 
   /// Creates a new DRAFT copy (status/submissionStatus/dates reset).
@@ -628,6 +671,11 @@ Map<String, dynamic> normaliseCreatorChallenge(Map<String, dynamic> c) {
     'updatedAt': c['updatedAt'],
     'submittedAt': c['submittedAt'],
     'publishedAt': c['publishedAt'],
+    // My Challenges rows (backend: players from the ADR 158 ledger).
+    'thumbnailUrl': c['thumbnailUrl'] as String? ?? '',
+    'players': (c['players'] as num?)?.toInt() ?? 0,
+    'views': (c['views'] as num?)?.toInt() ?? 0,
+    'endDate': c['endDate'],
   };
 }
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/creator_hq_service.dart';
 import '../../../shared/widgets/app_bottom_nav.dart';
-import '../open_create_challenge.dart';
+import '../widgets/create_challenge_fab.dart';
 import 'creator_challenge_status_screen.dart';
 import 'creator_challenges_screen.dart';
 import 'creator_insights_screen.dart';
@@ -10,7 +10,6 @@ import 'creator_settings_screen.dart';
 import '../../../shared/widgets/app_network_image.dart';
 
 // Aura Arena colours (the same as the profile galaxy's).
-const _hqPurple = Color(0xFF7B2CBF);
 const _hqMagenta = Color(0xFFB62FD6);
 const _hqBlue = Color(0xFF2F7BFF);
 const _hqLilac = Color(0xFFD4A8FF);
@@ -115,34 +114,8 @@ class _CreatorActivityScreenState extends State<CreatorActivityScreen> {
     ),
   );
 
-  Widget _buildFab() => GestureDetector(
-    key: const Key('creator-hq-create'),
-    onTap: () => openCreateChallenge(context),
-    child: Semantics(
-      button: true,
-      label: 'Create challenge',
-      child: Container(
-        width: 58,
-        height: 58,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_hqMagenta, _hqBlue],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: _hqPurple.withValues(alpha: 0.6),
-              blurRadius: 22,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: const Icon(Icons.add_rounded, color: Colors.white, size: 32),
-      ),
-    ),
-  );
+  // The shared create button — identical on every screen (client, 30 Nov 2026).
+  Widget _buildFab() => CreateChallengeFab(onCreated: _load);
 
   Widget _buildHeader() {
     return Padding(

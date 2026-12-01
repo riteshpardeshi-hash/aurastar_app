@@ -68,14 +68,15 @@ void main() {
     );
     expect(find.text('14 ✓'), findsOneWidget);
     expect(find.text('7 / 10'), findsOneWidget);
-    expect(find.byKey(const Key('founder-create')), findsOneWidget);
+    // The shared create button, same as on every creator screen.
+    expect(find.byKey(const Key('create-challenge-fab')), findsOneWidget);
   });
 
   testWidgets('earned: the crown and the multiplier', (tester) async {
     await open(tester, status(founder: true));
     expect(find.byKey(const Key('founder-earned')), findsOneWidget);
     expect(find.textContaining('counts ×2'), findsOneWidget);
-    expect(find.byKey(const Key('founder-create')), findsNothing);
+    expect(find.byKey(const Key('create-challenge-fab')), findsNothing);
   });
 
   testWidgets('too late to join: says so instead of a false promise', (
