@@ -18,6 +18,7 @@ import 'category_challenges_screen.dart';
 import 'all_categories_screen.dart';
 import '../../../core/services/safety_service.dart';
 import 'package:aura_app/shared/widgets/see_all_link.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class AllGeneralChallengesScreen extends StatefulWidget {
   /// True when hosted inside [MainShell]'s IndexedStack: the shell draws the
@@ -499,11 +500,10 @@ class _ChallengeCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             thumbnailUrl.isNotEmpty
-                ? Image.network(
+                ? AppNetworkImage(
                     thumbnailUrl,
                     fit: BoxFit.cover,
-                    errorBuilder:
-                        (_, __, ___) => VideoThumbnailWidget(
+                    error: VideoThumbnailWidget(
                           videoUrl: videoUrl,
                           fit: BoxFit.cover,
                         ),

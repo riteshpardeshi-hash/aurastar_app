@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/services/safety_service.dart';
 import '../../../core/services/screen_cache.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 /// Settings → Blocked accounts: everyone this user blocked (backend ADR 117), with Unblock.
 /// Unblocking doesn't restore follows or friendship — those were removed by the block.
@@ -95,7 +96,7 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
                   key: Key('blocked-${a.id}'),
                   leading: CircleAvatar(
                     backgroundColor: _accent.withValues(alpha: 0.3),
-                    backgroundImage: a.avatar != null ? NetworkImage(a.avatar!) : null,
+                    backgroundImage: a.avatar != null ? appImageProvider(a.avatar!, maxWidth: 256) : null,
                     child: a.avatar == null
                         ? Text(a.displayName.isEmpty ? '?' : a.displayName[0].toUpperCase(), style: const TextStyle(color: Colors.white))
                         : null,

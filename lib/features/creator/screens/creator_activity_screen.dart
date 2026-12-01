@@ -7,6 +7,7 @@ import 'creator_challenge_status_screen.dart';
 import 'creator_challenges_screen.dart';
 import 'creator_insights_screen.dart';
 import 'creator_settings_screen.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 // Aura Arena colours (the same as the profile galaxy's).
 const _hqPurple = Color(0xFF7B2CBF);
@@ -394,10 +395,10 @@ class _CreatorActivityScreenState extends State<CreatorActivityScreen> {
                 child:
                     c.thumbnailUrl.isEmpty
                         ? const _ThumbFallback()
-                        : Image.network(
+                        : AppNetworkImage(
                           c.thumbnailUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const _ThumbFallback(),
+                          error: const _ThumbFallback(),
                         ),
               ),
             ),

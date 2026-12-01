@@ -10,6 +10,7 @@ import '../../shared/theme/app_text_styles.dart';
 import '../../shared/theme/app_colors.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
 import '../../core/services/safety_service.dart';
+import '../../shared/widgets/app_network_image.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -596,11 +597,10 @@ class _SearchRow extends StatelessWidget {
                 width: 54,
                 height: 54,
                 child: item.imageUrl.isNotEmpty
-                    ? Image.network(
+                    ? AppNetworkImage(
                         item.imageUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            const _SearchPlaceholder(),
+                        error: const _SearchPlaceholder(),
                       )
                     : const _SearchPlaceholder(),
               ),

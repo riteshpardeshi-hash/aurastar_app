@@ -6,6 +6,7 @@ import '../widgets/ai_dialogs.dart';
 import '../widgets/ai_job_status_badge.dart';
 import '../widgets/ai_ui.dart';
 import '../widgets/ai_video_player.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 /// One generation in the workspace. What it shows depends on what it is:
 ///  - images: pick keyframes → turn them into a video;
@@ -749,7 +750,7 @@ class _AiVideoDetailScreenState extends State<AiVideoDetailScreen> with WidgetsB
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(slot.url, key: ValueKey(slot.url), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_outlined, color: Colors.white24)),
+                  AppNetworkImage(slot.url, key: ValueKey(slot.url), fit: BoxFit.cover, error: const Icon(Icons.image_outlined, color: Colors.white24)),
                   Positioned(
                     top: 8,
                     left: 8,

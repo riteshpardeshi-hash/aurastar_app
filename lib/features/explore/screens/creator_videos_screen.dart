@@ -7,6 +7,7 @@ import '../../../shared/widgets/video_thumbnail_widget.dart';
 import '../../../shared/widgets/follow_button.dart';
 import '../../challenges/screens/challenge_detail.dart';
 import 'creator_profile_screen.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class CreatorVideosScreen extends StatefulWidget {
   const CreatorVideosScreen({super.key});
@@ -168,7 +169,7 @@ class _CreatorVideosScreenState extends State<CreatorVideosScreen> {
                   child:
                       imgUrl.isNotEmpty
                           ? ClipOval(
-                            child: Image.network(imgUrl, fit: BoxFit.cover),
+                            child: AppNetworkImage(imgUrl, fit: BoxFit.cover),
                           )
                           : Center(
                             child: Text(
@@ -592,7 +593,7 @@ class _CreatorNameChip extends StatelessWidget {
                 child:
                     imgUrl.isNotEmpty
                         ? ClipOval(
-                          child: Image.network(imgUrl, fit: BoxFit.cover),
+                          child: AppNetworkImage(imgUrl, fit: BoxFit.cover),
                         )
                         : Center(
                           child: Text(

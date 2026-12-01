@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_network_image.dart';
 
 /// Circular avatar that falls back to an initial letter both when [photoUrl]
 /// is empty AND when it fails to load (expired/invalid URL, permissions
@@ -38,19 +39,17 @@ class AvatarWidget extends StatelessWidget {
     }
 
     return ClipOval(
-      child: Image.network(
+      child: AppNetworkImage(
         photoUrl,
         width: radius * 2,
         height: radius * 2,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => CircleAvatar(
+        error: CircleAvatar(
           radius: radius,
           backgroundColor: bg,
           child: initial,
         ),
-        loadingBuilder: (_, child, progress) => progress == null
-            ? child
-            : CircleAvatar(radius: radius, backgroundColor: bg),
+        placeholder: CircleAvatar(radius: radius, backgroundColor: bg),
       ),
     );
   }

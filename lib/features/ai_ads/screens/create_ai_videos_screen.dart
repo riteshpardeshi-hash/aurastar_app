@@ -11,6 +11,7 @@ import '../widgets/ai_ui.dart';
 import 'ai_brand_assets_row.dart';
 import 'ai_video_detail_screen.dart';
 import 'my_ai_videos_screen.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 /// The creator's workspace in one campaign, as guided steps: the brief (folded),
 /// 1 Script (write it with AI, refine it, or use your own), 2 Style (text to video
@@ -343,10 +344,10 @@ class _CreateAiVideosScreenState extends State<CreateAiVideosScreen> {
                       ? Stack(
                         fit: StackFit.expand,
                         children: [
-                          Image.network(
+                          AppNetworkImage(
                             g.imageUrls.first,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(Icons.image_outlined, color: Colors.white24),
+                            error: const Icon(Icons.image_outlined, color: Colors.white24),
                           ),
                           if (g.imageUrls.length > 1)
                             Positioned(
@@ -511,12 +512,12 @@ class _CreateAiVideosScreenState extends State<CreateAiVideosScreen> {
                         padding: const EdgeInsets.only(right: 6),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(10),
-                          child: Image.network(
+                          child: AppNetworkImage(
                             a.imageUrl,
                             width: 38,
                             height: 38,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const SizedBox(width: 38, height: 38),
+                            error: const SizedBox(width: 38, height: 38),
                           ),
                         ),
                       ),
@@ -832,12 +833,12 @@ class _CreateAiVideosScreenState extends State<CreateAiVideosScreen> {
                           padding: const EdgeInsets.only(right: 6),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(6),
-                            child: Image.network(
+                            child: AppNetworkImage(
                               url,
                               width: 34,
                               height: 60,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const SizedBox(width: 34, height: 60),
+                              error: const SizedBox(width: 34, height: 60),
                             ),
                           ),
                         ),

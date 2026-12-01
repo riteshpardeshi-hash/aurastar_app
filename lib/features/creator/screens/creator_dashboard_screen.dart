@@ -10,6 +10,7 @@ import 'creator_challenges_screen.dart';
 import 'creator_follow_list_screen.dart';
 import 'creator_insights_screen.dart';
 import 'creator_settings_screen.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class CreatorDashboardScreen extends StatefulWidget {
   const CreatorDashboardScreen({super.key});
@@ -168,7 +169,7 @@ class _CreatorDashboardScreenState extends State<CreatorDashboardScreen> {
                         )
                       : null,
                   image: profileImage.isNotEmpty
-                      ? DecorationImage(image: NetworkImage(profileImage), fit: BoxFit.cover)
+                      ? DecorationImage(image: appImageProvider(profileImage, maxWidth: 256), fit: BoxFit.cover)
                       : null,
                   border: Border.all(
                       color: const Color(0xFF9B4DFF).withValues(alpha: 0.6), width: 2),
