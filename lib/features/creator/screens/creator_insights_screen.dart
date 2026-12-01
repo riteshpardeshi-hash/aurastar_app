@@ -9,6 +9,7 @@ import '../../leaderboard/widgets/leaderboard_widgets.dart';
 import '../widgets/creator_insights_chart.dart';
 import 'creator_challenge_analytics_screen.dart';
 import 'founder_creator_screen.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 // Creator Insights, round two (client, 30 Nov 2026): participants first, every
 // statistic the old three-tab screen showed still here, and the date as ONE
@@ -787,12 +788,10 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                             ),
                           ),
                         )
-                        : Image.network(
+                        : AppNetworkImage(
                           thumb,
                           fit: BoxFit.cover,
-                          errorBuilder:
-                              (_, _, _) =>
-                                  const ColoredBox(color: Color(0xFF1D1440)),
+                          error: const ColoredBox(color: Color(0xFF1D1440)),
                         ),
               ),
             ),

@@ -21,6 +21,7 @@ import '../widgets/achievement_card.dart' show kChallengeBaseUrl;
 import 'camera_screen.dart';
 import '../../../core/services/safety_service.dart';
 import '../../../shared/widgets/safety_sheets.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class ChallengeDetail extends StatefulWidget {
   final String title;
@@ -1314,7 +1315,7 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
             ? CircleAvatar(
               radius: 9,
               backgroundColor: Colors.white12,
-              backgroundImage: NetworkImage(_ownerAvatar),
+              backgroundImage: appImageProvider(_ownerAvatar, maxWidth: 256),
             )
             : Container(
               width: 18,

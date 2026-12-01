@@ -35,6 +35,14 @@ Uint8List _fakeImageBytes() => Uint8List.fromList(const [
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  // The disk copy of extracted frames, in memory for tests (no cache directory here).
+  final disk = <String, Uint8List>{};
+  setUp(() {
+    disk.clear();
+    ExtractedThumbnailStore.reader = (key) async => disk[key];
+    ExtractedThumbnailStore.writer = (key, bytes) async => disk[key] = bytes;
+  });
+
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, null);
@@ -307,5 +315,35 @@ void main() {
 
       expect(extractCalled, isTrue);
     });
+  });
+
+  testWidgets('a frame extracted once is kept on disk: after a restart the video is not downloaded again',
+      (tester) async {
+    var extractions = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_channel, (call) async {
+      extractions++;
+      return _fakeImageBytes();
+    });
+    Widget thumb(String sig) => MaterialApp(
+          home: SizedBox(
+            width: 50,
+            height: 50,
+            child: VideoThumbnailWidget(videoUrl: 'https://b.s3.amazonaws.com/v/clip.mp4?X-Amz-Signature=$sig'),
+          ),
+        );
+
+    await tester.pumpWidget(thumb('one'));
+    await tester.pumpAndSettle();
+    expect(extractions, 1);
+    expect(disk.keys, ['https://b.s3.amazonaws.com/v/clip.mp4']);
+
+    // "Restart": the in-memory cache is gone, the URL is re-signed.
+    videoThumbnailCache.clear();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(thumb('two'));
+    await tester.pumpAndSettle();
+    expect(extractions, 1, reason: 'the saved frame must be used instead of downloading the video');
+    expect(find.byType(Image), findsOneWidget);
   });
 }

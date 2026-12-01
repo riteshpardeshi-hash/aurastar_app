@@ -32,6 +32,7 @@ import '../../shared/widgets/screen_skeleton.dart';
 import '../../core/services/safety_service.dart';
 import '../ai_ads/widgets/ai_campaign_spotlight.dart';
 import 'package:aura_app/shared/widgets/see_all_link.dart';
+import '../../shared/widgets/app_network_image.dart';
 
 int profileAutoRetryDelaySeconds(int attemptNumber) {
   return (8 * (1 << (attemptNumber - 1))).clamp(0, 60);
@@ -1152,7 +1153,7 @@ class _DashboardState extends State<Dashboard> {
                                         top: 6,
                                         right: 6,
                                         child: ClipOval(
-                                          child: Image.network(
+                                          child: AppNetworkImage(
                                             brandLogoUrl,
                                             width: 22,
                                             height: 22,
@@ -1335,7 +1336,7 @@ class _DashboardState extends State<Dashboard> {
                             child:
                                 imgUrl.isNotEmpty
                                     ? ClipOval(
-                                      child: Image.network(
+                                      child: AppNetworkImage(
                                         imgUrl,
                                         fit: BoxFit.cover,
                                       ),
@@ -1911,12 +1912,12 @@ class _BrandBadge extends StatelessWidget {
     );
     if (logoUrl.isEmpty) return initial;
     return ClipOval(
-      child: Image.network(
+      child: AppNetworkImage(
         logoUrl,
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => initial,
+        error: initial,
       ),
     );
   }

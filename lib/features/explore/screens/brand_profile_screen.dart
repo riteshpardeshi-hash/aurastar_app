@@ -16,6 +16,7 @@ import '../../../core/services/auth_api_service.dart';
 import '../../ai_ads/screens/ai_campaigns_screen.dart';
 import '../../challenges/screens/challenge_detail.dart';
 import '../../../core/utils/share_origin.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class BrandProfileScreen extends StatefulWidget {
   final String brandId;
@@ -272,7 +273,7 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
                 radius: 32,
                 backgroundColor: Colors.white24,
                 backgroundImage:
-                    avatar.isNotEmpty ? NetworkImage(avatar) : null,
+                    avatar.isNotEmpty ? appImageProvider(avatar, maxWidth: 256) : null,
                 child:
                     avatar.isEmpty
                         ? Text(

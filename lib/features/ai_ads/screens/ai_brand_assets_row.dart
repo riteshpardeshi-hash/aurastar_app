@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/services/ai_ads_service.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../widgets/ai_ui.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 /// The brand's assets as tiles. Mandatory ones are starred; tapping shows how
 /// the brand wants them used (the AI is told the same thing).
@@ -49,7 +50,7 @@ class AiBrandAssetsRow extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (asset.imageUrl.isNotEmpty)
-              Image.network(asset.imageUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink())
+              AppNetworkImage(asset.imageUrl, fit: BoxFit.cover, error: const SizedBox.shrink())
             else
               Center(
                 child: Icon(

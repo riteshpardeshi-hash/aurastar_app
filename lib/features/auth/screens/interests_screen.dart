@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/services/auth_api_service.dart';
 import '../../../core/services/reference_data_service.dart';
 import 'rules_screen.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class InterestsScreen extends StatefulWidget {
   /// When true, this screen is being reopened from Settings to fix an
@@ -339,11 +340,11 @@ class _InterestsScreenState extends State<InterestsScreen> {
     if (icon.startsWith('http')) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(4),
-        child: Image.network(
+        child: AppNetworkImage(
           icon,
           width: 18,
           height: 18,
-          errorBuilder: (_, __, ___) => const Icon(Icons.star_rounded,
+          error: const Icon(Icons.star_rounded,
               color: Colors.white54, size: 16),
         ),
       );

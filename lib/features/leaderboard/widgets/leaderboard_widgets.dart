@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/widgets/video_thumbnail_widget.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 // The redesigned Leaderboard (client's pick, 26 Nov 2026): option A's podium for
 // Global, option B's challenge cards for the Challenge tab.
@@ -289,7 +290,7 @@ class LbAvatar extends StatelessWidget {
             avatarUrl.isEmpty
                 ? null
                 : DecorationImage(
-                  image: NetworkImage(avatarUrl),
+                  image: appImageProvider(avatarUrl, maxWidth: 256),
                   fit: BoxFit.cover,
                 ),
       ),

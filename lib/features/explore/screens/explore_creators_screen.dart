@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/services/creators_service.dart';
 import 'creator_profile_screen.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class ExploreCreatorsScreen extends StatefulWidget {
   const ExploreCreatorsScreen({super.key});
@@ -93,7 +94,7 @@ class _ExploreCreatorsScreenState extends State<ExploreCreatorsScreen> {
         return ListTile(
           leading: CircleAvatar(
             backgroundColor: Colors.orange,
-            backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
+            backgroundImage: avatar.isNotEmpty ? appImageProvider(avatar, maxWidth: 256) : null,
             child: avatar.isEmpty
                 ? const Icon(Icons.person, color: Colors.white)
                 : null,

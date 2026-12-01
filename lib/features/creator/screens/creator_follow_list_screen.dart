@@ -4,6 +4,7 @@ import '../../../core/services/creators_service.dart';
 import '../../../core/utils/error_message.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../explore/screens/creator_profile_screen.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 enum FollowListMode { followers, following }
 
@@ -183,7 +184,7 @@ class _CreatorFollowListScreenState extends State<CreatorFollowListScreen> {
             CircleAvatar(
               radius: 20,
               backgroundColor: _accent.withValues(alpha: 0.20),
-              backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
+              backgroundImage: avatar.isNotEmpty ? appImageProvider(avatar, maxWidth: 256) : null,
               child: avatar.isEmpty
                   ? Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))

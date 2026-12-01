@@ -8,6 +8,7 @@ import '../../../core/utils/cdn_url.dart';
 import '../../search/search_screen.dart';
 import '../../explore/screens/creator_profile_screen.dart';
 import 'challenge_detail.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class BrandChallengesScreen extends StatefulWidget {
   const BrandChallengesScreen({super.key});
@@ -484,7 +485,7 @@ class _BrandChallengesScreenState extends State<BrandChallengesScreen> {
                             child:
                                 imgUrl.isNotEmpty
                                     ? ClipOval(
-                                      child: Image.network(
+                                      child: AppNetworkImage(
                                         imgUrl,
                                         fit: BoxFit.cover,
                                       ),
@@ -757,7 +758,7 @@ class _BrandChallengesScreenState extends State<BrandChallengesScreen> {
       ),
       child:
           imgUrl.isNotEmpty
-              ? ClipOval(child: Image.network(imgUrl, fit: BoxFit.cover))
+              ? ClipOval(child: AppNetworkImage(imgUrl, fit: BoxFit.cover))
               : Center(
                 child: Text(
                   initial,

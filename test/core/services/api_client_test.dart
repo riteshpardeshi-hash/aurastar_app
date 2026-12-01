@@ -167,6 +167,60 @@ void main() {
     await sub.cancel();
   });
 
+  for (final status in [500, 502, 503, 429]) {
+    test('a $status from /auth/refresh (server restarting, rate limit) keeps the session',
+        () async {
+      var sessionExpiredEvents = 0;
+      final sub = ApiClient.onSessionExpired.listen((_) => sessionExpiredEvents++);
+      ApiClient.httpClient = MockClient((request) async {
+        if (request.url.path.endsWith('/auth/refresh')) {
+          return http.Response('<html>Bad Gateway</html>', status);
+        }
+        return _unauthorized();
+      });
+
+      final client = ApiClient();
+      final result = await client.get('/profile', auth: true);
+
+      expect(result['status'], 'fail');
+      expect(await client.accessToken, 'expired-access-token');
+      expect(await client.refreshToken, 'valid-refresh-token');
+      await Future<void>.delayed(Duration.zero);
+      expect(sessionExpiredEvents, 0);
+      await sub.cancel();
+    });
+  }
+
+  test('a refresh token that cannot be read (iPhone Keychain locked) keeps the session',
+      () async {
+    var sessionExpiredEvents = 0;
+    var refreshCalls = 0;
+    final sub = ApiClient.onSessionExpired.listen((_) => sessionExpiredEvents++);
+    final realRead = ApiClient.secureRead;
+    ApiClient.secureRead = (key) => key == 'api_refresh_token'
+        ? Future.error(PlatformException(code: '-25308', message: 'Interaction not allowed'))
+        : realRead(key);
+    ApiClient.httpClient = MockClient((request) async {
+      if (request.url.path.endsWith('/auth/refresh')) refreshCalls++;
+      return _unauthorized();
+    });
+
+    try {
+      final client = ApiClient();
+      final result = await client.get('/profile', auth: true);
+      expect(result['status'], 'fail');
+      expect(refreshCalls, 0);
+    } finally {
+      ApiClient.secureRead = realRead;
+    }
+    final client = ApiClient();
+    expect(await client.accessToken, 'expired-access-token');
+    expect(await client.refreshToken, 'valid-refresh-token');
+    await Future<void>.delayed(Duration.zero);
+    expect(sessionExpiredEvents, 0);
+    await sub.cancel();
+  });
+
   // Regression coverage: POST /challenges/{id}/submissions runs a
   // synchronous, multi-step AI pipeline server-side (content moderation +
   // face verification + rubric scoring, each its own Gemini call — see

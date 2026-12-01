@@ -49,4 +49,18 @@ void main() {
     expect(assetCacheKey('not a url'), 'not a url');
     expect(assetCacheKey('/local/path.jpg'), '/local/path.jpg');
   });
+
+  test('keeps query params that identify the image, sorted', () {
+    // A Facebook profile photo: same path for everyone, the person is in the query.
+    expect(
+      assetCacheKey('https://graph.example.com/pic?asid=1&height=200'),
+      isNot(assetCacheKey('https://graph.example.com/pic?asid=2&height=200')),
+    );
+    // A cache-buster after re-uploading an avatar is a new key; signing is still dropped.
+    expect(
+      assetCacheKey('https://b.s3.amazonaws.com/a/x.jpg?v=9&X-Amz-Signature=q&x-id=GetObject'),
+      'https://b.s3.amazonaws.com/a/x.jpg?v=9',
+    );
+    expect(assetCacheKey('https://e.com/p?b=2&a=1'), assetCacheKey('https://e.com/p?a=1&b=2'));
+  });
 }

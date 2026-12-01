@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/services/creator_challenges_service.dart';
 import '../../../shared/theme/app_colors.dart';
 import 'creator_challenge_participant_detail_screen.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class CreatorChallengeParticipantsScreen extends StatefulWidget {
   final String challengeId;
@@ -286,7 +287,7 @@ class _CreatorChallengeParticipantsScreenState extends State<CreatorChallengePar
             CircleAvatar(
               radius: 20,
               backgroundColor: _accent.withValues(alpha: 0.2),
-              backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
+              backgroundImage: avatar.isNotEmpty ? appImageProvider(avatar, maxWidth: 256) : null,
               child: avatar.isEmpty
                   ? Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 
@@ -14,6 +15,42 @@ import 'impression_tracker.dart';
 /// Accessible by dashboard's private widget so the two never re-extract the
 /// same video.
 final Map<String, Uint8List> videoThumbnailCache = {};
+
+/// Disk copy of frames extracted from videos that have no backend thumbnail.
+/// Extracting a frame downloads the *whole* video, so without this every app start
+/// downloaded every such video again. Keyed like [videoThumbnailCache]; any storage
+/// error is a miss (tests and odd devices have no cache directory), never a failure.
+class ExtractedThumbnailStore {
+  ExtractedThumbnailStore._();
+
+  static String _key(String key) => 'video-frame:$key';
+
+  /// Swappable in tests (no cache directory there); defaults to the app's disk cache.
+  @visibleForTesting
+  static Future<Uint8List?> Function(String key) reader = (key) async {
+    final hit = await DefaultCacheManager().getFileFromCache(_key(key));
+    return hit == null ? null : await hit.file.readAsBytes();
+  };
+
+  @visibleForTesting
+  static Future<void> Function(String key, Uint8List bytes) writer = (key, bytes) =>
+      DefaultCacheManager().putFile(_key(key), bytes,
+          key: _key(key), fileExtension: 'jpg', maxAge: const Duration(days: 60));
+
+  static Future<Uint8List?> read(String key) async {
+    try {
+      return await reader(key).timeout(const Duration(seconds: 2));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> write(String key, Uint8List bytes) async {
+    try {
+      await writer(key, bytes);
+    } catch (_) {}
+  }
+}
 
 /// `video_thumbnail` has no partial/byte-range fetch — extracting a frame
 /// always downloads the whole clip first. A screen with several thumbnails
@@ -205,6 +242,11 @@ class _VideoThumbnailWidgetState extends State<VideoThumbnailWidget> {
     final key = assetCacheKey(url);
     return _inFlight.putIfAbsent(key, () async {
       try {
+        final saved = await ExtractedThumbnailStore.read(key);
+        if (saved != null && saved.isNotEmpty) {
+          videoThumbnailCache[key] = saved;
+          return saved;
+        }
         final data = await _ThumbnailExtractionGate.run(
           () => VideoThumbnail.thumbnailData(
             video: url,
@@ -215,7 +257,10 @@ class _VideoThumbnailWidgetState extends State<VideoThumbnailWidget> {
           ).timeout(const Duration(seconds: 30)),
         );
         debugPrint('[VideoThumbnail] $key -> ${data == null ? "null (no frame extracted)" : "${data.length} bytes"}');
-        if (data != null) videoThumbnailCache[key] = data;
+        if (data != null) {
+          videoThumbnailCache[key] = data;
+          unawaited(ExtractedThumbnailStore.write(key, data));
+        }
         return data;
       } finally {
         _inFlight.remove(key);

@@ -15,6 +15,7 @@ import '../../../shared/widgets/safety_sheets.dart';
 import '../../../shared/widgets/video_thumbnail_widget.dart';
 import '../../challenges/screens/challenge_detail.dart';
 import '../../video/widgets/video_player_widget.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class CreatorProfileScreen extends StatefulWidget {
   final String creatorId;
@@ -379,7 +380,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
             child: CircleAvatar(
               radius: 40,
               backgroundColor: Colors.white12,
-              backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
+              backgroundImage: avatar.isNotEmpty ? appImageProvider(avatar, maxWidth: 256) : null,
               child: avatar.isEmpty
                   ? Text(
                       displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',

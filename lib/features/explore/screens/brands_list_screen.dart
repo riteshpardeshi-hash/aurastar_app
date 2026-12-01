@@ -4,6 +4,7 @@ import '../../../core/services/brands_service.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/widgets/app_bottom_nav.dart';
 import 'brand_profile_screen.dart';
+import '../../../shared/widgets/app_network_image.dart';
 
 class BrandsListScreen extends StatefulWidget {
   const BrandsListScreen({super.key});
@@ -116,7 +117,7 @@ class _BrandsListScreenState extends State<BrandsListScreen> {
         return ListTile(
           leading: CircleAvatar(
             backgroundColor: _accent.withValues(alpha: 0.3),
-            backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
+            backgroundImage: avatar.isNotEmpty ? appImageProvider(avatar, maxWidth: 256) : null,
             child: avatar.isEmpty
                 ? Text(
                     displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
