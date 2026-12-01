@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/creator_economy_service.dart';
-import '../open_create_challenge.dart';
+import '../widgets/create_challenge_fab.dart';
 
 // Founder Creator (client, 30 Nov 2026; backend ADR 158): the first creators
 // to build a real audience — among the first N approved creators, with M
@@ -50,6 +50,12 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
     final s = _status;
     return Scaffold(
       backgroundColor: _bg,
+      // The shared create button (client, 30 Nov 2026), while there's a path
+      // to walk — not once you're a Founder.
+      floatingActionButton:
+          s != null && s.enabled && !s.isFounder && s.joinedInTime
+              ? const CreateChallengeFab()
+              : null,
       body: SafeArea(
         child: Column(
           children: [
@@ -190,27 +196,6 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
         ),
       const SizedBox(height: 16),
       _challengeProgress(s),
-      const SizedBox(height: 16),
-      GestureDetector(
-        key: const Key('founder-create'),
-        onTap: () => openCreateChallenge(context),
-        child: Container(
-          height: 50,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: const LinearGradient(colors: [_magenta, _blue]),
-          ),
-          child: const Text(
-            'Drop a challenge ✦',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
-            ),
-          ),
-        ),
-      ),
     ];
   }
 
