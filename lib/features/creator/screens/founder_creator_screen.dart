@@ -189,7 +189,7 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
       _perkReel(s, unlocked: false),
       const SizedBox(height: 10),
       Text(
-        'Only approved challenges and valid players count. The first ${s.maxCreators} creators to finish become Founding Creators.',
+        'Only approved challenges and valid players count. The first ${_n(s.maxCreators)} creators to finish become Founding Creators.',
         style: const TextStyle(color: _muted, fontSize: 11),
       ),
     ];
@@ -675,6 +675,11 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
       ),
     );
   }
+
+  static String _n(int v) => v.toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
 
   static String _date(DateTime d) {
     const m = [
