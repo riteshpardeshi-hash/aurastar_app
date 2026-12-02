@@ -1,10 +1,25 @@
 import 'api_client.dart';
 
-/// Founder Creator status (backend `GET /creator/founder`, ADR 158).
+/// One challenge on the Founding 1,000 screen.
+typedef FounderChallenge =
+    ({
+      String challengeId,
+      String title,
+      String? status,
+      String? thumbnailUrl,
+      int players,
+      bool qualifies,
+    });
+
+/// Founder Creator status (backend `GET /creator/founder`, ADR 158 + 162:
+/// "Founding 1,000", the first creators to complete the milestone).
 class FounderStatus {
   final bool enabled;
   final bool isFounder;
+  final int? founderNumber;
   final num multiplier;
+  final int multiplierMonths;
+  final DateTime? multiplierEndsAt;
   final int? joinRank;
   final int maxCreators;
   final int spotsLeft;
@@ -12,13 +27,18 @@ class FounderStatus {
   final int minChallenges;
   final int minPlayersPerChallenge;
   final int qualifyingChallenges;
-  final List<({String challengeId, String title, int players, bool qualifies})>
-  challenges;
+  final int approvedChallenges;
+  final int inReviewChallenges;
+  final int totalPlayers;
+  final List<FounderChallenge> challenges;
 
   const FounderStatus({
     this.enabled = false,
     this.isFounder = false,
+    this.founderNumber,
     this.multiplier = 1,
+    this.multiplierMonths = 0,
+    this.multiplierEndsAt,
     this.joinRank,
     this.maxCreators = 0,
     this.spotsLeft = 0,
@@ -26,6 +46,9 @@ class FounderStatus {
     this.minChallenges = 0,
     this.minPlayersPerChallenge = 0,
     this.qualifyingChallenges = 0,
+    this.approvedChallenges = 0,
+    this.inReviewChallenges = 0,
+    this.totalPlayers = 0,
     this.challenges = const [],
   });
 
@@ -33,12 +56,28 @@ class FounderStatus {
   int get challengesToGo =>
       (minChallenges - qualifyingChallenges).clamp(0, minChallenges);
 
+  /// Challenges that reached the player count.
+  List<FounderChallenge> get completed =>
+      challenges.where((c) => c.qualifies).toList();
+
+  /// Challenges that still need players, closest to done first.
+  List<FounderChallenge> get needPlayers =>
+      challenges.where((c) => !c.qualifies).toList()
+        ..sort((a, b) => b.players.compareTo(a.players));
+
+  /// Challenges still to add before there are enough to complete.
+  int get challengesToAdd =>
+      (minChallenges - challenges.length).clamp(0, minChallenges);
+
   factory FounderStatus.fromJson(Map<String, dynamic> j) {
     int n(Object? v) => (v as num?)?.toInt() ?? 0;
     return FounderStatus(
       enabled: j['enabled'] == true,
       isFounder: j['isFounder'] == true,
+      founderNumber: (j['founderNumber'] as num?)?.toInt(),
       multiplier: (j['multiplier'] as num?) ?? 1,
+      multiplierMonths: n(j['multiplierMonths']),
+      multiplierEndsAt: DateTime.tryParse('${j['multiplierEndsAt'] ?? ''}'),
       joinRank: (j['joinRank'] as num?)?.toInt(),
       maxCreators: n(j['maxCreators']),
       spotsLeft: n(j['spotsLeft']),
@@ -46,12 +85,17 @@ class FounderStatus {
       minChallenges: n(j['minChallenges']),
       minPlayersPerChallenge: n(j['minPlayersPerChallenge']),
       qualifyingChallenges: n(j['qualifyingChallenges']),
+      approvedChallenges: n(j['approvedChallenges']),
+      inReviewChallenges: n(j['inReviewChallenges']),
+      totalPlayers: n(j['totalPlayers']),
       challenges: [
         for (final c in (j['challenges'] as List? ?? const []))
           if (c is Map)
             (
               challengeId: '${c['challengeId'] ?? ''}',
               title: (c['title'] as String?) ?? '',
+              status: c['status'] as String?,
+              thumbnailUrl: c['thumbnailUrl'] as String?,
               players: n(c['players']),
               qualifies: c['qualifies'] == true,
             ),
