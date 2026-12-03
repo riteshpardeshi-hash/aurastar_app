@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="apple-itunes-app" content="app-id=__APP_STORE_ID__">
   <title>You've been invited to Aura Arena!</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -111,15 +110,15 @@
     </div>
 
     <p class="hint">
-      Download the app, create your account, and enter this code during setup.<br>
-      Your friend earns a bonus when you complete your first challenge!
+      Download the app, create your account, and enter this code on the setup screen.<br>
+      You both farm aura when the code goes through 🔥
     </p>
 
     <hr class="divider">
     <p class="download-label">Download Aura Arena</p>
 
     <a class="btn btn-ios"     id="btn-ios"     href="https://apps.apple.com/app/id__APP_STORE_ID__">📱 App Store</a>
-    <a class="btn btn-android" id="btn-android" href="https://play.google.com/store/apps/details?id=com.example.aura_app">🤖 Google Play</a>
+    <a class="btn btn-android" id="btn-android" href="https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp">🤖 Google Play</a>
   </div>
 
   <script>
@@ -150,6 +149,11 @@
     var isAndroid = /Android/.test(navigator.userAgent);
     if (isIOS)     document.getElementById('btn-android').classList.add('hidden');
     if (isAndroid) document.getElementById('btn-ios').classList.add('hidden');
+
+    // The App Store ID isn't known until the app is live there: until it is set
+    // above (replace __APP_STORE_ID__), hide the button instead of linking nowhere.
+    var ios = document.getElementById('btn-ios');
+    if (ios.getAttribute('href').indexOf('__APP_STORE_ID__') !== -1) ios.classList.add('hidden');
   </script>
 </body>
 </html>

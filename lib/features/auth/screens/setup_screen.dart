@@ -17,6 +17,7 @@ class SetupScreen extends StatefulWidget {
 class _SetupScreenState extends State<SetupScreen> {
   static const _purple = Color(0xFF7B2CBF);
   static const _bg     = Color(0xFF080810);
+  static const _errorRed = Color(0xFFFF6B6B);
 
   // All start OFF
   bool _cameraOn       = false;
@@ -27,17 +28,58 @@ class _SetupScreenState extends State<SetupScreen> {
 
   bool get _requiredGranted => _cameraOn && _micOn;
 
+  // Invite code: pre-filled from an invite link the app was opened with
+  // (main.dart saves it as `pending_referral_code`), or typed in by hand.
+  final _inviteCtrl = TextEditingController();
+  String? _inviteError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPendingInviteCode();
+  }
+
+  @override
+  void dispose() {
+    _inviteCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadPendingInviteCode() async {
+    final prefs = await SharedPreferences.getInstance();
+    final code = prefs.getString('pending_referral_code');
+    if (!mounted || code == null || code.isEmpty) return;
+    if (_inviteCtrl.text.isNotEmpty) return; // the user already typed one
+    setState(() => _inviteCtrl.text = code.toUpperCase());
+  }
+
   Future<void> _finish() async {
     if (!_requiredGranted) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _inviteError = null;
+    });
+    final prefs = await SharedPreferences.getInstance();
+
+    // The invite code is optional, but a code that doesn't go through is
+    // shown, not dropped: the user fixes it, retries, or clears it to skip.
+    final code = _inviteCtrl.text.trim();
+    if (code.isNotEmpty) {
+      final result = await AuthApiService().applyReferralCode(code);
+      if (!result.done) {
+        if (!mounted) return;
+        setState(() {
+          _saving = false;
+          _inviteError = result.outcome == ReferralApplyOutcome.failed
+              ? "Couldn't apply your invite code right now. Tap Continue to try again, or clear the code to skip."
+              : (result.message ?? "That invite code didn't work.");
+        });
+        return;
+      }
+    }
+
     try {
       final uid = await ApiClient().userId;
-      final prefs = await SharedPreferences.getInstance();
-      final referralCode = prefs.getString('pending_referral_code');
-      if (referralCode != null && referralCode.isNotEmpty) {
-        // Best-effort: an invalid/already-used/expired code shouldn't block onboarding.
-        await AuthApiService().applyReferralCode(referralCode);
-      }
       await prefs.remove('pending_referral_code');
       // Mark setup complete for this specific user so splash never re-runs onboarding.
       if (uid != null && uid.isNotEmpty) {
@@ -50,6 +92,101 @@ class _SetupScreenState extends State<SetupScreen> {
       context,
       MaterialPageRoute(builder: (_) => const MainShell()),
       (_) => false,
+    );
+  }
+
+  Widget _inviteCodeField() {
+    final hasError = _inviteError != null;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: hasError
+              ? _errorRed.withValues(alpha: 0.7)
+              : Colors.white.withValues(alpha: 0.08),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Got an invite code? 👀',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'You and your friend both farm aura. Optional.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('invite-code-field'),
+            controller: _inviteCtrl,
+            textCapitalization: TextCapitalization.characters,
+            autocorrect: false,
+            enableSuggestions: false,
+            maxLength: 12,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 2,
+            ),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+            ],
+            onChanged: (_) {
+              if (_inviteError != null) setState(() => _inviteError = null);
+              setState(() {}); // show / hide the clear button
+            },
+            decoration: InputDecoration(
+              hintText: 'INVITE CODE',
+              hintStyle: TextStyle(
+                color: Colors.white.withValues(alpha: 0.25),
+                letterSpacing: 2,
+              ),
+              counterText: '',
+              filled: true,
+              fillColor: Colors.black.withValues(alpha: 0.35),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              suffixIcon: _inviteCtrl.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear invite code',
+                      icon: const Icon(Icons.close_rounded,
+                          color: Colors.white54, size: 20),
+                      onPressed: () => setState(() {
+                        _inviteCtrl.clear();
+                        _inviteError = null;
+                      }),
+                    ),
+            ),
+          ),
+          if (hasError) ...[
+            const SizedBox(height: 8),
+            Text(
+              _inviteError!,
+              key: const Key('invite-code-error'),
+              style: const TextStyle(
+                color: _errorRed,
+                fontSize: 12.5,
+                height: 1.35,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -163,7 +300,12 @@ class _SetupScreenState extends State<SetupScreen> {
                         fit: BoxFit.fitWidth,
                       ),
 
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 20),
+
+                      // ── Invite code ────────────────────────────────────────
+                      _inviteCodeField(),
+
+                      const SizedBox(height: 28),
 
                       // ── Continue button ────────────────────────────────────
                       AnimatedOpacity(

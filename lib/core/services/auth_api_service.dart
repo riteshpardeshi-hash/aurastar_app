@@ -461,16 +461,37 @@ Future<List<Map<String, dynamic>>> fetchAuraHistory({
     return [];
   }
 
-  Future<bool> applyReferralCode(String code) async {
+  /// Applies a friend's invite code to the signed-in account.
+  ///
+  /// The backend reads the code from `code` (it also accepts the old
+  /// `referralCode`, which this app sent before 3 Dec 2026 and which the
+  /// backend rejected with 422 until then — no invite was ever applied).
+  /// Never throws: the outcome says what happened, so onboarding can show
+  /// the server's reason instead of silently dropping the code.
+  Future<ReferralApplyResult> applyReferralCode(String code) async {
+    final normalized = code.trim().toUpperCase();
     try {
-      final res = await _client.post(
+      final res = await _client.send(
+        'POST',
         '/referrals/apply',
-        {'referralCode': code},
-        auth: true,
+        body: {'code': normalized},
       );
-      return res['status'] == 'success';
-    } catch (_) {}
-    return false;
+      if (res.ok) return const ReferralApplyResult(ReferralApplyOutcome.applied);
+      // 409: this account already used an invite code (or this one).
+      if (res.statusCode == 409) {
+        return ReferralApplyResult(ReferralApplyOutcome.alreadyLinked, res.message);
+      }
+      // 400/404/422: the code itself is wrong, used up, expired or the user's own.
+      if (res.statusCode >= 400 && res.statusCode < 500) {
+        return ReferralApplyResult(ReferralApplyOutcome.rejected, res.message);
+      }
+      return ReferralApplyResult(ReferralApplyOutcome.failed, res.message);
+    } catch (_) {
+      return const ReferralApplyResult(
+        ReferralApplyOutcome.failed,
+        "Couldn't reach the server.",
+      );
+    }
   }
 
   // Rewards (`/profile/rewards`) and leaderboard vouchers
@@ -480,4 +501,33 @@ Future<List<Map<String, dynamic>>> fetchAuraHistory({
   Future<bool> isLoggedIn() => _client.isLoggedIn();
 
   Future<String?> get currentUserId => _client.userId;
+}
+
+/// What applying an invite code did (see [AuthApiService.applyReferralCode]).
+enum ReferralApplyOutcome {
+  /// Linked to the friend; invite Aura paid if the offer is live.
+  applied,
+
+  /// The account already used an invite code: nothing more to do.
+  alreadyLinked,
+
+  /// The code is wrong, expired, used up, or the user's own.
+  rejected,
+
+  /// The server couldn't be reached or failed: worth trying again.
+  failed,
+}
+
+class ReferralApplyResult {
+  final ReferralApplyOutcome outcome;
+
+  /// The server's reason, when there is one.
+  final String? message;
+
+  const ReferralApplyResult(this.outcome, [this.message]);
+
+  /// Onboarding can move on (the code is applied, or was already).
+  bool get done =>
+      outcome == ReferralApplyOutcome.applied ||
+      outcome == ReferralApplyOutcome.alreadyLinked;
 }
