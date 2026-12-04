@@ -1,17 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../../../core/services/challenge_analytics_service.dart';
 import '../../../core/services/creator_economy_service.dart';
+import '../../../core/utils/share_origin.dart';
+import '../../../shared/widgets/app_network_image.dart';
+import '../../challenges/widgets/achievement_card.dart' show kChallengeBaseUrl;
+import '../open_create_challenge.dart';
 import '../widgets/create_challenge_fab.dart';
 
-// Founder Creator (client, 30 Nov 2026; backend ADR 158): the first creators
-// to build a real audience — among the first N approved creators, with M
-// challenges of P+ players each — get a gold badge and their creator Aura
-// multiplied. This screen shows the badge, or the path to it.
+// Founding 1,000 (client brief, 2 Dec 2026; backend ADR 158 + 162; design K1):
+// the first 1,000 creators to get 5 approved challenges to 100 valid players
+// each become numbered Founding Creators. This screen shows how far along the
+// creator is — what's done, which challenges still need players (with a Share
+// button), what's left to add — and the rewards, so they stay motivated.
 
 const _bg = Color(0xFF080810);
 const _card = Color(0xFF12101E);
 const _muted = Color(0xFF9A94B8);
+const _lilac = Color(0xFFC4A6FF);
 const _gold = Color(0xFFF5C451);
+const _orange = Color(0xFFFF9F43);
 const _green = Color(0xFF4ADE80);
 const _magenta = Color(0xFFB62FD6);
 const _blue = Color(0xFF2F7BFF);
@@ -45,16 +54,19 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
 
   static String _x(num m) => m % 1 == 0 ? '${m.toInt()}' : m.toStringAsFixed(1);
 
+  bool _canQualify(FounderStatus s) =>
+      s.enabled && !s.isFounder && s.joinedInTime;
+
   @override
   Widget build(BuildContext context) {
     final s = _status;
     return Scaffold(
       backgroundColor: _bg,
-      // The shared create button (client, 30 Nov 2026), while there's a path
-      // to walk — not once you're a Founder.
+      // The shared create button (client, 2 Dec 2026), bottom right, while
+      // there's a milestone to finish.
       floatingActionButton:
-          s != null && s.enabled && !s.isFounder && s.joinedInTime
-              ? const CreateChallengeFab()
+          s != null && _canQualify(s)
+              ? CreateChallengeFab(onCreated: _load)
               : null,
       body: SafeArea(
         child: Column(
@@ -71,7 +83,7 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
                     ),
                   ),
                   const Text(
-                    'Founder Creator',
+                    'Founding 1,000',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 22,
@@ -100,9 +112,14 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
                       ? const Center(
                         child: CircularProgressIndicator(color: _gold),
                       )
-                      : ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                        children: _body(s),
+                      : RefreshIndicator(
+                        color: _gold,
+                        onRefresh: _load,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+                          children: _body(s),
+                        ),
                       ),
             ),
           ],
@@ -114,97 +131,209 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
   List<Widget> _body(FounderStatus s) {
     if (!s.enabled) {
       return [
-        _hero(
-          title: 'Founder Creators is paused',
-          line: 'Check back soon — the crown is coming back 👑',
+        _plainHero(
+          'Founding 1,000 is paused',
+          'Check back soon — the crown is coming back 👑',
         ),
       ];
     }
     if (s.isFounder) {
+      final ends = s.multiplierEndsAt;
       return [
-        _hero(
+        _plainHero(
+          "You're Founding Creator${s.founderNumber == null ? '' : ' #${s.founderNumber}'} 👑",
+          ends == null
+              ? 'Every Aura you earn as a creator counts ×${_x(s.multiplier)}. Main character energy.'
+              : ends.isAfter(DateTime.now())
+              ? 'Every Aura you earn as a creator counts ×${_x(s.multiplier)} until ${_date(ends)}. Main character energy.'
+              : 'Your ×${_x(s.multiplier)} year is done — the badge is yours forever 🏅',
           key: const Key('founder-earned'),
-          title: "You're a Founder Creator 👑",
-          line:
-              'Every Aura you earn as a creator counts ×${_x(s.multiplier)}. Main character energy.',
         ),
-        const SizedBox(height: 16),
-        _challengeProgress(s),
+        const SizedBox(height: 18),
+        _label('Your rewards'),
+        _perkReel(s, unlocked: true),
+        if (s.challenges.isNotEmpty) ...[
+          _label('Your challenges'),
+          _completedChips(s.challenges),
+        ],
       ];
     }
-    final steps = s.challengesToGo;
+    if (!s.joinedInTime) {
+      return [
+        _plainHero(
+          'All 1,000 spots are taken',
+          'The Founding 1,000 is complete — keep farming, the Top Creators board is still yours to win 🏆',
+          key: const Key('founder-full'),
+        ),
+      ];
+    }
+    final focus = s.needPlayers;
+    final done = s.completed;
     return [
-      _hero(
-        title: 'Become a Founder Creator',
-        line:
-            'For the first ${s.maxCreators} creators. Founders earn ×${_x(s.multiplier)} Aura on every player ✦',
-        pill: '${s.spotsLeft} of ${s.maxCreators} spots left',
-      ),
-      const SizedBox(height: 18),
-      const Text(
-        'Your path to the crown',
-        style: TextStyle(
-          color: Colors.white,
-          fontFamily: 'ClashDisplay',
-          fontWeight: FontWeight.w600,
-          fontSize: 17,
-          wordSpacing: 4,
+      _progressHero(s),
+      if (focus.isNotEmpty || s.challengesToAdd > 0)
+        _label('Focus on these · need ${s.minPlayersPerChallenge} players'),
+      for (final c in focus) _focusRow(s, c),
+      if (s.challengesToAdd > 0) _addRow(s),
+      if (s.inReviewChallenges > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 2, left: 4),
+          child: Text(
+            '⏳ ${s.inReviewChallenges} more in review — they count once approved',
+            key: const Key('founder-in-review'),
+            style: const TextStyle(color: _muted, fontSize: 11.5),
+          ),
         ),
-      ),
+      if (done.isNotEmpty) ...[_label('Completed ✓'), _completedChips(done)],
+      _label("You'll unlock"),
+      _perkReel(s, unlocked: false),
       const SizedBox(height: 10),
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: _card,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-        ),
-        child: Column(
-          children: [
-            _check(
-              key: 'founder-step-join',
-              done: s.joinedInTime,
-              text: 'Join in the first ${s.maxCreators} creators',
-              trailing: s.joinRank == null ? '' : '#${s.joinRank}',
-            ),
-            const SizedBox(height: 10),
-            _check(
-              key: 'founder-step-challenges',
-              done: s.qualifyingChallenges >= s.minChallenges,
-              text:
-                  'Get ${s.minPlayersPerChallenge}+ players in ${s.minChallenges} challenges',
-              trailing: '${s.qualifyingChallenges} / ${s.minChallenges}',
-              progress:
-                  s.minChallenges == 0
-                      ? 0
-                      : s.qualifyingChallenges / s.minChallenges,
-            ),
-          ],
-        ),
+      Text(
+        'Only approved challenges and valid players count. The first ${_n(s.maxCreators)} creators to finish become Founding Creators.',
+        style: const TextStyle(color: _muted, fontSize: 11),
       ),
-      const SizedBox(height: 10),
-      if (!s.joinedInTime)
-        const Text(
-          'All founder spots went to earlier creators — keep farming, the Top Creators board is still yours to win 🏆',
-          style: TextStyle(color: _muted, fontSize: 12.5),
-        )
-      else
-        Text(
-          '$steps more challenge${steps == 1 ? '' : 's'} to bring to ${s.minPlayersPerChallenge}+ players. Then every Aura you earn as a creator counts double.',
-          key: const Key('founder-to-go'),
-          style: const TextStyle(color: Colors.white, fontSize: 12.5),
-        ),
-      const SizedBox(height: 16),
-      _challengeProgress(s),
     ];
   }
 
-  Widget _hero({
-    Key? key,
-    required String title,
-    required String line,
-    String? pill,
-  }) => Container(
+  // ─── Hero ──────────────────────────────────────────────────────────────────
+
+  Widget _progressHero(FounderStatus s) {
+    final total = s.minChallenges;
+    final green = s.qualifyingChallenges.clamp(0, total);
+    final yellow = (s.challenges.length - s.qualifyingChallenges).clamp(
+      0,
+      total - green,
+    );
+    return Container(
+      key: const Key('founder-progress'),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFF3A2A5C)),
+        gradient: const RadialGradient(
+          center: Alignment.topLeft,
+          radius: 1.6,
+          colors: [Color(0xFF4A1A66), Color(0xFF152A66), Color(0xFF0E1430)],
+          stops: [0, 0.6, 1],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'FOUNDING 1,000',
+                      style: TextStyle(
+                        color: _gold,
+                        fontSize: 10,
+                        letterSpacing: 2.4,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${s.qualifyingChallenges} of $total complete',
+                      key: const Key('founder-complete-count'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'ClashDisplay',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 24,
+                        wordSpacing: 4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                key: const Key('founder-spots'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: _gold.withValues(alpha: 0.16),
+                ),
+                child: Text(
+                  '${s.spotsLeft} spots left',
+                  style: const TextStyle(
+                    color: _gold,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            key: const Key('founder-segments'),
+            children: [
+              for (var i = 0; i < total; i++) ...[
+                if (i > 0) const SizedBox(width: 5),
+                Expanded(
+                  child: Container(
+                    height: 8,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      color:
+                          i < green
+                              ? _green
+                              : (i < green + yellow
+                                  ? null
+                                  : Colors.white.withValues(alpha: 0.12)),
+                      gradient:
+                          i >= green && i < green + yellow
+                              ? const LinearGradient(colors: [_gold, _orange])
+                              : null,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              _legend(_green, '${s.minPlayersPerChallenge}+ players'),
+              _legend(_gold, 'needs players'),
+              _legend(Colors.white.withValues(alpha: 0.25), 'not added'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '${s.challenges.length} uploaded · ${s.totalPlayers} participants',
+            key: const Key('founder-totals'),
+            style: const TextStyle(color: Color(0xFFD9D3F2), fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _legend(Color c, String text) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 7,
+        height: 7,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: c),
+      ),
+      const SizedBox(width: 5),
+      Text(text, style: const TextStyle(color: _muted, fontSize: 10.5)),
+    ],
+  );
+
+  Widget _plainHero(String title, String line, {Key? key}) => Container(
     key: key,
     padding: const EdgeInsets.fromLTRB(16, 22, 16, 20),
     decoration: BoxDecoration(
@@ -241,71 +370,215 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
           textAlign: TextAlign.center,
           style: const TextStyle(color: Color(0xFFF3E6C4), fontSize: 12.5),
         ),
-        if (pill != null) ...[
-          const SizedBox(height: 10),
-          Container(
-            key: const Key('founder-spots'),
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              color: _gold.withValues(alpha: 0.2),
-            ),
-            child: Text(
-              pill,
-              style: const TextStyle(
-                color: _gold,
-                fontWeight: FontWeight.w700,
-                fontSize: 11.5,
-              ),
-            ),
-          ),
-        ],
       ],
     ),
   );
 
-  Widget _check({
-    required String key,
-    required bool done,
-    required String text,
-    String trailing = '',
-    double? progress,
-  }) => Column(
-    key: Key(key),
-    children: [
-      Row(
+  // ─── Challenges ────────────────────────────────────────────────────────────
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 20, 2, 9),
+    child: Text(
+      text.toUpperCase(),
+      style: const TextStyle(
+        color: _muted,
+        fontSize: 10.5,
+        letterSpacing: 1.4,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+
+  Widget _thumb(String? url, {double size = 44}) => ClipRRect(
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF5B3A8F), Color(0xFF1D1440)],
+        ),
+      ),
+      child:
+          url == null || url.isEmpty
+              ? const Center(
+                child: Text('✦', style: TextStyle(color: _lilac, fontSize: 18)),
+              )
+              : AppNetworkImage(url, width: size, height: size),
+    ),
+  );
+
+  Widget _focusRow(FounderStatus s, FounderChallenge c) {
+    final need = s.minPlayersPerChallenge;
+    final left = (need - c.players).clamp(0, need);
+    return Container(
+      key: Key('founder-focus-${c.challengeId}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _gold.withValues(alpha: 0.22)),
+      ),
+      child: Row(
         children: [
-          Container(
-            width: 20,
-            height: 20,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color:
-                  done
-                      ? _green.withValues(alpha: 0.2)
-                      : Colors.white.withValues(alpha: 0.08),
-            ),
-            child: Icon(
-              done ? Icons.check_rounded : Icons.circle_outlined,
-              size: 13,
-              color: done ? _green : _muted,
-            ),
-          ),
-          const SizedBox(width: 9),
+          _thumb(c.thumbnailUrl),
+          const SizedBox(width: 11),
           Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.title.isEmpty ? 'Untitled challenge' : c.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                _bar(need == 0 ? 0 : c.players / need),
+                const SizedBox(height: 5),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '$left more',
+                        style: const TextStyle(
+                          color: _gold,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      TextSpan(text: ' to complete · ${c.players}/$need'),
+                    ],
+                  ),
+                  style: const TextStyle(color: _muted, fontSize: 11.5),
+                ),
+              ],
             ),
           ),
-          Text(trailing, style: const TextStyle(color: _muted, fontSize: 12)),
+          const SizedBox(width: 10),
+          GestureDetector(
+            key: Key('founder-share-${c.challengeId}'),
+            onTap: () => _share(c),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                gradient: const LinearGradient(colors: [_magenta, _blue]),
+              ),
+              child: const Text(
+                'Share',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
-      if (progress != null)
-        Padding(
-          padding: const EdgeInsets.only(left: 29, top: 7),
-          child: _bar(progress),
+    );
+  }
+
+  Widget _addRow(FounderStatus s) {
+    final n = s.challengesToAdd;
+    return GestureDetector(
+      key: const Key('founder-add'),
+      onTap: () async {
+        if (await openCreateChallenge(context)) _load();
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF4A3A70)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: _lilac.withValues(alpha: 0.08),
+              ),
+              child: const Icon(Icons.add_rounded, color: _lilac),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    n == 1 ? 'Add 1 more challenge' : 'Add $n more challenges',
+                    style: const TextStyle(
+                      color: _lilac,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Each one needs ${s.minPlayersPerChallenge} players',
+                    style: const TextStyle(color: _muted, fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _completedChips(List<FounderChallenge> list) => Wrap(
+    spacing: 7,
+    runSpacing: 7,
+    children: [
+      for (final c in list)
+        Container(
+          key: Key('founder-done-${c.challengeId}'),
+          padding: const EdgeInsets.fromLTRB(5, 5, 11, 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: _green.withValues(alpha: 0.10),
+            border: Border.all(color: _green.withValues(alpha: 0.30)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: _thumb(c.thumbnailUrl, size: 22),
+              ),
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Text(
+                  c.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${c.players}',
+                style: const TextStyle(
+                  color: _green,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
     ],
   );
@@ -322,7 +595,7 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
             child: Container(
               decoration: const BoxDecoration(
                 borderRadius: BorderRadius.all(Radius.circular(999)),
-                gradient: LinearGradient(colors: [_magenta, _blue]),
+                gradient: LinearGradient(colors: [_gold, _orange]),
               ),
             ),
           ),
@@ -331,63 +604,116 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
     ),
   );
 
-  Widget _challengeProgress(FounderStatus s) {
-    if (s.challenges.isEmpty) {
-      return const Text(
-        'Your challenges will show up here with their player counts ✦',
-        style: TextStyle(color: _muted, fontSize: 12.5),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Players per challenge',
-          style: TextStyle(color: _muted, fontSize: 12, letterSpacing: 0.4),
-        ),
-        const SizedBox(height: 8),
-        for (final c in s.challenges)
-          Padding(
-            key: Key('founder-challenge-${c.challengeId}'),
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+  // ─── Rewards ───────────────────────────────────────────────────────────────
+
+  Widget _perkReel(FounderStatus s, {required bool unlocked}) {
+    final months = s.multiplierMonths;
+    final perks = [
+      ('✨', '3 Spotlights', 'on future challenges'),
+      ('🎯', 'Brand briefs', 'priority access'),
+      ('🧪', 'Early access', 'new creator tools'),
+      ('🏅', 'Numbered badge', 'yours forever'),
+      (
+        '⚡',
+        '${_x(s.multiplier)}× Auras',
+        months > 0 ? 'for $months months' : 'on every player',
+      ),
+    ];
+    // A row that grows with the text (large font settings), not a fixed height.
+    return SingleChildScrollView(
+      key: const Key('founder-perks'),
+      scrollDirection: Axis.horizontal,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, (emoji, title, line)) in perks.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Container(
+                width: 112,
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: (unlocked ? _green : _gold).withValues(alpha: 0.28),
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      (unlocked ? _green : _gold).withValues(alpha: 0.12),
+                      _magenta.withValues(alpha: 0.08),
+                    ],
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        c.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ),
+                    Text(emoji, style: const TextStyle(fontSize: 22)),
+                    const SizedBox(height: 14),
                     Text(
-                      c.qualifies
-                          ? '${c.players} ✓'
-                          : '${c.players} / ${s.minPlayersPerChallenge}',
-                      style: TextStyle(
-                        color: c.qualifies ? _green : _muted,
-                        fontSize: 12,
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      line,
+                      style: const TextStyle(color: _muted, fontSize: 10.5),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 5),
-                _bar(
-                  s.minPlayersPerChallenge == 0
-                      ? 0
-                      : c.players / s.minPlayersPerChallenge,
-                ),
-              ],
-            ),
-          ),
-      ],
+              ),
+            ],
+          ],
+        ),
+      ),
     );
+  }
+
+  static String _n(int v) => v.toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+
+  static String _date(DateTime d) {
+    const m = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final l = d.toLocal();
+    return '${l.day} ${m[l.month - 1]} ${l.year}';
+  }
+
+  Future<void> _share(FounderChallenge c) async {
+    ChallengeAnalyticsService().recordShare(c.challengeId);
+    final link = '$kChallengeBaseUrl/${c.challengeId}';
+    try {
+      await Share.share(
+        'Join my challenge on Aura Arena! 🔥\n\n${c.title}\n\nCan you beat it? 💪\n$link',
+        subject: c.title,
+        sharePositionOrigin: shareOrigin(context),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open the share sheet: $e')),
+      );
+    }
   }
 }
