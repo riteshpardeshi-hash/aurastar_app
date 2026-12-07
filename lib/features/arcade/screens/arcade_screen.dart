@@ -155,10 +155,11 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
   /// A run finished with [score] out of 100: kept on the phone (today's progress, streak), then
   /// sent to the server, which credits a new best's gain as Aura. The answer shows as a bar
   /// over the game's result.
-  Future<void> _recordScore(String gameId, int score) async {
+  Future<void> _recordScore(String gameId, int score, [ValueNotifier<int>? bestShown]) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final updated = _progress.withScore(gameId, score);
     if (mounted) setState(() => _progress = updated);
+    _showBest(bestShown, updated.bestScores[gameId]);
     await ArcadeProgressService.save(updated);
     final result = await ArcadeScoreApi.submit(gameId, score);
     if (result != null && result.bestScore > (_progress.bestScores[gameId] ?? 0) && mounted) {
@@ -166,6 +167,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
       setState(() => _progress = synced);
       await ArcadeProgressService.save(synced);
     }
+    if (result != null) _showBest(bestShown, result.bestScore);
     messenger?.showSnackBar(
       SnackBar(
         key: const Key('arcade-aura-result'),
@@ -179,13 +181,28 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
   void _openGame(String gameId) {
     final screen = kArcadeGameScreens[gameId];
     if (screen == null) return;
-    final best = _progress.bestScores[gameId] ?? 0;
+    // The game's "BEST" follows a new best while it stays open (PLAY AGAIN), not just the best
+    // it opened with: the game is rebuilt with the new value and keeps its own state.
+    final best = ValueNotifier<int>(_progress.bestScores[gameId] ?? 0);
     Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => screen(best, () => Navigator.pop(context), (score) => _recordScore(gameId, score)),
+        builder:
+            (_) => ValueListenableBuilder<int>(
+              valueListenable: best,
+              builder:
+                  (_, value, _) =>
+                      screen(value, () => Navigator.pop(context), (score) => _recordScore(gameId, score, best)),
+            ),
       ),
     );
+  }
+
+  /// Raises the open game's "BEST" to [value] (never lowers it). The notifier holds no
+  /// resources, so it is simply dropped with the game's route.
+  void _showBest(ValueNotifier<int>? shown, int? value) {
+    if (shown == null || value == null || value <= shown.value) return;
+    shown.value = value;
   }
 
   @override

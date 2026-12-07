@@ -366,6 +366,11 @@ void main() {
           await tester.pump(const Duration(milliseconds: 50));
         }
       }
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      // The open game's BEST follows the new best right away (it opened with "BEST 0").
+      expect(find.text('BEST 100'), findsOneWidget);
+      expect(find.text('PLAY AGAIN'), findsOneWidget, reason: 'the run stays on screen');
       await tester.tap(find.byKey(const Key('arcade-back')));
       await tester.pumpAndSettle();
       expect(find.text('1 / 16 complete'), findsOneWidget);
