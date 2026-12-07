@@ -55,6 +55,9 @@ The functions need the `GEMINI_API_KEY` param set (via `firebase functions:confi
   Every push or merge to `prototype` (or `main`) is a paid Codemagic iOS build: batch work into one
   release. `main` is no longer released to; leave it alone.
 - Merges go through sangam (the user approves each one), never `gh pr merge`.
+- After a release, fast-forward `development` to the merge commit
+  (`git fetch origin && git push origin origin/prototype:refs/heads/development`), so both branches
+  point at the same commit and new work forks from the latest stable code.
 - `tool/git-hooks/pre-push` refuses any push to `prototype` or `main`, in any form (`HEAD:prototype`,
   `--force`, `--all`, deleting it). Install it once per clone (all its worktrees share it):
   `cp tool/git-hooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"`. Don't set
