@@ -54,7 +54,9 @@ carousel when no contest is live.
 ## Consequences
 
 - New Home sections need an entry in `kHomeSections` and an `_anchor(...)` wrap.
-- Arcade scores are still local (best score, streak). Turning a score into Aura on the server
-  (the client's plan) is separate backend + app work.
+- Arcade scores are Aura (client, 7 Dec 2026): every game scores out of 100
+  (`arcade_scoring.dart` turns each game's points into 0–100), each run goes to
+  `POST /arcade/scores`, and only the best score per game counts, so a new best earns the gain
+  (backend ADR 170). Today's progress and the streak stay on the phone.
 - Home is still dark only, like the rest of the app; the light mode the house rules ask for is
   app-wide work, not this change.
