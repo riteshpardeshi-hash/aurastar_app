@@ -18,7 +18,7 @@ class HomeSection {
 
 /// Home's sections in the client's order. A section with nothing to show hides its button.
 const kHomeSections = <HomeSection>[
-  HomeSection('ai', 'AI Contests', '🤖', Color(0xFF8C6CFF)),
+  HomeSection('ai', 'Ai Contests', '🤖', Color(0xFF8C6CFF)),
   HomeSection('challenges', 'Challenges', '🏆', Color(0xFFF5C451)),
   HomeSection('arcade', 'Arcade', '🎮', Color(0xFF48D7FF)),
   HomeSection('creators', 'Top Creators', '⭐', Color(0xFFFF62B7)),

@@ -35,7 +35,7 @@ class AiCampaignSpotlight extends StatefulWidget {
   final bool isCreator;
 
   /// Told after every load whether any campaign is shown (false: [fallback] is). Home uses it
-  /// to show its "AI Contests" jump button only when there are contests to jump to.
+  /// to show its "Ai Contests" jump button only when there are contests to jump to.
   final ValueChanged<bool>? onHasCampaigns;
 
   const AiCampaignSpotlight({
@@ -149,7 +149,7 @@ class _AiCampaignSpotlightState extends State<AiCampaignSpotlight> {
             children: [
               const Expanded(
                 child: Text(
-                  'Ai Ad Contests',
+                  'Ai Contests',
                   style: AppTextStyles.sectionHeader,
                 ),
               ),

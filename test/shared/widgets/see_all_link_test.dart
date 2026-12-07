@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:aura_app/shared/widgets/see_all_link.dart';
 
 // Client, 25 Nov 2026: the AI ad section's "See all" looked different from the others, and
-// the sections are now called Ai Ad Contests and Brand Challenges.
+// the sections are now called Ai Contests (7 Dec, was Ai Ad Contests) and Brand Challenges.
 void main() {
   testWidgets('reads "See All >", with the count when given, and is tappable', (tester) async {
     var taps = 0;
@@ -32,9 +32,9 @@ void main() {
   });
 
   test('the old section names are gone from what users read', () {
-    final old = RegExp(r'''AI ad campaign|Brand Videos|Trending videos''', caseSensitive: false);
-    // The client spells it "Ai Ad Contests" (25 Nov), not "AI".
-    final aiCaps = RegExp(r'''AI Ad Contest''');
+    final old = RegExp(r'''AI ad campaign|Ai Ad Contest|Brand Videos|Trending videos''', caseSensitive: false);
+    // The client spells it "Ai Contests" (7 Dec), not "AI".
+    final aiCaps = RegExp(r'''AI Contest''');
     final offenders = [
       for (final f in sources)
         for (final line in f.readAsLinesSync())

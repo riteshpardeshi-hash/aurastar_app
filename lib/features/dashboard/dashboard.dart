@@ -148,7 +148,7 @@ class _DashboardState extends State<Dashboard> {
   // ── Jump buttons (client, 7 Dec 2026, design H2) ──────────────────────────────
   // A grid of shortcuts under the header, one per section; once it scrolls away a slim pill
   // bar pins at the top and highlights the section on screen. A section that ended up empty
-  // (it shrinks to nothing) loses its button; "AI Contests" shows only while contests are
+  // (it shrinks to nothing) loses its button; "Ai Contests" shows only while contests are
   // live (otherwise that slot shows the Featured carousel).
   final _homeScroll = ScrollController();
   final _gridKey = GlobalKey();
@@ -647,7 +647,7 @@ class _DashboardState extends State<Dashboard> {
                   // For creators, open AI ad campaigns take this spot (the client-approved
                   // "campaign spotlight", backend ADR 141); with none open, Featured shows.
                   //
-                  // Order (client, 7 Dec 2026): AI Contests, Challenges, Arcade, Top Creators,
+                  // Order (client, 7 Dec 2026): Ai Contests, Challenges, Arcade, Top Creators,
                   // Trending, More Challenges; each wrapped in an anchor the jump buttons use.
                   SliverToBoxAdapter(
                     child: _anchor(
