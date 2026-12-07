@@ -30,6 +30,20 @@ GEMINI_API_KEY=<key> SERVICE_ACCOUNT=../serviceAccount.json node backfill_rubric
 
 The functions need the `GEMINI_API_KEY` param set (via `firebase functions:config` / `.env` for params). Runtime is Node 20.
 
+## Branches and environments (7 Dec 2026)
+
+- **`prototype` is production**: Codemagic builds it for TestFlight / the stores, and those
+  builds talk to `https://backend.auraarenaplay.com/api/v1` (`ApiConfig.production`).
+- **`development` is dev**: feature PRs go here first; it is never built by Codemagic (no
+  paid build). A dev build points at the dev backend at compile time:
+  ```bash
+  flutter build apk --release --target-platform android-arm64 \
+    --dart-define=API_BASE_URL=https://api.dev.auraarenaplay.com/api/v1
+  ```
+  (until the dev DNS record exists: `https://api.65-0-48-211.sslip.io/api/v1`). The dev backend
+  runs Mon–Sat 9 am – 9 pm IST on a copy of prod's data (backend ADR 169).
+- A release: merge `development` into `prototype`.
+
 ## Architecture
 
 Two halves: a **Flutter client** (`lib/`) and a **Firebase backend** (Firestore + Storage + Cloud Functions in `functions/`). The client never scores submissions — it uploads videos and writes Firestore docs; Cloud Functions do all AI scoring asynchronously.
