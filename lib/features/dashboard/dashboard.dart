@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../../core/services/analytics_service.dart';
 import '../../core/services/api_client.dart';
 import '../../core/services/auth_api_service.dart';
@@ -31,6 +32,10 @@ import '../../shared/widgets/app_bottom_nav.dart';
 import '../../shared/widgets/screen_skeleton.dart';
 import '../../core/services/safety_service.dart';
 import '../ai_ads/widgets/ai_campaign_spotlight.dart';
+import '../arcade/screens/arcade_screen.dart';
+import '../arcade/services/arcade_progress_service.dart';
+import '../arcade/widgets/game_card.dart';
+import 'widgets/home_jump_index.dart';
 import 'package:aura_app/shared/widgets/see_all_link.dart';
 import '../../shared/widgets/app_network_image.dart';
 
@@ -133,12 +138,110 @@ class _DashboardState extends State<Dashboard> {
 
   bool _onHomeScroll(ScrollNotification n) {
     // Only the page's own vertical scroll (not the horizontal shelves inside it).
-    if (n.depth == 0 &&
-        n.metrics.axis == Axis.vertical &&
-        n.metrics.extentAfter < 800) {
-      _loadMoreChallenges();
+    if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+      if (n.metrics.extentAfter < 800) _loadMoreChallenges();
+      _scheduleJumpBarUpdate();
     }
     return false;
+  }
+
+  // ── Jump buttons (client, 7 Dec 2026, design H2) ──────────────────────────────
+  // A grid of shortcuts under the header, one per section; once it scrolls away a slim pill
+  // bar pins at the top and highlights the section on screen. A section that ended up empty
+  // (it shrinks to nothing) loses its button; "AI Contests" shows only while contests are
+  // live (otherwise that slot shows the Featured carousel).
+  final _homeScroll = ScrollController();
+  final _gridKey = GlobalKey();
+  final _sectionKeys = {for (final s in kHomeSections) s.id: GlobalKey()};
+  final _sectionHeights = <String, double>{};
+  bool _hasAiContests = false;
+  bool _showJumpBar = false;
+  String? _activeSection;
+
+  List<HomeSection> get _jumpSections => [
+        for (final s in kHomeSections)
+          if ((_sectionHeights[s.id] ?? 0) > 1 && (s.id != 'ai' || _hasAiContests)) s,
+      ];
+
+  Widget _anchor(String id, Widget child) => KeyedSubtree(
+        key: _sectionKeys[id],
+        child: MeasureSize(
+          onChange: (size) {
+            if (!mounted || _sectionHeights[id] == size.height) return;
+            setState(() => _sectionHeights[id] = size.height);
+          },
+          child: child,
+        ),
+      );
+
+  /// Where [key]'s widget starts in Home's scroll, or null while it isn't laid out.
+  double? _scrollOffsetOf(GlobalKey key) {
+    final box = key.currentContext?.findRenderObject();
+    if (box == null || !box.attached) return null;
+    final viewport = RenderAbstractViewport.maybeOf(box);
+    return viewport?.getOffsetToReveal(box, 0).offset;
+  }
+
+  double get _pinnedBarExtent => MediaQuery.paddingOf(context).top + HomeJumpBar.height;
+
+  // Scroll notifications can arrive while Home is still being laid out (the list growing,
+  // a pull-to-refresh), when reading section sizes isn't allowed: measure after the frame,
+  // once per frame however many notifications came.
+  bool _jumpBarUpdateScheduled = false;
+
+  void _scheduleJumpBarUpdate() {
+    if (_jumpBarUpdateScheduled) return;
+    _jumpBarUpdateScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _jumpBarUpdateScheduled = false;
+      if (mounted) _updateJumpBar();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _updateJumpBar() {
+    if (!_homeScroll.hasClients) return;
+    final offset = _homeScroll.offset;
+    final gridTop = _scrollOffsetOf(_gridKey);
+    final gridBox = _gridKey.currentContext?.findRenderObject() as RenderBox?;
+    final show = gridTop != null &&
+        gridBox != null &&
+        offset > gridTop + gridBox.size.height - MediaQuery.paddingOf(context).top;
+    final sections = _jumpSections;
+    String? active = sections.isEmpty ? null : sections.first.id;
+    for (final s in sections) {
+      final top = _scrollOffsetOf(_sectionKeys[s.id]!);
+      if (top != null && top <= offset + _pinnedBarExtent + 40) active = s.id;
+    }
+    final pos = _homeScroll.position;
+    if (sections.isNotEmpty && pos.extentAfter < 4) active = sections.last.id;
+    if (show != _showJumpBar || active != _activeSection) {
+      setState(() {
+        _showJumpBar = show;
+        _activeSection = active;
+      });
+    }
+  }
+
+  Future<void> _jumpTo(HomeSection section) async {
+    final top = _scrollOffsetOf(_sectionKeys[section.id]!);
+    if (top == null || !_homeScroll.hasClients) return;
+    AnalyticsService().logScreen('home_jump_${section.id}');
+    setState(() => _activeSection = section.id);
+    final target = (top - _pinnedBarExtent - 4).clamp(0.0, _homeScroll.position.maxScrollExtent);
+    await _homeScroll.animateTo(
+      target,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  // ── Arcade ───────────────────────────────────────────────────────────────────
+  late Future<ArcadeProgress> _arcadeProgress = ArcadeProgressService.load();
+
+  Future<void> _openArcade() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const ArcadeScreen()));
+    if (mounted) setState(() => _arcadeProgress = ArcadeProgressService.load());
   }
 
   // Pull-to-refresh on the home feed — re-fetches everything the screen shows
@@ -195,6 +298,7 @@ class _DashboardState extends State<Dashboard> {
   @override
   void dispose() {
     _safetySub?.cancel();
+    _homeScroll.dispose();
     _profilePollTimer?.cancel();
     _autoRetryTimer?.cancel();
     super.dispose();
@@ -500,13 +604,17 @@ class _DashboardState extends State<Dashboard> {
       body: Column(
         children: [
           Expanded(
-            child: RefreshIndicator(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: RefreshIndicator(
               onRefresh: _refresh,
               color: _accent,
               backgroundColor: const Color(0xFF12102A),
               child: NotificationListener<ScrollNotification>(
                 onNotification: _onHomeScroll,
                 child: CustomScrollView(
+                controller: _homeScroll,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   SliverToBoxAdapter(
@@ -523,6 +631,12 @@ class _DashboardState extends State<Dashboard> {
                       ),
                     ),
                   ),
+                  SliverToBoxAdapter(
+                    child: KeyedSubtree(
+                      key: _gridKey,
+                      child: HomeShortcutGrid(sections: _jumpSections, onTap: _jumpTo),
+                    ),
+                  ),
                   // Streak banner disabled for now — see _buildStreakBanner.
                   const SliverToBoxAdapter(child: _PendingUploadBanner()),
                   // Admin-curated Featured carousel (backend ADR 092) — auto-
@@ -532,29 +646,74 @@ class _DashboardState extends State<Dashboard> {
                   //
                   // For creators, open AI ad campaigns take this spot (the client-approved
                   // "campaign spotlight", backend ADR 141); with none open, Featured shows.
+                  //
+                  // Order (client, 7 Dec 2026): AI Contests, Challenges, Arcade, Top Creators,
+                  // Trending, More Challenges; each wrapped in an anchor the jump buttons use.
                   SliverToBoxAdapter(
-                    child: showAiCampaigns
-                        ? AiCampaignSpotlight(
-                            key: ValueKey('ai-spotlight-$_refreshTick'),
-                            isCreator: isAiCreator,
-                            fallback: _FeaturedCarousel(key: ValueKey('featured-$_refreshTick')),
-                          )
-                        : _FeaturedCarousel(key: ValueKey('featured-$_refreshTick')),
+                    child: _anchor(
+                      'ai',
+                      showAiCampaigns
+                          ? AiCampaignSpotlight(
+                              key: ValueKey('ai-spotlight-$_refreshTick'),
+                              isCreator: isAiCreator,
+                              onHasCampaigns: (has) {
+                                if (mounted && has != _hasAiContests) {
+                                  setState(() => _hasAiContests = has);
+                                }
+                              },
+                              fallback: _FeaturedCarousel(key: ValueKey('featured-$_refreshTick')),
+                            )
+                          : _FeaturedCarousel(key: ValueKey('featured-$_refreshTick')),
+                    ),
                   ),
-                  SliverToBoxAdapter(child: _buildBrandVideosSection(context)),
-                  SliverToBoxAdapter(child: _buildCreatorVideosSection(context)),
+                  SliverToBoxAdapter(child: _anchor('challenges', _buildBrandVideosSection(context))),
+                  SliverToBoxAdapter(child: _anchor('arcade', _buildArcadeSection(context))),
+                  SliverToBoxAdapter(child: _anchor('creators', _buildCreatorVideosSection(context))),
                   SliverToBoxAdapter(child: _buildBannersSection(context)),
-                  SliverToBoxAdapter(child: _buildTrendingSection(context)),
+                  SliverToBoxAdapter(child: _anchor('trending', _buildTrendingSection(context))),
                   if (isAdmin)
                     SliverToBoxAdapter(child: _buildAdminButton(context)),
                   SliverToBoxAdapter(
-                    child: _hideWhenNoChallenges(_buildEndlessChallengesHeader(context)),
+                    child: _anchor(
+                      'more',
+                      _hideWhenNoChallenges(_buildEndlessChallengesHeader(context)),
+                    ),
                   ),
                   _buildEndlessChallengesGrid(context),
                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],
               ),
               ),
+            ),
+                ),
+                // The slim bar, pinned once the shortcut grid has scrolled away.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: IgnorePointer(
+                    ignoring: !_showJumpBar,
+                    child: AnimatedSlide(
+                      offset: _showJumpBar ? Offset.zero : const Offset(0, -1),
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      child: AnimatedOpacity(
+                        opacity: _showJumpBar ? 1 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Container(
+                          color: _bg,
+                          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+                          child: HomeJumpBar(
+                            sections: _jumpSections,
+                            activeId: _activeSection,
+                            onTap: _jumpTo,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           // Inside MainShell the shell owns the one shared bottom nav.
@@ -1399,6 +1558,136 @@ class _DashboardState extends State<Dashboard> {
   // Static promo banner (decorative, no tap action) — was previously faking
   // a "banner" by rendering the challenges list with a diamond/aura-points
   // overlay, which showed a challenge card instead of an actual banner.
+  // ── Arcade section ─────────────────────────────────────────────────────────
+  // The six games under lib/features/arcade had no way in since the June redesign; Home now
+  // opens them (client, 7 Dec 2026).
+  static const _arcadeIcons = <String, IconData>{
+    'aura-flash-tap': Icons.bolt_rounded,
+    'catch-the-aura': Icons.radio_button_checked_rounded,
+    'swipe-direction-rush': Icons.swap_horiz_rounded,
+    'pattern-rush': Icons.pin_outlined,
+    'blink-memory': Icons.grid_view_rounded,
+    'rule-breaker': Icons.rule_rounded,
+  };
+
+  Widget _buildArcadeSection(BuildContext context) {
+    final games = kArcadeGames.where((g) => g.available).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Aura Arcade', style: AppTextStyles.sectionHeader),
+              FutureBuilder<ArcadeProgress>(
+                future: _arcadeProgress,
+                builder: (context, snap) {
+                  final played = snap.data?.normalized().completedToday.length ?? 0;
+                  return Text(
+                    '$played / ${games.length} today',
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                      fontFamily: 'SpaceGrotesk',
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const Key('home-arcade-card'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: _openArcade,
+              child: Ink(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      const Color(0xFF8C6CFF).withValues(alpha: 0.28),
+                      const Color(0xFF48D7FF).withValues(alpha: 0.14),
+                    ],
+                  ),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        for (final g in games)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: g.accent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                _arcadeIcons[g.id] ?? Icons.sports_esports_rounded,
+                                size: 18,
+                                color: const Color(0xFF120C22),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            '60-sec games. Beat your best, lock in your streak 🔥',
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 12,
+                              fontFamily: 'SpaceGrotesk',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          height: 32,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF4F1FF),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Text(
+                            'Play',
+                            style: TextStyle(
+                              color: Color(0xFF120C22),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'SpaceGrotesk',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildBannersSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

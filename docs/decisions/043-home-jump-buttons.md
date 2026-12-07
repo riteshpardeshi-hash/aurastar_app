@@ -1,0 +1,52 @@
+# 043 — Home jump buttons (shortcut grid + pinned bar) and the Arcade on Home
+
+Status: Accepted
+
+## Problem
+
+Home is one long scroll (AI contests, brand challenges, creators, trending, more challenges),
+and the client wanted people to reach any part of it in one tap: "buttons at the top, kind of
+indexes, that scroll straight to their place on Home" (client, 7 Dec 2026). He also set the
+order: AI Contests, Challenges, Arcade, Top Creators, Trending, More. The Aura Arcade (six
+games under `lib/features/arcade`) had no way in since the June dashboard redesign.
+
+## Investigation
+
+Four designs were shown (sticky pills, a shortcut grid that shrinks to a bar, underline tabs,
+a floating dock); the client's team picked **H2: a grid of shortcuts that becomes a slim
+pinned bar**. Home is a `CustomScrollView` of `SliverToBoxAdapter` sections; each section hides
+itself (shrinks to nothing) when its data is empty, and the AI contests slot shows the Featured
+carousel when no contest is live.
+
+## Options considered
+
+1. **A `SliverPersistentHeader` for the bar** — pins natively, but the grid and the bar are
+   different shapes, and the header would have to animate between them; more code and a
+   jumpier transition.
+2. **Each section reports "I'm empty" to Home** — accurate, but threads a callback through
+   five builders and their `FutureBuilder`s.
+3. **Grid in the scroll + bar overlaid in a `Stack`, sections measured** (chosen).
+
+## Decision
+
+- `widgets/home_jump_index.dart`: `kHomeSections` (order, label, emoji, colour),
+  `HomeShortcutGrid` (3 across), `HomeJumpBar` (pills, the active one solid and kept in view),
+  `MeasureSize` (reports a section's height after layout).
+- Every section is wrapped in an anchor (`GlobalKey` + `MeasureSize`). A section whose height is
+  0 has no button. "AI Contests" shows only while contests are live:
+  `AiCampaignSpotlight.onHasCampaigns` tells Home after each load.
+- Tapping a button animates Home's `ScrollController` to the section's offset (from
+  `RenderAbstractViewport.getOffsetToReveal`) minus the pinned bar. A scroll spy, run once per
+  frame **after** layout (scroll notifications can arrive mid-layout, when sizes can't be
+  read), shows the bar once the grid is gone and highlights the last section whose top passed
+  under it (the last one at the very bottom).
+- An **Aura Arcade** section (between Challenges and Top Creators) opens `ArcadeScreen`, with
+  today's progress from `ArcadeProgressService`.
+
+## Consequences
+
+- New Home sections need an entry in `kHomeSections` and an `_anchor(...)` wrap.
+- Arcade scores are still local (best score, streak). Turning a score into Aura on the server
+  (the client's plan) is separate backend + app work.
+- Home is still dark only, like the rest of the app; the light mode the house rules ask for is
+  app-wide work, not this change.
