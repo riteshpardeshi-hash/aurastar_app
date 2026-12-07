@@ -11,6 +11,7 @@ import 'package:aura_app/core/services/api_client.dart';
 import 'package:aura_app/features/arcade/screens/arcade_screen.dart';
 import 'package:aura_app/features/dashboard/dashboard.dart';
 import 'package:aura_app/features/dashboard/widgets/home_jump_index.dart';
+import 'package:aura_app/features/arcade/widgets/game_card.dart';
 
 // Client, 7 Dec 2026 (design H2): Home opens with a grid of shortcuts, one per section, in the
 // order AI Contests, Challenges, Arcade, Top Creators, Trending, More. Tapping one scrolls to
@@ -163,7 +164,7 @@ void main() {
     mockBackend(challenges: someChallenges);
     await pumpHome(tester);
     expect(find.text('Aura Arcade'), findsOneWidget);
-    expect(find.text('0 / 6 today'), findsOneWidget);
+    expect(find.text('0 / ${kArcadeGames.length} today'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('home-shortcut-arcade')));
     await tester.pump();

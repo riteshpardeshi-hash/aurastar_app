@@ -1559,17 +1559,8 @@ class _DashboardState extends State<Dashboard> {
   // a "banner" by rendering the challenges list with a diamond/aura-points
   // overlay, which showed a challenge card instead of an actual banner.
   // ── Arcade section ─────────────────────────────────────────────────────────
-  // The six games under lib/features/arcade had no way in since the June redesign; Home now
+  // The arcade games under lib/features/arcade had no way in since the June redesign; Home now
   // opens them (client, 7 Dec 2026).
-  static const _arcadeIcons = <String, IconData>{
-    'aura-flash-tap': Icons.bolt_rounded,
-    'catch-the-aura': Icons.radio_button_checked_rounded,
-    'swipe-direction-rush': Icons.swap_horiz_rounded,
-    'pattern-rush': Icons.pin_outlined,
-    'blink-memory': Icons.grid_view_rounded,
-    'rule-breaker': Icons.rule_rounded,
-  };
-
   Widget _buildArcadeSection(BuildContext context) {
     final games = kArcadeGames.where((g) => g.available).toList();
     return Column(
@@ -1623,24 +1614,19 @@ class _DashboardState extends State<Dashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
                         for (final g in games)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: g.accent,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                _arcadeIcons[g.id] ?? Icons.sports_esports_rounded,
-                                size: 18,
-                                color: const Color(0xFF120C22),
-                              ),
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: g.accent,
+                              borderRadius: BorderRadius.circular(11),
                             ),
+                            child: Icon(g.icon, size: 17, color: const Color(0xFF120C22)),
                           ),
                       ],
                     ),

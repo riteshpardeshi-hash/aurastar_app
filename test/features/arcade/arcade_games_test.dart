@@ -1,0 +1,319 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:aura_app/features/arcade/games/number_hunt_game.dart';
+import 'package:aura_app/features/arcade/games/target_sum_game.dart';
+import 'package:aura_app/features/arcade/games/true_or_false_game.dart';
+import 'package:aura_app/features/arcade/games/unscramble_game.dart';
+import 'package:aura_app/features/arcade/screens/arcade_screen.dart';
+import 'package:aura_app/features/arcade/services/arcade_progress_service.dart';
+import 'package:aura_app/features/arcade/widgets/game_card.dart';
+
+// User, 7 Dec 2026: "just like these games add 10 more games". The arcade went from 6 games to
+// 16 (five reflex, five brain), and the longer list got chips, search and sort.
+void main() {
+  const newGames = [
+    'glow-hunt',
+    'perfect-stop',
+    'odd-shade',
+    'number-hunt',
+    'color-clash',
+    'true-or-false',
+    'echo-sequence',
+    'unscramble',
+    'dot-count',
+    'target-sum',
+  ];
+
+  group('catalogue', () {
+    test('16 games, 8 reflex and 8 brain, each with its own id and a screen', () {
+      expect(kArcadeGames, hasLength(16));
+      expect(kArcadeGames.map((g) => g.id).toSet(), hasLength(16));
+      expect(kArcadeGames.where((g) => g.category == 'Aura Arcade'), hasLength(8));
+      expect(kArcadeGames.where((g) => g.category == 'Aura IQ'), hasLength(8));
+      for (final g in kArcadeGames) {
+        expect(kArcadeGameScreens.containsKey(g.id), isTrue, reason: '${g.id} has no screen');
+      }
+      expect(kArcadeGames.map((g) => g.id), containsAll(newGames));
+    });
+  });
+
+  group('search and sort', () {
+    List<String> ids(List<GameCardData> games) => games.map((g) => g.id).toList();
+
+    test('search ignores case and word order, and looks at kind and description too', () {
+      expect(ids(arcadeGamesFor(query: 'GLOW')), ['glow-hunt']);
+      expect(ids(arcadeGamesFor(query: 'sum target')), ['target-sum']);
+      expect(ids(arcadeGamesFor(query: 'maths')), ['true-or-false', 'target-sum']);
+      expect(arcadeGamesFor(query: 'nothing like this'), isEmpty);
+      expect(arcadeGamesFor(query: '   '), hasLength(16));
+    });
+
+    test('sorts by name both ways, by best score, and unplayed first; ties keep the catalogue order', () {
+      final az = ids(arcadeGamesFor(sort: ArcadeSort.nameAz));
+      expect(az.first, 'aura-flash-tap');
+      expect(ids(arcadeGamesFor(sort: ArcadeSort.nameZa)), az.reversed.toList());
+
+      const progress = ArcadeProgress(
+        bestScores: {'dot-count': 900, 'glow-hunt': 300},
+        completedToday: ['aura-flash-tap', 'catch-the-aura'],
+      );
+      final byBest = ids(arcadeGamesFor(sort: ArcadeSort.bestScore, progress: progress));
+      expect(byBest.take(3), ['dot-count', 'glow-hunt', 'aura-flash-tap']);
+      final unplayed = ids(arcadeGamesFor(sort: ArcadeSort.notPlayed, progress: progress));
+      expect(unplayed.first, 'swipe-direction-rush');
+      expect(unplayed.sublist(14), ['aura-flash-tap', 'catch-the-aura']);
+    });
+
+    test('category, search and sort combine', () {
+      expect(
+        ids(arcadeGamesFor(category: 'Aura IQ', query: 'the', sort: ArcadeSort.nameAz)),
+        ids(arcadeGamesFor(category: 'Aura IQ', query: 'the')).toList()..sort(
+          (a, b) => kArcadeGames
+              .firstWhere((g) => g.id == a)
+              .title
+              .toLowerCase()
+              .compareTo(kArcadeGames.firstWhere((g) => g.id == b).title.toLowerCase()),
+        ),
+      );
+      expect(arcadeGamesFor(category: 'Aura Arcade', query: 'maths'), isEmpty);
+    });
+  });
+
+  group('game rules', () {
+    test('True or False: a "true" sum is right and a "false" one is wrong', () {
+      final rng = Random(7);
+      for (var level = 0; level < 300; level++) {
+        final (text, isTrue) = TrueOrFalseGame.equation(rng, level % 20);
+        final m = RegExp(r'^(\d+) ([+−×]) (\d+) = (-?\d+)$').firstMatch(text)!;
+        final a = int.parse(m[1]!), b = int.parse(m[3]!), shown = int.parse(m[4]!);
+        final real = switch (m[2]) {
+          '+' => a + b,
+          '−' => a - b,
+          _ => a * b,
+        };
+        expect(shown == real, isTrue == true, reason: text);
+        expect(shown, greaterThanOrEqualTo(0), reason: text);
+      }
+    });
+
+    test('Target Sum: every puzzle has a pair that adds up', () {
+      final rng = Random(3);
+      for (var level = 0; level < 200; level++) {
+        final (target, numbers) = TargetSumGame.puzzle(rng, level % 15);
+        expect(numbers, hasLength(6));
+        var found = false;
+        for (var i = 0; i < 6; i++) {
+          for (var j = i + 1; j < 6; j++) {
+            if (numbers[i] + numbers[j] == target) found = true;
+          }
+        }
+        expect(found, isTrue, reason: '$target from $numbers');
+      }
+    });
+
+    test('Unscramble: letters are the same, never already in order', () {
+      final rng = Random(1);
+      for (final w in UnscrambleGame.words) {
+        final s = UnscrambleGame.scramble(w, rng);
+        expect(s.join(), isNot(w));
+        expect((s..sort()).join(), (w.split('')..sort()).join());
+      }
+    });
+
+    test('Number Hunt: faster is more, with a floor', () {
+      expect(NumberHuntGame.scoreFor(30000), 600);
+      expect(NumberHuntGame.scoreFor(10000), greaterThan(NumberHuntGame.scoreFor(20000)));
+      expect(NumberHuntGame.scoreFor(500000), 50);
+    });
+  });
+
+  group('every new game plays through to a score', () {
+    Future<List<int>> open(WidgetTester tester, String id) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final scores = <int>[];
+      await tester.pumpWidget(MaterialApp(home: kArcadeGameScreens[id]!(0, () {}, scores.add)));
+      await tester.tap(find.byKey(const Key('arcade-start')));
+      await tester.pump();
+      return scores;
+    }
+
+    Future<void> waitOut(WidgetTester tester, int seconds) async {
+      for (var i = 0; i < seconds * 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    for (final (id, seconds, tapKey) in const [
+      ('glow-hunt', 31, 'glow-cell-4'),
+      ('odd-shade', 31, 'odd-shade-0'),
+      ('color-clash', 31, 'color-clash-match'),
+      ('true-or-false', 31, 'true-false-true'),
+      ('unscramble', 46, 'unscramble-skip'),
+      ('target-sum', 41, 'target-sum-0'),
+    ]) {
+      testWidgets('$id: tapping along until the clock runs out', (tester) async {
+        final scores = await open(tester, id);
+        // Odd Shade takes 3 s per wrong tap; ten of them would use up the whole clock.
+        for (var t = 0; t < (id == 'odd-shade' ? 3 : 10); t++) {
+          await tester.tap(find.byKey(Key(tapKey)), warnIfMissed: false);
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(scores, isEmpty);
+        await waitOut(tester, seconds);
+        expect(scores, hasLength(1));
+        expect(scores.single, greaterThanOrEqualTo(0));
+        expect(find.byKey(const Key('arcade-score')), findsOneWidget);
+        expect(find.text('PLAY AGAIN'), findsOneWidget);
+      });
+    }
+
+    testWidgets('odd-shade: wrong taps cost 3 seconds each', (tester) async {
+      final scores = await open(tester, 'odd-shade');
+      // Tap a tile until one is wrong (the odd one moves after a right tap).
+      for (var i = 0; i < 20; i++) {
+        final before = find.textContaining('Not that one').evaluate().length;
+        await tester.tap(find.byKey(const Key('odd-shade-0')));
+        await tester.pump();
+        if (find.textContaining('Not that one').evaluate().length > before) break;
+      }
+      final status = tester.widgetList<Text>(find.textContaining('0:2')).map((t) => t.data).first!;
+      expect(status, startsWith('0:27'));
+      expect(scores, isEmpty);
+      await tester.pump(const Duration(seconds: 28));
+      expect(scores, hasLength(1));
+    });
+
+    testWidgets('number-hunt: three boards of 1 to 16', (tester) async {
+      final scores = await open(tester, 'number-hunt');
+      for (var board = 0; board < 3; board++) {
+        for (var n = 1; n <= 16; n++) {
+          await tester.tap(find.byKey(Key('number-hunt-$n')));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(scores, hasLength(1));
+      expect(scores.single, greaterThan(600), reason: 'a quick run scores well');
+    });
+
+    testWidgets('perfect-stop: eight stops', (tester) async {
+      final scores = await open(tester, 'perfect-stop');
+      for (var round = 0; round < 8; round++) {
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.byKey(const Key('perfect-stop-board')));
+        await tester.pump(const Duration(milliseconds: 800));
+      }
+      expect(scores, hasLength(1));
+      expect(scores.single, inInclusiveRange(0, 800));
+    });
+
+    testWidgets('dot-count: ten answers', (tester) async {
+      final scores = await open(tester, 'dot-count');
+      for (var round = 0; round < 10; round++) {
+        await tester.pump(const Duration(milliseconds: 1500));
+        final option = find.byWidgetPredicate(
+          (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('dot-count-'),
+        );
+        expect(option, findsNWidgets(4));
+        await tester.tap(option.first);
+        await tester.pump(const Duration(milliseconds: 900));
+      }
+      expect(scores, hasLength(1));
+    });
+
+    testWidgets('echo-sequence: a wrong pad ends the run', (tester) async {
+      final scores = await open(tester, 'echo-sequence');
+      for (var i = 0; i < 200 && scores.isEmpty; i++) {
+        await tester.pump(const Duration(seconds: 4)); // the sequence plays
+        await tester.tap(find.byKey(const Key('echo-pad-0')));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(scores, hasLength(1));
+      expect(find.text('Wrong pad'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+    });
+  });
+
+  group('Arcade screen', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    Future<void> pumpArcade(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const MaterialApp(home: ArcadeScreen()));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Finder cards() => find.byType(GameCard);
+
+    testWidgets('lists all 16; chips filter to reflex or brain', (tester) async {
+      await pumpArcade(tester);
+      expect(cards(), findsNWidgets(16));
+      expect(find.text('0 / 16 complete'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('arcade-filter-Aura IQ')));
+      await tester.pump();
+      expect(cards(), findsNWidgets(8));
+      expect(find.byKey(const Key('arcade-game-glow-hunt')), findsNothing);
+      await tester.tap(find.byKey(const Key('arcade-filter-all')));
+      await tester.pump();
+      expect(cards(), findsNWidgets(16));
+    });
+
+    testWidgets('search narrows the list, names an empty result, and clears', (tester) async {
+      await pumpArcade(tester);
+      await tester.enterText(find.byKey(const Key('arcade-search')), 'echo');
+      await tester.pump();
+      expect(cards(), findsOneWidget);
+      expect(find.byKey(const Key('arcade-game-echo-sequence')), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('arcade-search')), 'zzz');
+      await tester.pump();
+      expect(find.text('No games match "zzz"'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('arcade-search-clear')));
+      await tester.pump();
+      expect(cards(), findsNWidgets(16));
+    });
+
+    testWidgets('sort menu reorders the cards', (tester) async {
+      await pumpArcade(tester);
+      await tester.tap(find.byKey(const Key('arcade-sort')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('arcade-sort-nameZa')));
+      await tester.pumpAndSettle();
+      final first = tester.widget<GameCard>(cards().first).game.id;
+      expect(first, 'unscramble');
+      expect(find.text('Name Z–A'), findsOneWidget);
+    });
+
+    testWidgets('a new game opens from its card, and its score is kept', (tester) async {
+      await pumpArcade(tester);
+      final card = find.byKey(const Key('arcade-game-number-hunt'));
+      await tester.ensureVisible(card);
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(find.text('Number Hunt'), findsWidgets);
+      await tester.tap(find.byKey(const Key('arcade-start')));
+      await tester.pump();
+      for (var board = 0; board < 3; board++) {
+        for (var n = 1; n <= 16; n++) {
+          await tester.tap(find.byKey(Key('number-hunt-$n')));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+      await tester.tap(find.byKey(const Key('arcade-back')));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 16 complete'), findsOneWidget);
+      final saved = await ArcadeProgressService.load();
+      expect(saved.bestScores['number-hunt'], greaterThan(0));
+    });
+  });
+}
