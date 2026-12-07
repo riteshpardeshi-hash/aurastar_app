@@ -44,6 +44,25 @@ The functions need the `GEMINI_API_KEY` param set (via `firebase functions:confi
   runs Mon–Sat 9 am – 9 pm IST on a copy of prod's data (backend ADR 169).
 - A release: merge `development` into `prototype`.
 
+### Base branch: a rule for every agent
+
+- **`development` is the base branch.** Every branch starts from the latest `origin/development`
+  (`git fetch && git switch -c <type>/<name> origin/development`) and every pull request targets
+  `development`. Never branch from `prototype` or `main`, never open a feature PR into them.
+- **Never push or commit to `prototype` or `main`.** `prototype` changes only through a release PR,
+  `development` → `prototype`, merged with a **merge commit** (not squash or rebase, which would
+  leave `prototype` with a commit `development` lacks), only when the user asks for that release.
+  Every push or merge to `prototype` (or `main`) is a paid Codemagic iOS build: batch work into one
+  release. `main` is no longer released to; leave it alone.
+- Merges go through sangam (the user approves each one), never `gh pr merge`.
+- `tool/git-hooks/pre-push` refuses any push to `prototype` or `main`, in any form (`HEAD:prototype`,
+  `--force`, `--all`, deleting it). Install it once per clone (all its worktrees share it):
+  `cp tool/git-hooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"`. Don't set
+  `core.hooksPath` for it: that would turn off the global hooks (secret-scan), which run the
+  repo's own `.git/hooks/pre-push` after their scan. Never get around it (`--no-verify`, another remote,
+  the GitHub API or web editor). If a push is refused, push your own branch and open a PR into
+  `development`.
+
 ## Architecture
 
 Two halves: a **Flutter client** (`lib/`) and a **Firebase backend** (Firestore + Storage + Cloud Functions in `functions/`). The client never scores submissions — it uploads videos and writes Firestore docs; Cloud Functions do all AI scoring asynchronously.
