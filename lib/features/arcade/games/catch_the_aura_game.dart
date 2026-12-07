@@ -43,6 +43,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
   int _bestCombo = 0;
   int _hits = 0;
   int _misses = 0;
+  int _wrongTaps = 0;
   Size _boardSize = Size.zero;
   Offset _orbPos = const Offset(30, 30);
 
@@ -114,6 +115,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
       _bestCombo = 0;
       _hits = 0;
       _misses = 0;
+      _wrongTaps = 0;
       _timeLeft = _gameSeconds;
     });
 
@@ -156,6 +158,22 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
     });
     _moveOrb();
     _scheduleOrb();
+  }
+
+  /// Every tap on the board lands here: on the orb it catches it, anywhere else it costs 5 and
+  /// ends the combo, so tapping all over the board doesn't catch orbs for free.
+  void _tapBoard(Offset at) {
+    if (_phase != _Phase.playing) return;
+    final centre = _orbPos + const Offset(_orbSize / 2, _orbSize / 2);
+    if ((at - centre).distance <= _orbSize / 2 + 6) {
+      _catchOrb();
+      return;
+    }
+    setState(() {
+      _combo = 0;
+      _score -= 5;
+      _wrongTaps++;
+    });
   }
 
   int get _accuracy {
@@ -308,7 +326,11 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(color: _border),
                     ),
-                    child: Stack(
+                    child: GestureDetector(
+                      key: const Key('catch-board'),
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (d) => _tapBoard(d.localPosition),
+                      child: Stack(
                       children: [
                         // Orb (playing phase only)
                         if (_phase == _Phase.playing &&
@@ -318,8 +340,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                             top: _orbPos.dy,
                             child: ScaleTransition(
                               scale: _orbScale,
-                              child: GestureDetector(
-                                onTap: _catchOrb,
+                              child: IgnorePointer(
                                 child: Container(
                                   width: _orbSize,
                                   height: _orbSize,
@@ -427,7 +448,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                                   ),
                                 ),
                                 Text(
-                                  '$_hits caught · $_accuracy% accuracy · best combo x$_bestCombo',
+                                  '$_hits caught · $_accuracy% accuracy · $_wrongTaps off-target · best combo x$_bestCombo',
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     color: _textMuted,
@@ -440,6 +461,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                             ),
                           ),
                       ],
+                    ),
                     ),
                   );
                 }),

@@ -12,7 +12,11 @@ import 'package:aura_app/core/services/api_client.dart';
 import 'package:aura_app/features/arcade/arcade_scoring.dart';
 import 'package:aura_app/features/arcade/services/arcade_score_api.dart';
 
+import 'package:aura_app/features/arcade/games/catch_the_aura_game.dart';
 import 'package:aura_app/features/arcade/games/color_clash_game.dart';
+import 'package:aura_app/features/arcade/games/pattern_rush_game.dart';
+import 'package:aura_app/features/arcade/games/rule_breaker_game.dart';
+import 'package:aura_app/features/arcade/games/swipe_direction_rush_game.dart';
 import 'package:aura_app/features/arcade/games/dot_count_game.dart';
 import 'package:aura_app/features/arcade/games/glow_hunt_game.dart';
 import 'package:aura_app/features/arcade/games/number_hunt_game.dart';
@@ -315,6 +319,99 @@ void main() {
         expect(s, 0);
       });
     }
+
+    Future<List<int>> openOld(WidgetTester tester, Widget Function(void Function(int)) build, String start) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final scores = <int>[];
+      await tester.pumpWidget(MaterialApp(home: build(scores.add)));
+      await tester.tap(find.text(start));
+      await tester.pump();
+      return scores;
+    }
+
+    testWidgets('Pattern Rush: always the first choice', (tester) async {
+      final scores = await openOld(
+        tester,
+        (fin) => PatternRushGame(bestScore: 0, onBack: () {}, onFinish: fin),
+        'START RUN',
+      );
+      for (var round = 0; round < 10; round++) {
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.byKey(const Key('pattern-option-0')));
+        await tester.pump(const Duration(milliseconds: 1200));
+      }
+      await tester.pump(const Duration(seconds: 2));
+      expect(scores.single, lessThanOrEqualTo(5));
+    });
+
+    testWidgets('Rule Breaker: always the first number', (tester) async {
+      final scores = await openOld(
+        tester,
+        (fin) => RuleBreakerGame(bestScore: 0, onBack: () {}, onFinish: fin),
+        'START RUN',
+      );
+      for (var round = 0; round < 10; round++) {
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.byKey(const Key('rule-option-0')));
+        await tester.pump(const Duration(milliseconds: 1200));
+      }
+      await tester.pump(const Duration(seconds: 2));
+      expect(scores.single, lessThanOrEqualTo(5));
+    });
+
+    testWidgets('Swipe Rush: swiping right every time', (tester) async {
+      final scores = await openOld(
+        tester,
+        (fin) => SwipeDirectionRushGame(bestScore: 0, onBack: () {}, onFinish: fin),
+        'START RUSH',
+      );
+      for (var t = 0; t < 22000; t += 400) {
+        await tester.drag(find.byKey(const Key('swipe-board')), const Offset(200, 0), warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      await tester.pump(const Duration(seconds: 2));
+      expect(scores.single, lessThanOrEqualTo(5));
+    });
+
+    testWidgets('Catch The Aura: tapping all over the board', (tester) async {
+      final scores = await openOld(
+        tester,
+        (fin) => CatchTheAuraGame(bestScore: 0, onBack: () {}, onFinish: fin),
+        'START RUN',
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      final board = tester.getRect(find.byKey(const Key('catch-board')));
+      for (var t = 0; t < 22000; t += 150) {
+        for (var x = board.left + 40; x < board.right; x += 120) {
+          for (var y = board.top + 40; y < board.bottom; y += 120) {
+            await tester.tapAt(Offset(x, y));
+          }
+        }
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await tester.pump(const Duration(seconds: 2));
+      expect(scores.single, 0);
+    });
+
+    testWidgets('Catch The Aura: tapping the orb itself still scores', (tester) async {
+      final scores = await openOld(
+        tester,
+        (fin) => CatchTheAuraGame(bestScore: 0, onBack: () {}, onFinish: fin),
+        'START RUN',
+      );
+      for (var t = 0; t < 22000; t += 300) {
+        final orb = find.byType(IgnorePointer).evaluate().where((e) {
+          final w = e.widget as IgnorePointer;
+          return w.ignoring && w.child is Container;
+        });
+        if (orb.isNotEmpty) await tester.tapAt(tester.getCenter(find.byWidget(orb.first.widget)));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await tester.pump(const Duration(seconds: 2));
+      expect(scores.single, greaterThan(30));
+    });
 
     testWidgets('Dot Count: always the first choice', (tester) async {
       tester.view.physicalSize = const Size(1080, 2340);
