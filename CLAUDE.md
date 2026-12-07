@@ -30,6 +30,42 @@ GEMINI_API_KEY=<key> SERVICE_ACCOUNT=../serviceAccount.json node backfill_rubric
 
 The functions need the `GEMINI_API_KEY` param set (via `firebase functions:config` / `.env` for params). Runtime is Node 20.
 
+## Branches and environments (7 Dec 2026)
+
+- **`prototype` is production**: Codemagic builds it for TestFlight / the stores, and those
+  builds talk to `https://backend.auraarenaplay.com/api/v1` (`ApiConfig.production`).
+- **`development` is dev**: feature PRs go here first; it is never built by Codemagic (no
+  paid build). A dev build points at the dev backend at compile time:
+  ```bash
+  flutter build apk --release --target-platform android-arm64 \
+    --dart-define=API_BASE_URL=https://api.dev.auraarenaplay.com/api/v1
+  ```
+  (until the dev DNS record exists: `https://api.65-0-48-211.sslip.io/api/v1`). The dev backend
+  runs Mon–Sat 9 am – 9 pm IST on a copy of prod's data (backend ADR 169).
+- A release: merge `development` into `prototype`.
+
+### Base branch: a rule for every agent
+
+- **`development` is the base branch.** Every branch starts from the latest `origin/development`
+  (`git fetch && git switch -c <type>/<name> origin/development`) and every pull request targets
+  `development`. Never branch from `prototype` or `main`, never open a feature PR into them.
+- **Never push or commit to `prototype` or `main`.** `prototype` changes only through a release PR,
+  `development` → `prototype`, merged with a **merge commit** (not squash or rebase, which would
+  leave `prototype` with a commit `development` lacks), only when the user asks for that release.
+  Every push or merge to `prototype` (or `main`) is a paid Codemagic iOS build: batch work into one
+  release. `main` is no longer released to; leave it alone.
+- Merges go through sangam (the user approves each one), never `gh pr merge`.
+- After a release, fast-forward `development` to the merge commit
+  (`git fetch origin && git push origin origin/prototype:refs/heads/development`), so both branches
+  point at the same commit and new work forks from the latest stable code.
+- `tool/git-hooks/pre-push` refuses any push to `prototype` or `main`, in any form (`HEAD:prototype`,
+  `--force`, `--all`, deleting it). Install it once per clone (all its worktrees share it):
+  `cp tool/git-hooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"`. Don't set
+  `core.hooksPath` for it: that would turn off the global hooks (secret-scan), which run the
+  repo's own `.git/hooks/pre-push` after their scan. Never get around it (`--no-verify`, another remote,
+  the GitHub API or web editor). If a push is refused, push your own branch and open a PR into
+  `development`.
+
 ## Architecture
 
 Two halves: a **Flutter client** (`lib/`) and a **Firebase backend** (Firestore + Storage + Cloud Functions in `functions/`). The client never scores submissions — it uploads videos and writes Firestore docs; Cloud Functions do all AI scoring asynchronously.
