@@ -7,7 +7,7 @@ import '../widgets/arcade_game_shell.dart';
 import '../arcade_scoring.dart';
 
 /// Glow Hunt: cells of a 3×3 grid light up for a moment. Tap the violet glows (+10), never the
-/// red ones (−15). 30 seconds; glows come faster and fade quicker as the run goes on.
+/// red ones (−15) and don't tap empty cells (−5), so tapping everything doesn't pay. 30 seconds; glows come faster and fade quicker as the run goes on.
 class GlowHuntGame extends StatefulWidget {
   final int bestScore;
   final VoidCallback onBack;
@@ -39,6 +39,7 @@ class _GlowHuntGameState extends State<GlowHuntGame> with ArcadeClock {
   int _score = 0;
   int _hits = 0;
   int _traps = 0;
+  int _empty = 0;
   String _message = 'Tap the glow, dodge the red';
 
   @override
@@ -56,6 +57,7 @@ class _GlowHuntGameState extends State<GlowHuntGame> with ArcadeClock {
       _score = 0;
       _hits = 0;
       _traps = 0;
+      _empty = 0;
       _message = 'Go!';
     });
     _tick?.cancel();
@@ -87,11 +89,15 @@ class _GlowHuntGameState extends State<GlowHuntGame> with ArcadeClock {
   void _tap(int cell) {
     if (_phase != ArcadePhase.playing) return;
     final glow = _glows.remove(cell);
-    if (glow == null) return;
     setState(() {
-      if (glow.trap) {
+      if (glow == null) {
+        // An empty cell: tapping everything at once must not pay (it would catch every glow).
+        _empty++;
+        _score -= 5;
+        _message = 'Empty  −5';
+      } else if (glow.trap) {
         _traps++;
-        _score = max(0, _score - 15);
+        _score -= 15;
         _message = 'Red! −15';
       } else {
         _hits++;
@@ -116,7 +122,7 @@ class _GlowHuntGameState extends State<GlowHuntGame> with ArcadeClock {
     return ArcadeGameShell(
       title: 'Glow Hunt',
       eyebrow: 'REFLEX',
-      howTo: 'Violet glow: tap it, +10. Red glow: leave it, or lose 15. Thirty seconds.',
+      howTo: 'Violet glow: tap it, +10. Red glow: leave it, or lose 15. An empty cell costs 5. Thirty seconds.',
       accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
@@ -124,7 +130,7 @@ class _GlowHuntGameState extends State<GlowHuntGame> with ArcadeClock {
       message: _message,
       score: arcadeAura('glow-hunt', _score),
       points: _score,
-      resultLine: '$_hits caught, $_traps red taps',
+      resultLine: '$_hits caught, $_traps red, $_empty empty taps',
       onBack: widget.onBack,
       onStart: _start,
       board: LayoutBuilder(

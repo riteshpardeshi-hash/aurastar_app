@@ -6,7 +6,8 @@ import '../widgets/arcade_game_shell.dart';
 import '../arcade_scoring.dart';
 
 /// True or False: is the sum right? Additions first, then subtractions, then times tables.
-/// +10 a right call, −5 a wrong one. 30 seconds.
+/// +10 a right call, −20 a wrong one, so guessing (or mashing one button) loses points:
+/// only reading the sums pays. 30 seconds.
 class TrueOrFalseGame extends StatefulWidget {
   final int bestScore;
   final VoidCallback onBack;
@@ -104,8 +105,8 @@ class _TrueOrFalseGameState extends State<TrueOrFalseGame> with ArcadeClock {
         _message = 'Right  +10';
       } else {
         _wrong++;
-        _score = max(0, _score - 5);
-        _message = 'Wrong  −5';
+        _score -= 20;
+        _message = 'Wrong  −20';
       }
       _next();
     });
@@ -125,7 +126,8 @@ class _TrueOrFalseGameState extends State<TrueOrFalseGame> with ArcadeClock {
     return ArcadeGameShell(
       title: 'True or False',
       eyebrow: 'MATHS',
-      howTo: 'A sum appears. Tap TRUE if it is right, FALSE if not. Thirty seconds, sums get harder.',
+      howTo:
+          'A sum appears. Tap TRUE if it is right, FALSE if not: +10 right, −20 wrong. Thirty seconds, sums get harder.',
       accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
