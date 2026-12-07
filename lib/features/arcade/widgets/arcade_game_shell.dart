@@ -32,7 +32,12 @@ class ArcadeGameShell extends StatelessWidget {
   final String status;
   final String message;
   final Widget board;
+
+  /// The run's score out of 100 (the Aura it is worth, see arcade_scoring.dart).
   final int score;
+
+  /// The game's own points for the run, shown under the score.
+  final int points;
 
   /// One line under the score ("12 correct, 2 misses").
   final String resultLine;
@@ -51,6 +56,7 @@ class ArcadeGameShell extends StatelessWidget {
     required this.message,
     required this.board,
     required this.score,
+    required this.points,
     required this.resultLine,
     required this.onBack,
     required this.onStart,
@@ -166,7 +172,7 @@ class ArcadeGameShell extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '$score',
+                        '$score / 100',
                         key: const Key('arcade-score'),
                         style: const TextStyle(
                           color: ArcadeColors.text,
@@ -176,7 +182,7 @@ class ArcadeGameShell extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        resultLine,
+                        '$points points · $resultLine',
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: ArcadeColors.muted, fontSize: 13, fontFamily: 'SpaceGrotesk'),
                       ),

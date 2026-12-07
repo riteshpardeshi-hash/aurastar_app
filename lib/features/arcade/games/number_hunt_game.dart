@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../arcade_scoring.dart';
 
 /// Number Hunt: tap 1 to 16 in order on a shuffled 4×4 grid, three boards in a row. A wrong
 /// tap adds a second. The faster the total, the higher the score.
@@ -92,7 +93,7 @@ class _NumberHuntGameState extends State<NumberHuntGame> {
       _score = NumberHuntGame.scoreFor(_totalMs);
       _phase = ArcadePhase.result;
     });
-    if (_phase == ArcadePhase.result) widget.onFinish(_score);
+    if (_phase == ArcadePhase.result) widget.onFinish(arcadeAura('number-hunt', _score));
   }
 
   @override
@@ -111,7 +112,8 @@ class _NumberHuntGameState extends State<NumberHuntGame> {
         ArcadePhase.playing => 'Next: $_next   ·   ${secs}s',
         ArcadePhase.result => 'Done in ${secs}s',
       },
-      score: _score,
+      score: arcadeAura('number-hunt', _score),
+      points: _score,
       resultLine: '${secs}s total, $_wrong wrong taps',
       onBack: widget.onBack,
       onStart: _start,

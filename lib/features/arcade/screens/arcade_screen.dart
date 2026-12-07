@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../shared/theme/app_text_styles.dart';
 import '../services/arcade_progress_service.dart';
+import '../services/arcade_score_api.dart';
 import '../widgets/game_card.dart';
 import '../games/aura_flash_tap_game.dart';
 import '../games/catch_the_aura_game.dart';
@@ -40,6 +41,16 @@ final Map<String, ArcadeGameBuilder> kArcadeGameScreens = {
   'dot-count': (b, back, fin) => DotCountGame(bestScore: b, onBack: back, onFinish: fin),
   'target-sum': (b, back, fin) => TargetSumGame(bestScore: b, onBack: back, onFinish: fin),
 };
+
+/// The line shown after a run: what it earned, or why it earned nothing.
+String arcadeRunMessage(int score, ArcadeRunResult? result) {
+  if (result == null) return 'Score $score saved on this phone. It will be sent when you are online.';
+  if (result.held) return 'New best $score saved. Aura from games is on hold for your account.';
+  if (result.auraGained > 0) {
+    return '+${result.auraGained} Aura · new best ${result.bestScore} / 100';
+  }
+  return 'Best stays ${result.bestScore} / 100. Beat it to earn more Aura.';
+}
 
 /// How the game list can be ordered (the list-page rule: search + sort).
 enum ArcadeSort {
@@ -131,12 +142,38 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
       _progress = p;
       _loaded = true;
     });
+    // Runs that couldn't be sent earlier go first, then the server's bests (the source of
+    // truth: they follow the player to any phone).
+    await ArcadeScoreApi.flushPending();
+    final server = await ArcadeScoreApi.fetchBests();
+    if (server == null || !mounted) return;
+    final merged = _progress.withServerBests(server);
+    setState(() => _progress = merged);
+    await ArcadeProgressService.save(merged);
   }
 
+  /// A run finished with [score] out of 100: kept on the phone (today's progress, streak), then
+  /// sent to the server, which credits a new best's gain as Aura. The answer shows as a bar
+  /// over the game's result.
   Future<void> _recordScore(String gameId, int score) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final updated = _progress.withScore(gameId, score);
     if (mounted) setState(() => _progress = updated);
     await ArcadeProgressService.save(updated);
+    final result = await ArcadeScoreApi.submit(gameId, score);
+    if (result != null && result.bestScore > (_progress.bestScores[gameId] ?? 0) && mounted) {
+      final synced = _progress.withServerBests({gameId: result.bestScore});
+      setState(() => _progress = synced);
+      await ArcadeProgressService.save(synced);
+    }
+    messenger?.showSnackBar(
+      SnackBar(
+        key: const Key('arcade-aura-result'),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        content: Text(arcadeRunMessage(score, result)),
+      ),
+    );
   }
 
   void _openGame(String gameId) {
@@ -160,6 +197,8 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
     final category = _category;
     final visibleGames = arcadeGamesFor(category: category);
     final shownGames = arcadeGamesFor(category: category, query: _search.text, sort: _sort, progress: _progress);
+    // Only the best score in each game counts, so the Aura the arcade has paid is their sum.
+    final arcadeAura = visibleGames.fold<int>(0, (sum, g) => sum + (_progress.bestScores[g.id] ?? 0));
     final reflexCount = kArcadeGames.where((g) => g.category == 'Aura Arcade').length;
     final iqCount = kArcadeGames.where((g) => g.category == 'Aura IQ').length;
 
@@ -227,6 +266,12 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
                             fontWeight: FontWeight.w700,
                             fontFamily: 'SpaceGrotesk',
                           ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '$arcadeAura / ${visibleGames.length * 100} Aura earned',
+                          key: const Key('arcade-aura-total'),
+                          style: const TextStyle(color: _warning, fontSize: 13, fontFamily: 'SpaceGrotesk'),
                         ),
                       ],
                     ),

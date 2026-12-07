@@ -284,7 +284,7 @@ class GameCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    bestScore > 0 ? 'BEST  $bestScore' : 'NO SCORE YET',
+                    bestScore > 0 ? 'BEST  $bestScore / 100' : 'NO SCORE YET · UP TO 100 AURA',
                     style: const TextStyle(
                       color: Color(0xFFF7F8FF),
                       fontSize: 12,

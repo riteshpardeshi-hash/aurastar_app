@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../arcade_scoring.dart';
 
 /// Target Sum: pick the two numbers that add up to the target. +15 a pair, −5 a wrong pair.
 /// Targets grow as you go. 40 seconds.
@@ -94,7 +95,7 @@ class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
       _phase = ArcadePhase.result;
       _message = 'Time!';
     });
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('target-sum', _score));
   }
 
   @override
@@ -109,7 +110,8 @@ class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
       phase: _phase,
       status: '$clockLabel  ·  $_score',
       message: _message,
-      score: _score,
+      score: arcadeAura('target-sum', _score),
+      points: _score,
       resultLine: '$_pairs pairs, $_wrong wrong',
       onBack: widget.onBack,
       onStart: _start,

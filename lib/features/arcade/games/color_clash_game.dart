@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../arcade_scoring.dart';
 
 /// Colour Clash: a colour's name, painted in a colour. Does the paint match the word? +10 a
 /// right answer, plus a streak bonus; −5 a wrong one. 30 seconds.
@@ -86,7 +87,7 @@ class _ColorClashGameState extends State<ColorClashGame> with ArcadeClock {
       _phase = ArcadePhase.result;
       _message = 'Time!';
     });
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('color-clash', _score));
   }
 
   @override
@@ -101,7 +102,8 @@ class _ColorClashGameState extends State<ColorClashGame> with ArcadeClock {
       phase: _phase,
       status: '$clockLabel  ·  $_score',
       message: _message,
-      score: _score,
+      score: arcadeAura('color-clash', _score),
+      points: _score,
       resultLine: '$_right right, $_wrong wrong',
       onBack: widget.onBack,
       onStart: _start,

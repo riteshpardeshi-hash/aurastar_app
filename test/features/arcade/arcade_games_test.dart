@@ -1,8 +1,16 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:aura_app/core/services/api_client.dart';
+import 'package:aura_app/features/arcade/arcade_scoring.dart';
+import 'package:aura_app/features/arcade/services/arcade_score_api.dart';
 
 import 'package:aura_app/features/arcade/games/number_hunt_game.dart';
 import 'package:aura_app/features/arcade/games/target_sum_game.dart';
@@ -167,7 +175,8 @@ void main() {
         expect(scores, isEmpty);
         await waitOut(tester, seconds);
         expect(scores, hasLength(1));
-        expect(scores.single, greaterThanOrEqualTo(0));
+        expect(scores.single, inInclusiveRange(0, 100));
+        expect(find.textContaining(' / 100'), findsWidgets);
         expect(find.byKey(const Key('arcade-score')), findsOneWidget);
         expect(find.text('PLAY AGAIN'), findsOneWidget);
       });
@@ -199,7 +208,7 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 300));
       expect(scores, hasLength(1));
-      expect(scores.single, greaterThan(600), reason: 'a quick run scores well');
+      expect(scores.single, 100, reason: 'three boards in under 3 s is a perfect run');
     });
 
     testWidgets('perfect-stop: eight stops', (tester) async {
@@ -210,7 +219,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 800));
       }
       expect(scores, hasLength(1));
-      expect(scores.single, inInclusiveRange(0, 800));
+      expect(scores.single, inInclusiveRange(0, 100));
     });
 
     testWidgets('dot-count: ten answers', (tester) async {
@@ -241,7 +250,55 @@ void main() {
   });
 
   group('Arcade screen', () {
-    setUp(() => SharedPreferences.setMockInitialValues({}));
+    // A tiny fake of the arcade API (backend ADR 170): the best per game, and a new best earns
+    // the difference.
+    late Map<String, int> serverBests;
+    late List<Map<String, dynamic>> posted;
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({'api_access_token': 't', 'api_user_id': 'u1'});
+      serverBests = {'glow-hunt': 40};
+      posted = [];
+      ApiClient.httpClient = MockClient((req) async {
+        if (req.url.path.endsWith('/arcade/scores') && req.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'status': 'success',
+              'data': {
+                'games': [
+                  for (final g in kArcadeGames) {'gameId': g.id, 'bestScore': serverBests[g.id] ?? 0},
+                ],
+              },
+            }),
+            200,
+          );
+        }
+        if (req.url.path.endsWith('/arcade/scores') && req.method == 'POST') {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          posted.add(body);
+          final id = body['gameId'] as String, score = body['score'] as int;
+          final prev = serverBests[id] ?? 0;
+          if (score > prev) serverBests[id] = score;
+          return http.Response(
+            jsonEncode({
+              'status': 'success',
+              'data': {
+                'gameId': id,
+                'score': score,
+                'bestScore': serverBests[id],
+                'previousBest': prev,
+                'auraGained': score > prev ? score - prev : 0,
+                'auraPoints': 500,
+                'held': false,
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response('{"status":"fail"}', 404);
+      });
+    });
+    tearDown(() => ApiClient.httpClient = http.Client());
 
     Future<void> pumpArcade(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2340);
@@ -313,7 +370,93 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 / 16 complete'), findsOneWidget);
       final saved = await ArcadeProgressService.load();
-      expect(saved.bestScores['number-hunt'], greaterThan(0));
+      expect(saved.bestScores['number-hunt'], 100);
+      expect(posted, [
+        {'gameId': 'number-hunt', 'score': 100},
+      ]);
+      expect(find.text('140 / 1600 Aura earned'), findsOneWidget, reason: '40 from Glow Hunt on the server + 100');
+    });
+
+    testWidgets('the server\'s bests show on the cards, and old local bests (not out of 100) are dropped', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'aura_arcade_daily_progress': jsonEncode({
+          'lastPlayedDate': '2026-01-01',
+          'streak': 2,
+          'bestScores': {'aura-flash-tap': 812},
+          'completedToday': [],
+        }),
+      });
+      await pumpArcade(tester);
+      await tester.pump();
+      await tester.pump();
+      final flash = tester.widget<GameCard>(find.byKey(const Key('arcade-game-aura-flash-tap')));
+      expect(flash.bestScore, 0, reason: '812 was in the old points');
+      final glow = tester.widget<GameCard>(find.byKey(const Key('arcade-game-glow-hunt')));
+      expect(glow.bestScore, 40);
+      expect(find.text('40 / 1600 Aura earned'), findsOneWidget);
     });
   });
+
+  group('scores out of 100', () {
+    test('every game has a scale, and each maps into 0–100', () {
+      expect(arcadeScaledGames.toSet(), kArcadeGames.map((g) => g.id).toSet());
+      for (final id in arcadeScaledGames) {
+        expect(arcadeAura(id, 0), 0, reason: id);
+        expect(arcadeAura(id, 999999), 100, reason: id);
+        expect(arcadeAura(id, -50), 0, reason: id);
+      }
+      expect(arcadeAura('perfect-stop', 400), 50);
+      expect(arcadeAura('aura-flash-tap', 1200 - 450), 50, reason: '450 ms average reaction');
+      expect(arcadeAura('aura-flash-tap', 1200 - 700), 0);
+    });
+
+    test('the message after a run says what it earned', () {
+      expect(arcadeRunMessage(72, null), contains('saved on this phone'));
+      const better = ArcadeRunResult(score: 72, bestScore: 72, previousBest: 60, auraGained: 12);
+      expect(arcadeRunMessage(72, better), '+12 Aura · new best 72 / 100');
+      const worse = ArcadeRunResult(score: 50, bestScore: 72, previousBest: 72, auraGained: 0);
+      expect(arcadeRunMessage(50, worse), 'Best stays 72 / 100. Beat it to earn more Aura.');
+      const held = ArcadeRunResult(score: 80, bestScore: 80, previousBest: 72, auraGained: 0, held: true);
+      expect(arcadeRunMessage(80, held), contains('on hold'));
+    });
+  });
+
+  group('sending scores', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({'api_access_token': 't', 'api_user_id': 'u1'});
+    });
+    tearDown(() => ApiClient.httpClient = http.Client());
+
+    test('offline runs wait on the phone (best per game) and go with the next flush', () async {
+      ApiClient.httpClient = MockClient((_) async => throw const SocketExceptionLike());
+      expect(await ArcadeScoreApi.submit('dot-count', 40), isNull);
+      expect(await ArcadeScoreApi.submit('dot-count', 70), isNull);
+      expect(await ArcadeScoreApi.submit('dot-count', 55), isNull);
+      expect(await ArcadeScoreApi.pendingScores(), {'dot-count': 70});
+
+      final sent = <String>[];
+      ApiClient.httpClient = MockClient((req) async {
+        sent.add(req.body);
+        return http.Response(
+          jsonEncode({
+            'status': 'success',
+            'data': {'gameId': 'dot-count', 'score': 70, 'bestScore': 70, 'previousBest': 0, 'auraGained': 70},
+          }),
+          200,
+        );
+      });
+      expect(await ArcadeScoreApi.flushPending(), 70);
+      expect(sent, [
+        jsonEncode({'gameId': 'dot-count', 'score': 70}),
+      ]);
+      expect(await ArcadeScoreApi.pendingScores(), isEmpty);
+    });
+  });
+}
+
+class SocketExceptionLike implements Exception {
+  const SocketExceptionLike();
 }

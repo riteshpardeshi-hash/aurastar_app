@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../arcade_scoring.dart';
 
 // ── Data model ────────────────────────────────────────────────────────────────
 
@@ -264,7 +265,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
 
   void _finish() {
     _roundTimer?.cancel();
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('rule-breaker', _score));
     if (mounted) setState(() => _phase = _Phase.result);
   }
 
@@ -498,7 +499,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
           children: [
             const Text('BREAKER RUN COMPLETE', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 8),
-            Text('$_score', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+            Text('${arcadeAura('rule-breaker', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
             const SizedBox(height: 6),
             Text('$_correct / $_kRounds broken', style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk')),
           ],

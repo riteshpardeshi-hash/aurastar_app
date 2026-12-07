@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../arcade_scoring.dart';
 
 /// True or False: is the sum right? Additions first, then subtractions, then times tables.
 /// +10 a right call, −5 a wrong one. 30 seconds.
@@ -115,7 +116,7 @@ class _TrueOrFalseGameState extends State<TrueOrFalseGame> with ArcadeClock {
       _phase = ArcadePhase.result;
       _message = 'Time!';
     });
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('true-or-false', _score));
   }
 
   @override
@@ -130,7 +131,8 @@ class _TrueOrFalseGameState extends State<TrueOrFalseGame> with ArcadeClock {
       phase: _phase,
       status: '$clockLabel  ·  $_score',
       message: _message,
-      score: _score,
+      score: arcadeAura('true-or-false', _score),
+      points: _score,
       resultLine: '$_right right, $_wrong wrong',
       onBack: widget.onBack,
       onStart: _start,

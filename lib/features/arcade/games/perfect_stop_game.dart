@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../arcade_scoring.dart';
 
 /// Perfect Stop: a marker sweeps along a track. Tap to stop it inside the lit zone. Eight
 /// rounds; the zone shrinks and the marker speeds up. Up to 100 a round (dead centre).
@@ -91,7 +92,7 @@ class _PerfectStopGameState extends State<PerfectStopGame> with SingleTickerProv
           _phase = ArcadePhase.result;
           _message = 'Run complete';
         });
-        widget.onFinish(_score);
+        widget.onFinish(arcadeAura('perfect-stop', _score));
       } else {
         _round++;
         _setupRound();
@@ -110,7 +111,8 @@ class _PerfectStopGameState extends State<PerfectStopGame> with SingleTickerProv
       phase: _phase,
       status: 'ROUND $_round / $_rounds',
       message: _message,
-      score: _score,
+      score: arcadeAura('perfect-stop', _score),
+      points: _score,
       resultLine: '$_perfects perfect stops',
       onBack: widget.onBack,
       onStart: _start,

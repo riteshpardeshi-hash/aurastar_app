@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../arcade_scoring.dart';
 
 /// Dot Count: dots flash for a moment; pick how many there were. Ten rounds, more dots and
 /// shorter flashes as it goes. 50 a right answer plus up to 50 for answering fast.
@@ -108,7 +109,7 @@ class _DotCountGameState extends State<DotCountGame> {
           _phase = ArcadePhase.result;
           _message = 'Run complete';
         });
-        widget.onFinish(_score);
+        widget.onFinish(arcadeAura('dot-count', _score));
       } else {
         _round++;
         _newRound();
@@ -127,7 +128,8 @@ class _DotCountGameState extends State<DotCountGame> {
       phase: _phase,
       status: 'ROUND $_round / $_rounds',
       message: _message,
-      score: _score,
+      score: arcadeAura('dot-count', _score),
+      points: _score,
       resultLine: '$_right of $_rounds right',
       onBack: widget.onBack,
       onStart: _start,

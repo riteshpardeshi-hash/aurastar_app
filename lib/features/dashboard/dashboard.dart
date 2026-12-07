@@ -1635,7 +1635,7 @@ class _DashboardState extends State<Dashboard> {
                       children: [
                         const Expanded(
                           child: Text(
-                            '60-sec games. Beat your best, lock in your streak 🔥',
+                            'Up to 100 Aura a game. Only your best score counts 🔥',
                             style: TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 12,

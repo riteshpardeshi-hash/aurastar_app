@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../arcade_scoring.dart';
 
 /// Odd Shade: one tile is a slightly different shade. Find it. The grid grows and the
 /// difference fades each level; a wrong tap costs 3 seconds. 30 seconds.
@@ -79,7 +80,7 @@ class _OddShadeGameState extends State<OddShadeGame> with ArcadeClock {
       _phase = ArcadePhase.result;
       _message = 'Time!';
     });
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('odd-shade', _score));
   }
 
   @override
@@ -94,7 +95,8 @@ class _OddShadeGameState extends State<OddShadeGame> with ArcadeClock {
       phase: _phase,
       status: '$clockLabel  ·  $_score',
       message: _message,
-      score: _score,
+      score: arcadeAura('odd-shade', _score),
+      points: _score,
       resultLine: 'Reached level ${_level + 1}, $_misses misses',
       onBack: widget.onBack,
       onStart: _start,

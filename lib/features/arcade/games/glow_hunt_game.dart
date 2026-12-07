@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../arcade_scoring.dart';
 
 /// Glow Hunt: cells of a 3×3 grid light up for a moment. Tap the violet glows (+10), never the
 /// red ones (−15). 30 seconds; glows come faster and fade quicker as the run goes on.
@@ -107,7 +108,7 @@ class _GlowHuntGameState extends State<GlowHuntGame> with ArcadeClock {
       _glows.clear();
       _message = 'Time!';
     });
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('glow-hunt', _score));
   }
 
   @override
@@ -121,7 +122,8 @@ class _GlowHuntGameState extends State<GlowHuntGame> with ArcadeClock {
       phase: _phase,
       status: '$clockLabel  ·  $_score',
       message: _message,
-      score: _score,
+      score: arcadeAura('glow-hunt', _score),
+      points: _score,
       resultLine: '$_hits caught, $_traps red taps',
       onBack: widget.onBack,
       onStart: _start,

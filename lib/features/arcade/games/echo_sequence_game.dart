@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../arcade_scoring.dart';
 
 /// Echo Sequence: four pads light up in a sequence; tap them back in the same order. Each
 /// round adds one more step. One slip ends the run. A round of n steps scores n × 10.
@@ -86,7 +87,7 @@ class _EchoSequenceGameState extends State<EchoSequenceGame> {
         _message = 'Wrong pad';
         _lit = null;
       });
-      widget.onFinish(_score);
+      widget.onFinish(arcadeAura('echo-sequence', _score));
       return;
     }
     _input++;
@@ -122,7 +123,8 @@ class _EchoSequenceGameState extends State<EchoSequenceGame> {
       phase: _phase,
       status: 'LENGTH ${_sequence.length}',
       message: _message,
-      score: _score,
+      score: arcadeAura('echo-sequence', _score),
+      points: _score,
       resultLine: '$_cleared sequences cleared',
       onBack: widget.onBack,
       onStart: _start,

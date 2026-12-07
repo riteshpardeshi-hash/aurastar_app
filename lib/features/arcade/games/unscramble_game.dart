@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../arcade_scoring.dart';
 
 /// Unscramble: tap the letters in order to spell the hidden word. 5 points a letter; SKIP
 /// moves on for nothing. 45 seconds.
@@ -154,7 +155,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> with ArcadeClock {
       _phase = ArcadePhase.result;
       _message = 'Time! The last one was $_word';
     });
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('unscramble', _score));
   }
 
   @override
@@ -170,7 +171,8 @@ class _UnscrambleGameState extends State<UnscrambleGame> with ArcadeClock {
       phase: _phase,
       status: '$clockLabel  ·  $_score',
       message: _message,
-      score: _score,
+      score: arcadeAura('unscramble', _score),
+      points: _score,
       resultLine: '$_solved words solved',
       onBack: widget.onBack,
       onStart: _start,
