@@ -6,7 +6,7 @@ import '../widgets/arcade_game_shell.dart';
 import '../arcade_scoring.dart';
 
 /// Colour Clash: a colour's name, painted in a colour. Does the paint match the word? +10 a
-/// right answer, plus a streak bonus; −5 a wrong one. 30 seconds.
+/// right answer, plus a streak bonus; −20 a wrong one, so guessing loses points. 30 seconds.
 class ColorClashGame extends StatefulWidget {
   final int bestScore;
   final VoidCallback onBack;
@@ -75,8 +75,8 @@ class _ColorClashGameState extends State<ColorClashGame> with ArcadeClock {
       } else {
         _wrong++;
         _streak = 0;
-        _score = max(0, _score - 5);
-        _message = 'Wrong  −5';
+        _score -= 20;
+        _message = 'Wrong  −20';
       }
       _next();
     });
@@ -96,7 +96,8 @@ class _ColorClashGameState extends State<ColorClashGame> with ArcadeClock {
     return ArcadeGameShell(
       title: 'Colour Clash',
       eyebrow: 'FOCUS',
-      howTo: 'Read the word, look at its colour. Tap MATCH if they agree, NO MATCH if not. Streaks earn bonus points.',
+      howTo:
+          'Read the word, look at its colour. Tap MATCH if they agree, NO MATCH if not: +10 right, −20 wrong, streaks earn a bonus.',
       accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,

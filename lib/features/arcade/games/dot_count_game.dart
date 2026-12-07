@@ -97,7 +97,9 @@ class _DotCountGameState extends State<DotCountGame> {
         _score += 50 + bonus;
         _message = 'Right  +${50 + bonus}';
       } else {
-        _message = 'It was ${_dots.length}';
+        // Four choices: a wrong pick costs more than a lucky one earns, so guessing loses.
+        _score -= 50;
+        _message = 'It was ${_dots.length}  −50';
       }
       _visible = true; // show the dots again while the result sinks in
       _options = [];
@@ -122,7 +124,8 @@ class _DotCountGameState extends State<DotCountGame> {
     return ArcadeGameShell(
       title: 'Dot Count',
       eyebrow: 'ESTIMATE',
-      howTo: 'Dots flash for a moment. Pick how many you saw. Faster answers score more. Ten rounds.',
+      howTo:
+          'Dots flash for a moment. Pick how many you saw. Faster answers score more; a wrong one costs 50. Ten rounds.',
       accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,

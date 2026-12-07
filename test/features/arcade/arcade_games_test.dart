@@ -12,6 +12,9 @@ import 'package:aura_app/core/services/api_client.dart';
 import 'package:aura_app/features/arcade/arcade_scoring.dart';
 import 'package:aura_app/features/arcade/services/arcade_score_api.dart';
 
+import 'package:aura_app/features/arcade/games/color_clash_game.dart';
+import 'package:aura_app/features/arcade/games/dot_count_game.dart';
+import 'package:aura_app/features/arcade/games/glow_hunt_game.dart';
 import 'package:aura_app/features/arcade/games/number_hunt_game.dart';
 import 'package:aura_app/features/arcade/games/target_sum_game.dart';
 import 'package:aura_app/features/arcade/games/true_or_false_game.dart';
@@ -246,6 +249,120 @@ void main() {
       expect(scores, hasLength(1));
       expect(find.text('Wrong pad'), findsOneWidget);
       await tester.pump(const Duration(seconds: 2));
+    });
+  });
+
+  // Seen on a phone, 7 Dec 2026: holding TRUE in True or False without reading scored 100 / 100
+  // (63 right, 59 wrong), and tapping every Glow Hunt cell scored 62. Scores are Aura and only
+  // the best counts, so guessing or mashing must end at 0, however often it is tried.
+  group('mashing earns nothing', () {
+    Future<int> mash(
+      WidgetTester tester,
+      Widget game,
+      List<String> keys, {
+      required int seconds,
+      Duration every = const Duration(milliseconds: 120),
+    }) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late int score;
+      await tester.pumpWidget(MaterialApp(home: game));
+      await tester.tap(find.byKey(const Key('arcade-start')));
+      await tester.pump();
+      final end = seconds * 1000;
+      for (var t = 0; t < end; t += every.inMilliseconds) {
+        for (final k in keys) {
+          final f = find.byKey(Key(k));
+          if (f.evaluate().isNotEmpty) await tester.tap(f, warnIfMissed: false);
+        }
+        await tester.pump(every);
+      }
+      await tester.pump(const Duration(seconds: 2));
+      score = int.parse(tester.widget<Text>(find.byKey(const Key('arcade-score'))).data!.split(' ').first);
+      return score;
+    }
+
+    for (final seed in [1, 2, 3]) {
+      testWidgets('True or False: holding TRUE (seed $seed)', (tester) async {
+        final s = await mash(
+          tester,
+          TrueOrFalseGame(bestScore: 0, onBack: () {}, onFinish: (_) {}, random: Random(seed)),
+          ['true-false-true'],
+          seconds: 31,
+        );
+        expect(s, 0);
+      });
+
+      testWidgets('Colour Clash: holding MATCH (seed $seed)', (tester) async {
+        final s = await mash(
+          tester,
+          ColorClashGame(bestScore: 0, onBack: () {}, onFinish: (_) {}, random: Random(seed)),
+          ['color-clash-match'],
+          seconds: 31,
+        );
+        expect(s, 0);
+      });
+
+      testWidgets('Glow Hunt: tapping every cell (seed $seed)', (tester) async {
+        final s = await mash(
+          tester,
+          GlowHuntGame(bestScore: 0, onBack: () {}, onFinish: (_) {}, random: Random(seed)),
+          [for (var i = 0; i < 9; i++) 'glow-cell-$i'],
+          seconds: 31,
+          every: const Duration(milliseconds: 150),
+        );
+        expect(s, 0);
+      });
+    }
+
+    testWidgets('Dot Count: always the first choice', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(home: DotCountGame(bestScore: 0, onBack: () {}, onFinish: (_) {}, random: Random(5))),
+      );
+      await tester.tap(find.byKey(const Key('arcade-start')));
+      for (var round = 0; round < 10; round++) {
+        await tester.pump(const Duration(milliseconds: 1500));
+        await tester.tap(
+          find
+              .byWidgetPredicate(
+                (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('dot-count-'),
+              )
+              .first,
+        );
+        await tester.pump(const Duration(milliseconds: 900));
+      }
+      final s = int.parse(tester.widget<Text>(find.byKey(const Key('arcade-score'))).data!.split(' ').first);
+      expect(s, lessThanOrEqualTo(10));
+    });
+
+    testWidgets('True or False: actually answering still scores well', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(home: TrueOrFalseGame(bestScore: 0, onBack: () {}, onFinish: (_) {}, random: Random(4))),
+      );
+      await tester.tap(find.byKey(const Key('arcade-start')));
+      await tester.pump();
+      for (var i = 0; i < 25; i++) {
+        final text = tester.widget<Text>(find.byKey(const Key('true-false-equation'))).data!;
+        final m = RegExp(r'^(\d+) ([+−×]) (\d+) = (-?\d+)$').firstMatch(text)!;
+        final a = int.parse(m[1]!), b = int.parse(m[3]!), shown = int.parse(m[4]!);
+        final real = switch (m[2]) {
+          '+' => a + b,
+          '−' => a - b,
+          _ => a * b,
+        };
+        await tester.tap(find.byKey(Key(shown == real ? 'true-false-true' : 'true-false-false')));
+        await tester.pump(const Duration(milliseconds: 1000));
+      }
+      await tester.pump(const Duration(seconds: 7));
+      final s = int.parse(tester.widget<Text>(find.byKey(const Key('arcade-score'))).data!.split(' ').first);
+      expect(s, 100, reason: '25 right in 30 s is a perfect run');
     });
   });
 
