@@ -1,0 +1,130 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/services/api_client.dart';
+
+/// What the server said about one finished run (backend ADR 170).
+class ArcadeRunResult {
+  final int score;
+  final int bestScore;
+  final int previousBest;
+  final int auraGained;
+  final int? auraPoints;
+  final bool held;
+
+  const ArcadeRunResult({
+    required this.score,
+    required this.bestScore,
+    required this.previousBest,
+    required this.auraGained,
+    this.auraPoints,
+    this.held = false,
+  });
+
+  bool get isNewBest => bestScore == score && score > previousBest;
+
+  factory ArcadeRunResult.fromJson(Map<String, dynamic> d) => ArcadeRunResult(
+    score: (d['score'] as num?)?.toInt() ?? 0,
+    bestScore: (d['bestScore'] as num?)?.toInt() ?? 0,
+    previousBest: (d['previousBest'] as num?)?.toInt() ?? 0,
+    auraGained: (d['auraGained'] as num?)?.toInt() ?? 0,
+    auraPoints: (d['auraPoints'] as num?)?.toInt(),
+    held: d['held'] == true,
+  );
+}
+
+/// Aura Arcade scores on the server: every game scores 0–100, that score is Aura, and only a
+/// player's best score in a game counts. A run that can't be sent (offline) waits on the phone
+/// and goes with the next one; only the best waiting score per game is kept, since only the
+/// best can earn anything.
+class ArcadeScoreApi {
+  static const _pendingKey = 'aura_arcade_pending_scores';
+
+  /// My best score in every game, from the server; null when it can't be reached.
+  static Future<Map<String, int>?> fetchBests() async {
+    try {
+      final res = await ApiClient().get('/arcade/scores', auth: true);
+      if (res['status'] != 'success') return null;
+      final games = (res['data'] as Map<String, dynamic>)['games'] as List? ?? const [];
+      return {
+        for (final g in games.cast<Map<String, dynamic>>())
+          g['gameId'] as String: (g['bestScore'] as num?)?.toInt() ?? 0,
+      };
+    } catch (e) {
+      debugPrint('[Arcade] scores not loaded: $e');
+      return null;
+    }
+  }
+
+  /// Sends one finished run. Returns the server's answer, or null when it couldn't be sent (the
+  /// run then waits on the phone for [flushPending]).
+  static Future<ArcadeRunResult?> submit(String gameId, int score) async {
+    final result = await _send(gameId, score);
+    if (result == null) await _keepPending(gameId, score);
+    return result;
+  }
+
+  /// Sends the runs that waited on the phone. Returns the Aura they earned.
+  static Future<int> flushPending() async {
+    final pending = await pendingScores();
+    if (pending.isEmpty) return 0;
+    var earned = 0;
+    final left = <String, int>{};
+    for (final e in pending.entries) {
+      final r = await _send(e.key, e.value);
+      if (r == null) {
+        left[e.key] = e.value;
+      } else {
+        earned += r.auraGained;
+      }
+    }
+    await _savePending(left);
+    return earned;
+  }
+
+  /// Runs waiting to be sent: game → its best waiting score.
+  static Future<Map<String, int>> pendingScores() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_pendingKey);
+      if (raw == null) return {};
+      return (jsonDecode(raw) as Map<String, dynamic>).map((k, v) => MapEntry(k, (v as num).toInt()));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<ArcadeRunResult?> _send(String gameId, int score) async {
+    try {
+      final res = await ApiClient().post('/arcade/scores', {'gameId': gameId, 'score': score}, auth: true);
+      if (res['status'] != 'success') {
+        debugPrint('[Arcade] score refused: ${res['message']}');
+        return null;
+      }
+      return ArcadeRunResult.fromJson(res['data'] as Map<String, dynamic>);
+    } catch (e) {
+      debugPrint('[Arcade] score not sent: $e');
+      return null;
+    }
+  }
+
+  static Future<void> _keepPending(String gameId, int score) async {
+    final pending = await pendingScores();
+    if ((pending[gameId] ?? -1) >= score) return;
+    pending[gameId] = score;
+    await _savePending(pending);
+  }
+
+  static Future<void> _savePending(Map<String, int> pending) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (pending.isEmpty) {
+        await prefs.remove(_pendingKey);
+      } else {
+        await prefs.setString(_pendingKey, jsonEncode(pending));
+      }
+    } catch (_) {}
+  }
+}

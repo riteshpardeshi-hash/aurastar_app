@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../arcade_scoring.dart';
 
 // ── Data model ────────────────────────────────────────────────────────────────
 
@@ -295,7 +296,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
 
   void _finish() {
     _roundTimer?.cancel();
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('pattern-rush', _score));
     if (mounted) setState(() => _phase = _Phase.result);
   }
 
@@ -527,7 +528,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
           children: [
             const Text('IQ RUN COMPLETE', style: TextStyle(color: _warning, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 8),
-            Text('$_score', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+            Text('${arcadeAura('pattern-rush', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
             const SizedBox(height: 6),
             Text('$_correct / $_kRounds correct', style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk')),
           ],

@@ -62,12 +62,28 @@ class ArcadeProgress {
         'streak': streak,
         'bestScores': bestScores,
         'completedToday': completedToday,
+        'scale': 100,
       };
 
+  /// The same progress with the server's bests (the higher of each, in case a run is still
+  /// waiting to be sent).
+  ArcadeProgress withServerBests(Map<String, int> server) => ArcadeProgress(
+        lastPlayedDate: lastPlayedDate,
+        streak: streak,
+        completedToday: completedToday,
+        bestScores: {
+          ...server,
+          for (final e in bestScores.entries)
+            if (e.value > (server[e.key] ?? 0)) e.key: e.value,
+        },
+      );
+
+  /// Bests saved before 7 Dec 2026 were in each game's own points (up to 1,200); scores are out
+  /// of 100 now, so those are dropped (the server's bests replace them).
   factory ArcadeProgress.fromJson(Map<String, dynamic> json) => ArcadeProgress(
         lastPlayedDate: json['lastPlayedDate'] as String?,
         streak: (json['streak'] as num?)?.toInt() ?? 0,
-        bestScores: Map<String, int>.from(
+        bestScores: json['scale'] != 100 ? const {} : Map<String, int>.from(
           (json['bestScores'] as Map? ?? {}).map(
             (k, v) => MapEntry(k as String, (v as num).toInt()),
           ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import '../arcade_scoring.dart';
 
 enum _Phase { intro, playing, result }
 enum _Feedback { neutral, correct, wrong }
@@ -135,7 +136,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
 
   void _finish() {
     _clearTimers();
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('swipe-direction-rush', _score));
     if (mounted) setState(() => _phase = _Phase.result);
   }
 
@@ -363,7 +364,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
       children: [
         const Text('RUSH COMPLETE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
         const SizedBox(height: 7),
-        Text('$_score', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+        Text('${arcadeAura('swipe-direction-rush', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
         const SizedBox(height: 10),
         Text('$_correct clean swipes · $accuracy% accuracy · best combo x$_bestCombo',
           textAlign: TextAlign.center,

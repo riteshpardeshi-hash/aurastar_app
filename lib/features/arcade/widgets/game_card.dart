@@ -8,6 +8,7 @@ class GameCardData {
   final Color accent;
   final bool available;
   final String category; // 'Aura Arcade' or 'Aura IQ'
+  final IconData icon;
 
   const GameCardData({
     required this.id,
@@ -17,9 +18,11 @@ class GameCardData {
     required this.accent,
     required this.available,
     required this.category,
+    required this.icon,
   });
 }
 
+/// Every game, Aura Arcade (reflex) first, then Aura IQ (brain); 16 since 7 Dec 2026.
 const kArcadeGames = [
   GameCardData(
     id: 'aura-flash-tap',
@@ -29,6 +32,7 @@ const kArcadeGames = [
     accent: Color(0xFF8C6CFF),
     available: true,
     category: 'Aura Arcade',
+    icon: Icons.bolt_rounded,
   ),
   GameCardData(
     id: 'catch-the-aura',
@@ -38,6 +42,7 @@ const kArcadeGames = [
     accent: Color(0xFF48D7FF),
     available: true,
     category: 'Aura Arcade',
+    icon: Icons.radio_button_checked_rounded,
   ),
   GameCardData(
     id: 'swipe-direction-rush',
@@ -47,6 +52,57 @@ const kArcadeGames = [
     accent: Color(0xFFFF62B7),
     available: true,
     category: 'Aura Arcade',
+    icon: Icons.swap_horiz_rounded,
+  ),
+  GameCardData(
+    id: 'glow-hunt',
+    title: 'Glow Hunt',
+    eyebrow: 'REFLEX',
+    description: 'Tap the violet glows. Leave the red ones alone.',
+    accent: Color(0xFF8C6CFF),
+    available: true,
+    category: 'Aura Arcade',
+    icon: Icons.flare_rounded,
+  ),
+  GameCardData(
+    id: 'perfect-stop',
+    title: 'Perfect Stop',
+    eyebrow: 'TIMING',
+    description: 'Stop the sweeping marker inside the shrinking zone.',
+    accent: Color(0xFFFFCE67),
+    available: true,
+    category: 'Aura Arcade',
+    icon: Icons.adjust_rounded,
+  ),
+  GameCardData(
+    id: 'odd-shade',
+    title: 'Odd Shade',
+    eyebrow: 'PERCEPTION',
+    description: 'One tile is a shade off. Spot it before time runs out.',
+    accent: Color(0xFF48D7FF),
+    available: true,
+    category: 'Aura Arcade',
+    icon: Icons.palette_outlined,
+  ),
+  GameCardData(
+    id: 'number-hunt',
+    title: 'Number Hunt',
+    eyebrow: 'SPEED',
+    description: 'Tap 1 to 16 in order. Three boards, against the clock.',
+    accent: Color(0xFFFF62B7),
+    available: true,
+    category: 'Aura Arcade',
+    icon: Icons.format_list_numbered_rounded,
+  ),
+  GameCardData(
+    id: 'color-clash',
+    title: 'Colour Clash',
+    eyebrow: 'FOCUS',
+    description: 'Does the colour match the word? Trust your eyes, not your reading.',
+    accent: Color(0xFFFF9F43),
+    available: true,
+    category: 'Aura Arcade',
+    icon: Icons.text_fields_rounded,
   ),
   GameCardData(
     id: 'pattern-rush',
@@ -56,6 +112,7 @@ const kArcadeGames = [
     accent: Color(0xFFFFCE67),
     available: true,
     category: 'Aura IQ',
+    icon: Icons.pin_outlined,
   ),
   GameCardData(
     id: 'blink-memory',
@@ -65,6 +122,7 @@ const kArcadeGames = [
     accent: Color(0xFF36DCA2),
     available: true,
     category: 'Aura IQ',
+    icon: Icons.grid_view_rounded,
   ),
   GameCardData(
     id: 'rule-breaker',
@@ -74,6 +132,57 @@ const kArcadeGames = [
     accent: Color(0xFFFF6577),
     available: true,
     category: 'Aura IQ',
+    icon: Icons.rule_rounded,
+  ),
+  GameCardData(
+    id: 'true-or-false',
+    title: 'True or False',
+    eyebrow: 'MATHS',
+    description: 'Quick sums. Call each one right or wrong.',
+    accent: Color(0xFF5B8CFF),
+    available: true,
+    category: 'Aura IQ',
+    icon: Icons.check_circle_outline_rounded,
+  ),
+  GameCardData(
+    id: 'echo-sequence',
+    title: 'Echo Sequence',
+    eyebrow: 'MEMORY',
+    description: 'Watch the pads light up, then play them back.',
+    accent: Color(0xFF36DCA2),
+    available: true,
+    category: 'Aura IQ',
+    icon: Icons.graphic_eq_rounded,
+  ),
+  GameCardData(
+    id: 'unscramble',
+    title: 'Unscramble',
+    eyebrow: 'WORDS',
+    description: 'Put the letters back in order to spell the word.',
+    accent: Color(0xFFB8F35A),
+    available: true,
+    category: 'Aura IQ',
+    icon: Icons.abc_rounded,
+  ),
+  GameCardData(
+    id: 'dot-count',
+    title: 'Dot Count',
+    eyebrow: 'ESTIMATE',
+    description: 'Dots flash for a blink. How many were there?',
+    accent: Color(0xFF2EE6D6),
+    available: true,
+    category: 'Aura IQ',
+    icon: Icons.scatter_plot_rounded,
+  ),
+  GameCardData(
+    id: 'target-sum',
+    title: 'Target Sum',
+    eyebrow: 'MATHS',
+    description: 'Find the two numbers that add up to the target.',
+    accent: Color(0xFFFF6577),
+    available: true,
+    category: 'Aura IQ',
+    icon: Icons.calculate_outlined,
   ),
 ];
 
@@ -114,10 +223,7 @@ class GameCard extends StatelessWidget {
                 child: Container(
                   width: 150,
                   height: 150,
-                  decoration: BoxDecoration(
-                    color: game.accent.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
+                  decoration: BoxDecoration(color: game.accent.withValues(alpha: 0.12), shape: BoxShape.circle),
                 ),
               ),
               Column(
@@ -140,8 +246,8 @@ class GameCard extends StatelessWidget {
                         completed
                             ? 'DONE TODAY'
                             : game.available
-                                ? 'PLAY'
-                                : 'SOON',
+                            ? 'PLAY'
+                            : 'SOON',
                         style: const TextStyle(
                           color: Color(0xFF9CA8C7),
                           fontSize: 11,
@@ -178,7 +284,7 @@ class GameCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    bestScore > 0 ? 'BEST  $bestScore' : 'NO SCORE YET',
+                    bestScore > 0 ? 'BEST  $bestScore / 100' : 'NO SCORE YET · UP TO 100 AURA',
                     style: const TextStyle(
                       color: Color(0xFFF7F8FF),
                       fontSize: 12,

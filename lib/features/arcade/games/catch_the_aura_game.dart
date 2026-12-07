@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import '../arcade_scoring.dart';
 
 enum _Phase { intro, playing, result }
 
@@ -139,7 +140,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
     _countdown?.cancel();
     _orbTimer?.cancel();
     setState(() => _phase = _Phase.result);
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('catch-the-aura', _score));
   }
 
   void _catchOrb() {
@@ -416,7 +417,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                                 ),
                                 const SizedBox(height: 7),
                                 Text(
-                                  '$_score',
+                                  '${arcadeAura('catch-the-aura', _score)} / 100',
                                   style: const TextStyle(
                                     color: _text,
                                     fontSize: 54,
