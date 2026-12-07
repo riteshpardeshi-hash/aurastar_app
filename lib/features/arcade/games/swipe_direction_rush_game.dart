@@ -159,7 +159,9 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
       setState(() { _combo = nc; if (nc > _bestCombo) _bestCombo = nc; _correct++; _score += pts; _feedback = _Feedback.correct; });
       _nextTimer = Timer(const Duration(milliseconds: 120), _showNext);
     } else {
-      setState(() { _combo = 0; _misses++; _feedback = _Feedback.wrong; });
+      // Four directions: a wrong swipe costs more than a lucky one earns, so swiping at random
+      // loses points.
+      setState(() { _combo = 0; _misses++; _score -= 30; _feedback = _Feedback.wrong; });
       _nextTimer = Timer(const Duration(milliseconds: 220), _showNext);
     }
   }
@@ -277,6 +279,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
   );
 
   Widget _buildBoard(int accuracy) => GestureDetector(
+    key: const Key('swipe-board'),
     onPanStart: (_) => _panDelta = Offset.zero,
     onPanUpdate: (d) => _panDelta += d.delta,
     onPanEnd: (_) => _handleSwipe(_panDelta),

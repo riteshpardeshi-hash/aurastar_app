@@ -249,7 +249,8 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
       final nc = _combo + 1;
       setState(() { _combo = nc; _correct++; _score += speed + (_combo.clamp(0, 5)) * 10; _wasCorrect = true; });
     } else {
-      setState(() { _combo = 0; _wasCorrect = false; });
+      // Five choices: a wrong tap costs more than a lucky one earns, so guessing loses points.
+      setState(() { _combo = 0; _wasCorrect = false; _score -= 100; });
     }
     setState(() { _tapped = valueIndex; _phase = _Phase.feedback; });
     _afterFeedback();
@@ -461,6 +462,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
             }
 
             return GestureDetector(
+              key: Key('rule-option-$i'),
               onTap: _phase == _Phase.playing ? () => _onTap(i) : null,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
