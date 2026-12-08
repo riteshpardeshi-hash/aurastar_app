@@ -706,7 +706,15 @@ class _CameraScreenState extends State<CameraScreen>
           ),
 
         // ── Top bar ─────────────────────────────────────────────────────────
-        SafeArea(
+        // Pinned to the top: as a plain child of this StackFit.expand Stack the
+        // row was stretched to the full screen height and its buttons sat in the
+        // middle of the camera view.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+          bottom: false,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
@@ -735,6 +743,7 @@ class _CameraScreenState extends State<CameraScreen>
               ],
             ),
           ),
+        ),
         ),
 
         // ── Recording timer pill ─────────────────────────────────────────────

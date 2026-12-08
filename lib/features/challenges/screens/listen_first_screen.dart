@@ -199,18 +199,29 @@ class _ListenFirstScreenState extends State<ListenFirstScreen> {
                 ),
               ),
             ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  _RoundGlassButton(
-                    icon: Icons.arrow_back_rounded,
-                    onTap: () => Navigator.pop(context),
-                  ),
-                  const Spacer(),
-                  const _GlassChip(text: '🔊 Sound on'),
-                ],
+          // Pinned to the top (a plain child of the StackFit.expand Stack was
+          // stretched to full height, centring the buttons).
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    _RoundGlassButton(
+                      icon: Icons.arrow_back_rounded,
+                      onTap: () => Navigator.pop(context),
+                    ),
+                    const Spacer(),
+                    const _GlassChip(text: '🔊 Sound on'),
+                  ],
+                ),
               ),
             ),
           ),

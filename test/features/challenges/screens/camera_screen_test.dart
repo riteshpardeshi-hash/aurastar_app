@@ -64,6 +64,31 @@ void main() {
     return fakeVideoPlayer.callLog;
   }
 
+  // Regression: the top bar (back, flip) was a plain child of the camera's
+  // StackFit.expand Stack, so it was stretched to the full screen height and
+  // its buttons sat in the middle of the camera view.
+  testWidgets('the back and flip buttons sit at the top of the screen',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(
+      home: CameraScreen(
+        challengeTitle: 'Test Challenge',
+        challengeId: 'challenge-1',
+        referenceVideoUrl: 'https://example.com/reference.m3u8',
+      ),
+    ));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final back = tester.getCenter(find.byIcon(Icons.arrow_back_rounded));
+    final flip = tester.getCenter(find.byIcon(Icons.flip_camera_ios_rounded));
+    expect(back.dy, lessThan(200));
+    expect(flip.dy, lessThan(200));
+  });
+
   testWidgets('Moves: the ghost is silent until recording, then plays the song '
       'out loud, set right before play()', (tester) async {
     final log = await recordAndLog(
