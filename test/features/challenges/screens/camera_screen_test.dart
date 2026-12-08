@@ -131,6 +131,10 @@ void main() {
 
   testWidgets('Performance: re-mutes the ghost right before it plays, after a '
       '3-2-1, with the lyrics strip and beat light up', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(
       home: CameraScreen(
         challengeTitle: 'Sing and dance',
@@ -148,6 +152,10 @@ void main() {
     }
     expect(find.byKey(const Key('lyrics-strip')), findsOneWidget);
     expect(find.byKey(const Key('beat-light')), findsOneWidget);
+    // The ghost sits clear of the lyrics strip (it used to cover its end).
+    final ghost = tester.getRect(find.byKey(const Key('camera-ghost')));
+    final strip = tester.getRect(find.byKey(const Key('lyrics-strip')));
+    expect(ghost.overlaps(strip), isFalse);
     expect(find.byKey(const Key('camera-song-toggle')), findsNothing);
 
     await tester.tap(find.byKey(const Key('recordButton')));
