@@ -53,7 +53,7 @@
     <h1>Someone challenged you on Aura!</h1>
     <p>Open the Aura app to accept this challenge and earn Aura Points.</p>
     <a class="btn btn-ios"     id="btn-ios"     href="https://apps.apple.com/app/id__APP_STORE_ID__">📱 Download on the App Store</a>
-    <a class="btn btn-android" id="btn-android" href="https://play.google.com/store/apps/details?id=com.example.aura_app">🤖 Get it on Google Play</a>
+    <a class="btn btn-android" id="btn-android" href="https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp">🤖 Get it on Google Play</a>
   </div>
 
   <script>
@@ -63,6 +63,9 @@
     // Hide the irrelevant store button
     if (isIOS)     document.getElementById('btn-android').classList.add('hidden');
     if (isAndroid) document.getElementById('btn-ios').classList.add('hidden');
+    // No App Store id until the app is live there: hide the button, don't link nowhere.
+    var iosBtn = document.getElementById('btn-ios');
+    if (iosBtn.getAttribute('href').indexOf('__APP_STORE_ID__') !== -1) iosBtn.classList.add('hidden');
 
     // On iOS, Universal Links should have already opened the app before this
     // page loaded. If the user sees this page, the app isn't installed.
