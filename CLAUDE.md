@@ -41,7 +41,7 @@ The functions need the `GEMINI_API_KEY` param set (via `firebase functions:confi
     --dart-define=API_BASE_URL=https://api.dev.auraarenaplay.com/api/v1
   ```
   (until the dev DNS record exists: `https://api.65-0-48-211.sslip.io/api/v1`). The dev backend
-  runs Mon–Sat 9 am – 9 pm IST on a copy of prod's data (backend ADR 169).
+  runs Mon–Sat 12 pm – 12 am IST on a copy of prod's data (backend ADR 169).
 - A release: merge `development` into `prototype`.
 
 ### Base branch: a rule for every agent

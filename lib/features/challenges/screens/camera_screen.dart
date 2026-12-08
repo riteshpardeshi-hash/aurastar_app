@@ -11,17 +11,31 @@ import '../../../core/services/video_cache_service.dart';
 import '../../../core/utils/video_diag.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../video/screens/preview_screen.dart';
+import '../models/challenge_type.dart';
+import '../widgets/lyrics_prompter.dart';
 
 class CameraScreen extends StatefulWidget {
   final String challengeTitle;
   final String challengeId;
   final String referenceVideoUrl;
 
+  /// What the challenge tests (backend ADR 171). Moves (the default): ghost
+  /// overlay with the song playing out loud. Voice: no ghost, nothing plays,
+  /// the lyrics scroll as a teleprompter. Performance: a muted ghost, a lyrics
+  /// strip and a beat light.
+  final ChallengeSpec spec;
+
+  /// Voice / performance: how long the reference runs, measured while the
+  /// player listened. Drives the lyrics' pace and the auto-stop.
+  final Duration? referenceLength;
+
   const CameraScreen({
     super.key,
     required this.challengeTitle,
     required this.challengeId,
     this.referenceVideoUrl = '',
+    this.spec = ChallengeSpec.moves,
+    this.referenceLength,
   });
 
   @override
@@ -46,6 +60,22 @@ class _CameraScreenState extends State<CameraScreen>
   // Ghost overlay
   VideoPlayerController? _ghostCtrl;
   bool _ghostOn = true;
+  // Moves only: the reference's song plays out loud while recording, so the
+  // player can dance on the beat — Moves never scores the audio (ADR 171).
+  // Voice and Performance takes are recorded with nothing playing.
+  bool _songOn = true;
+
+  // Voice / performance: the lyrics line on screen, and the clock that paces it.
+  int _line = 0;
+  final _takeClock = Stopwatch();
+  Timer? _lyricsTimer;
+
+  ChallengeType get _type => widget.spec.type;
+  bool get _hasVoice => _type.hasVoice;
+  bool get _showsGhost =>
+      widget.referenceVideoUrl.isNotEmpty && _type != ChallengeType.voice;
+  bool get _songAudible => _type == ChallengeType.moves && _songOn;
+  List<String> get _lyrics => widget.spec.lyrics;
   bool _ghostReady = false;
   bool _ghostFailed = false;
 
@@ -89,7 +119,10 @@ class _CameraScreenState extends State<CameraScreen>
     WidgetsBinding.instance.addObserver(this);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _initCamera(_camIndex);
-    if (widget.referenceVideoUrl.isNotEmpty) _initGhost();
+    if (_showsGhost) _initGhost();
+    // Voice and performance takes always get a 3-2-1, so the player can get
+    // set after tapping record (they just left the listening screen).
+    if (_hasVoice) _timerSeconds = 3;
   }
 
   @override
@@ -102,6 +135,11 @@ class _CameraScreenState extends State<CameraScreen>
       _countdownTimer?.cancel();
       _countdownTimer = null;
       _countdown = null;
+      _lyricsTimer?.cancel();
+      _lyricsTimer = null;
+      _takeClock
+        ..stop()
+        ..reset();
       _ghostCtrl?.pause();
       // Invalidate any in-flight _initCamera call (e.g. one currently
       // awaiting the OS permission dialog, which is itself what triggers
@@ -240,8 +278,9 @@ class _CameraScreenState extends State<CameraScreen>
     // frame) is the cue that the post-ghost grace window has started, and
     // the auto-stop clock is measured from that single playthrough's length.
     _ghostCtrl!.setLooping(false);
-    // Muted: this is a visual overlay guide only — its audio must not bleed
-    // into the mic recording of the user's own take.
+    // Silent until recording starts. Then Moves plays the song out loud (only
+    // the moves are scored, so it may land in the take), while Performance
+    // keeps it muted: its voice is scored and must be the only sound.
     await _ghostCtrl!.setVolume(0.0);
     setState(() => _ghostReady = true);
   }
@@ -265,9 +304,29 @@ class _CameraScreenState extends State<CameraScreen>
   void _cycleTimer() {
     if (_recording || _countdown != null) return;
     setState(() {
-      final i = _timerOptions.indexOf(_timerSeconds);
-      _timerSeconds = _timerOptions[(i + 1) % _timerOptions.length];
+      final options = _hasVoice ? const [3, 5, 10, 15] : _timerOptions;
+      final i = options.indexOf(_timerSeconds);
+      _timerSeconds = options[(i + 1) % options.length];
     });
+  }
+
+  /// How long the take is expected to run: the ghost's length, else the
+  /// reference length measured while listening.
+  Duration? get _takeLength {
+    final ghost = _ghostReady ? _ghostCtrl?.value.duration : null;
+    if (ghost != null && ghost > Duration.zero) return ghost;
+    return widget.referenceLength;
+  }
+
+  void _tickLyrics() {
+    final length = _takeLength;
+    if (!mounted || length == null || _lyrics.isEmpty) return;
+    final auto = lyricsLineAt(_takeClock.elapsed, length, _lyrics.length);
+    if (auto > _line) setState(() => _line = auto);
+  }
+
+  void _nextLine() {
+    if (_line < _lyrics.length - 1) setState(() => _line++);
   }
 
   void _startCountdown() {
@@ -311,19 +370,29 @@ class _CameraScreenState extends State<CameraScreen>
     // volume, so the mute applied once back in _initGhost isn't guaranteed
     // to still hold by the time play() actually runs.
     if (_ghostReady) {
-      await _ghostCtrl?.setVolume(0.0);
+      await _ghostCtrl?.setVolume(_songAudible ? 1.0 : 0.0);
       _ghostCtrl?.play();
     }
     _elapsed = 0;
     _graceRemaining = null;
-    // Arm the auto-stop only when a ghost is actually playing this take; its
-    // length is the clock the grace window is measured from. play() above
-    // rewinds a completed controller to the start, so a re-take gets the
-    // full window again.
-    final ghostLen = _ghostReady ? _ghostCtrl?.value.duration : null;
-    _ghostLengthSec = (ghostLen != null && ghostLen > Duration.zero)
-        ? (ghostLen.inMilliseconds / 1000).ceil()
+    // Arm the auto-stop when the take's length is known: the ghost's, or (voice
+    // without a ghost) the reference measured while listening. play() above
+    // rewinds a completed controller to the start, so a re-take gets the full
+    // window again.
+    final takeLen = _takeLength;
+    _ghostLengthSec = (takeLen != null && takeLen > Duration.zero)
+        ? (takeLen.inMilliseconds / 1000).ceil()
         : null;
+    if (_hasVoice && _lyrics.isNotEmpty) {
+      _line = 0;
+      _takeClock
+        ..reset()
+        ..start();
+      _lyricsTimer = Timer.periodic(
+        const Duration(milliseconds: 250),
+        (_) => _tickLyrics(),
+      );
+    }
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       _elapsed++;
@@ -355,6 +424,9 @@ class _CameraScreenState extends State<CameraScreen>
   Future<void> _stopRecording() async {
     if (!_recording) return; // guard re-entry: auto-stop + a manual tap racing
     _timer?.cancel();
+    _lyricsTimer?.cancel();
+    _lyricsTimer = null;
+    _takeClock.stop();
     _ghostLengthSec = null;
     _graceRemaining = null;
     _ghostCtrl?.pause();
@@ -409,6 +481,7 @@ class _CameraScreenState extends State<CameraScreen>
     }
     _timer?.cancel();
     _countdownTimer?.cancel();
+    _lyricsTimer?.cancel();
     _cam?.dispose();
     _ghostCtrl?.dispose();
     super.dispose();
@@ -548,7 +621,24 @@ class _CameraScreenState extends State<CameraScreen>
         // Always reserve the slot (not just once the video is ready) so the
         // reference clip never looks "missing" while it loads — a spinner
         // fills the box until playback is ready.
-        if (widget.referenceVideoUrl.isNotEmpty && _ghostOn && !_ghostFailed)
+        // ── Voice: dimmed camera + lyrics teleprompter ───────────────────────
+        if (_type == ChallengeType.voice) ...[
+          Container(color: Colors.black.withValues(alpha: 0.42)),
+          if (_lyrics.isNotEmpty)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 96,
+              left: 0,
+              right: 0,
+              bottom: 150,
+              child: LyricsTeleprompter(
+                lines: _lyrics,
+                current: _line,
+                onNext: _recording ? _nextLine : null,
+              ),
+            ),
+        ],
+
+        if (_showsGhost && _ghostOn && !_ghostFailed)
           Positioned(
             right: 12,
             bottom: 148,
@@ -624,6 +714,20 @@ class _CameraScreenState extends State<CameraScreen>
                 _iconBtn(Icons.arrow_back_rounded,
                     onTap: () => Navigator.pop(context)),
                 const Spacer(),
+                if (_type == ChallengeType.moves && _showsGhost) ...[
+                  _iconBtn(
+                    _songOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                    key: const Key('camera-song-toggle'),
+                    onTap: _recording
+                        ? null
+                        : () => setState(() => _songOn = !_songOn),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                if (_hasVoice) ...[
+                  _voiceChip(),
+                  const SizedBox(width: 10),
+                ],
                 _iconBtn(Icons.flip_camera_ios_rounded,
                     onTap: (_recording || _countdown != null)
                         ? null
@@ -683,6 +787,26 @@ class _CameraScreenState extends State<CameraScreen>
             ),
           ),
 
+        // ── Performance: beat light + lyrics strip ─────────────────────────
+        if (_type == ChallengeType.performance &&
+            (widget.spec.beatBpm ?? 0) > 0)
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 64,
+            left: 16,
+            child: BeatLight(bpm: widget.spec.beatBpm!, running: _recording),
+          ),
+        if (_type == ChallengeType.performance && _lyrics.isNotEmpty)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 150,
+            child: LyricsStrip(
+              lines: _lyrics,
+              current: _line,
+              onNext: _recording ? _nextLine : null,
+            ),
+          ),
+
         // ── Countdown overlay ───────────────────────────────────────────────
         // IgnorePointer lets the tap-to-cancel on the (still-visible, unchanged)
         // record button underneath keep working during the countdown.
@@ -696,15 +820,34 @@ class _CameraScreenState extends State<CameraScreen>
                     duration: const Duration(milliseconds: 200),
                     transitionBuilder: (child, anim) =>
                         ScaleTransition(scale: anim, child: child),
-                    child: Text(
-                      '$_countdown',
+                    child: Column(
                       key: ValueKey(_countdown),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 110,
-                        fontWeight: FontWeight.w800,
-                        shadows: [Shadow(blurRadius: 24, color: Colors.black87)],
-                      ),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$_countdown',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 110,
+                            fontWeight: FontWeight.w800,
+                            shadows: [
+                              Shadow(blurRadius: 24, color: Colors.black87),
+                            ],
+                          ),
+                        ),
+                        if (_hasVoice)
+                          Text(
+                            'Music off · ${widget.spec.verb} from the ${widget.spec.wordsLabel} 🎤',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              shadows: [
+                                Shadow(blurRadius: 12, color: Colors.black87),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -814,9 +957,7 @@ class _CameraScreenState extends State<CameraScreen>
 
                   // Ghost toggle — pinned to the right edge, independent of
                   // the record-button row.
-                  if (widget.referenceVideoUrl.isNotEmpty &&
-                      !_recording &&
-                      _videoFile == null)
+                  if (_showsGhost && !_recording && _videoFile == null)
                     Positioned(
                       right: 12,
                       top: 0,
@@ -892,7 +1033,9 @@ class _CameraScreenState extends State<CameraScreen>
         ),
       );
 
-  Widget _iconBtn(IconData icon, {VoidCallback? onTap}) => GestureDetector(
+  Widget _iconBtn(IconData icon, {VoidCallback? onTap, Key? key}) =>
+      GestureDetector(
+        key: key,
         onTap: onTap,
         child: Container(
           width: 40,
@@ -903,6 +1046,21 @@ class _CameraScreenState extends State<CameraScreen>
           ),
           child: Icon(icon,
               color: onTap != null ? Colors.white : Colors.white38, size: 20),
+        ),
+      );
+
+  /// Voice / performance: a reminder that only the voice is being recorded.
+  Widget _voiceChip() => Container(
+        key: const Key('camera-voice-chip'),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: const Text(
+          '🎙 Music off',
+          style: TextStyle(
+              color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
         ),
       );
 

@@ -9,6 +9,8 @@ class ChallengesService {
     String? category,
     String? difficulty,
     String? sourceType,
+    // moves | voice | performance (backend ADR 171); null = every type.
+    String? challengeType,
     int page = 1,
     int limit = 20,
   }) async {
@@ -18,6 +20,7 @@ class ChallengesService {
       if (category != null) 'category': category,
       if (difficulty != null) 'difficulty': difficulty,
       if (sourceType != null) 'sourceType': sourceType,
+      if (challengeType != null) 'challengeType': challengeType,
     };
     final query = params.entries.map((e) => '${e.key}=${e.value}').join('&');
     // Sent signed-in (when there is a session) so the backend can leave out blocked accounts
@@ -381,5 +384,17 @@ Map<String, dynamic> normaliseChallenge(Map<String, dynamic> c) {
     'createdAt': c['createdAt'],
     // When it stops taking entries (null = no deadline); the detail page's stats.
     'endDate': c['endDate'],
+    // Challenge types (backend ADR 171): what it tests and how it's recorded.
+    // Missing on older challenges and servers: those are Moves.
+    'challengeType': c['challengeType'] as String? ?? 'moves',
+    'voiceKind': c['voiceKind'] as String? ?? 'song',
+    'lyrics': c['lyrics'] as String? ?? '',
+    'voiceWeight': (c['voiceWeight'] as num?)?.toInt() ?? 50,
+    'beatBpm': c['referenceAudio'] is Map
+        ? ((c['referenceAudio'] as Map)['bpm'] as num?)?.toInt()
+        : null,
+    'referenceSeconds': c['referenceAudio'] is Map
+        ? ((c['referenceAudio'] as Map)['durationSeconds'] as num?)?.toDouble()
+        : null,
   };
 }

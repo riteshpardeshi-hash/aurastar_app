@@ -10,6 +10,7 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
 
 import 'package:aura_app/core/services/api_client.dart';
 import 'package:aura_app/features/challenges/screens/challenge_detail.dart';
+import 'package:aura_app/features/challenges/screens/listen_first_screen.dart';
 
 // Regression coverage for "ghost mode isn't playing for some videos".
 // Nearly every list screen (home feed, dashboard, trending, etc.) constructs
@@ -48,6 +49,31 @@ void main() {
     });
 
     ApiClient.httpClient = MockClient((request) async {
+      if (request.method == 'GET' &&
+          request.url.path.endsWith('/challenges/challenge-voice')) {
+        return http.Response(
+          jsonEncode({
+            'status': 'success',
+            'data': {
+              'challenge': {
+                '_id': 'challenge-voice',
+                'title': 'Sing Neon Heart',
+                'instructions': 'Listen, then sing it.',
+                'videoUrl': freshVideoUrl,
+                'thumbnailUrl': '',
+                'sourceType': 'Aura Original',
+                'creatorId': 'admin-1',
+                'status': 'approved',
+                'challengeType': 'voice',
+                'voiceKind': 'song',
+                'lyrics': 'City lights are calling\nEvery street is glowing',
+                'referenceAudio': {'bpm': 120, 'durationSeconds': 30},
+              },
+            },
+          }),
+          200,
+        );
+      }
       if (request.method == 'GET' &&
           request.url.path.endsWith('/challenges/challenge-brand-id')) {
         return http.Response(
@@ -848,6 +874,49 @@ void main() {
     final textBottom = tester.getBottomLeft(find.text('Read more')).dy;
     final buttonTop = tester.getTopLeft(find.text('Take this Challenge')).dy;
     expect(buttonTop - textBottom, lessThan(90));
+  });
+
+  // Challenge types (backend ADR 171): a Voice challenge says what it is, its
+  // rules sheet explains listen-then-sing, and taking it opens the listening
+  // step instead of the camera.
+  testWidgets('a Voice challenge shows its type and takes the player to '
+      'Listen first', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ChallengeDetail(
+          title: 'Sing Neon Heart',
+          instructions: '',
+          videoUrl: '',
+          challengeId: 'challenge-voice',
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(find.byKey(const Key('challenge-type-chip')), findsOneWidget);
+    expect(find.text('🎤 Voice'), findsOneWidget);
+    expect(find.text('Listen, then sing · only your voice counts'), findsOneWidget);
+
+    await tester.tap(find.text('Take this Challenge'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text("I'm Ready — Listen First"), findsOneWidget);
+    expect(find.textContaining('the music stops'), findsOneWidget);
+
+    await tester.tap(find.text("I'm Ready — Listen First"));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(ListenFirstScreen), findsOneWidget);
+    expect(find.byKey(const Key('listen-record')), findsOneWidget);
+    expect(find.textContaining('lyrics show when you record'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }
 
