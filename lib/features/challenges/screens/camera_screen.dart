@@ -638,10 +638,16 @@ class _CameraScreenState extends State<CameraScreen>
             ),
         ],
 
+        // Bottom right for Moves; top right for Performance, whose lyrics
+        // strip runs along the bottom and would sit under it.
         if (_showsGhost && _ghostOn && !_ghostFailed)
           Positioned(
+            key: const Key('camera-ghost'),
             right: 12,
-            bottom: 148,
+            top: _type == ChallengeType.performance
+                ? MediaQuery.of(context).padding.top + 64
+                : null,
+            bottom: _type == ChallengeType.performance ? null : 148,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: Container(
