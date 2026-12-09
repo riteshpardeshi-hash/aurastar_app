@@ -112,7 +112,6 @@ class _PerfectStopGameState extends State<PerfectStopGame> with SingleTickerProv
       status: 'ROUND $_round / $_rounds',
       message: _message,
       score: arcadeAura('perfect-stop', _score),
-      points: _score,
       resultLine: '$_perfects perfect stops',
       onBack: widget.onBack,
       onStart: _start,
