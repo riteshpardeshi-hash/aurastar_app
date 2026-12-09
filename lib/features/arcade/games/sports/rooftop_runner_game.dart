@@ -79,7 +79,8 @@ class _RooftopRunnerGameState extends State<RooftopRunnerGame> with SingleTicker
   void _buildCity() {
     _blocks.clear();
     _coins.clear();
-    _blocks.add(_Building(-40, 520, _vb.height * .66, 270));
+    // A long first rooftop: about three seconds of running before the first gap.
+    _blocks.add(_Building(-40, 900, _vb.height * .66, 270));
     while (_blocks.last.x + _blocks.last.w < VBoard.width * 3) {
       _gap();
     }
