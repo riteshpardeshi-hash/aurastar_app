@@ -163,11 +163,15 @@ class RuleBreakerGame extends StatefulWidget {
   final VoidCallback onBack;
   final void Function(int score) onFinish;
 
+  /// Picks the rounds; tests pass a seeded one so a run is repeatable.
+  final Random? random;
+
   const RuleBreakerGame({
     super.key,
     required this.bestScore,
     required this.onBack,
     required this.onFinish,
+    this.random,
   });
 
   @override
@@ -199,7 +203,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
   bool _wasCorrect = false;
 
   Timer? _roundTimer;
-  final _rng = Random();
+  late final Random _rng = widget.random ?? Random();
   final Set<String> _seen = {};
 
   @override
