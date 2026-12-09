@@ -838,7 +838,7 @@ class _DailyPick extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            _PressButton(key: const Key('arcade-pick-play'), label: '▶', onTap: onPlay, compact: true),
+            _PressButton(key: const Key('arcade-pick-play'), label: 'Play ${game.title}', icon: Icons.play_arrow_rounded, onTap: onPlay, compact: true),
           ],
         ),
       ),
@@ -936,7 +936,10 @@ class _PressButton extends StatefulWidget {
   final String label;
   final VoidCallback onTap;
   final bool compact;
-  const _PressButton({super.key, required this.label, required this.onTap, this.compact = false});
+
+  /// Shown instead of [label] (which then only names the button for screen readers).
+  final IconData? icon;
+  const _PressButton({super.key, required this.label, required this.onTap, this.compact = false, this.icon});
 
   @override
   State<_PressButton> createState() => _PressButtonState();
@@ -969,7 +972,9 @@ class _PressButtonState extends State<_PressButton> {
             border: Border.all(color: const Color(0xFF001418), width: 3),
             boxShadow: [BoxShadow(color: const Color(0xFF04707F), offset: Offset(0, 4 - drop))],
           ),
-          child: Text(
+          child: widget.icon != null
+              ? Icon(widget.icon, color: const Color(0xFF001418), size: 28)
+              : Text(
             widget.label,
             style: const TextStyle(
               color: Color(0xFF001418),
