@@ -171,6 +171,12 @@ class _BowlingGameState extends State<BowlingGame> with SingleTickerProviderStat
       }
       for (final p in _pins) {
         if (!p.down && p.vx * p.vx + p.vy * p.vy > 900) p.down = true;
+        // A pin knocked off the lane drops into the pit (seen on the phone: they flew across the
+        // whole screen).
+        if (!p.gone && (p.x < laneLeft - 4 || p.x > laneLeft + laneWidth + 4 || p.y < pinsTop - 40)) {
+          p.down = p.gone = true;
+          p.vx = p.vy = 0;
+        }
       }
       if ((_bowl.y < pinsTop - 30 || !_bowl.moving) && !anyMoving(_pins)) {
         _rolling = false;
@@ -247,7 +253,7 @@ class _BowlingPainter extends VBoardPainter {
       canvas.drawPath(Path()..moveTo(x, y)..lineTo(x - 6, y + 16)..lineTo(x + 6, y + 16)..close(), arrow);
     }
     for (final p in s._pins) {
-      if (p.cleared) continue;
+      if (p.cleared || p.gone) continue;
       canvas.save();
       canvas.translate(p.x, p.y);
       if (p.down) canvas.rotate(atan2(p.vy, p.vx));
