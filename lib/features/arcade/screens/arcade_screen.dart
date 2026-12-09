@@ -25,6 +25,10 @@ import '../games/echo_sequence_game.dart';
 import '../games/unscramble_game.dart';
 import '../games/dot_count_game.dart';
 import '../games/target_sum_game.dart';
+import '../games/weme/flavour_catch_game.dart';
+import '../games/weme/half_half_game.dart';
+import '../games/weme/pack_the_crunch_game.dart';
+import '../games/weme/pass_the_packet_game.dart';
 
 typedef ArcadeGameBuilder = Widget Function(int best, VoidCallback onBack, void Function(int) onFinish);
 
@@ -46,6 +50,10 @@ final Map<String, ArcadeGameBuilder> kArcadeGameScreens = {
   'unscramble': (b, back, fin) => UnscrambleGame(bestScore: b, onBack: back, onFinish: fin),
   'dot-count': (b, back, fin) => DotCountGame(bestScore: b, onBack: back, onFinish: fin),
   'target-sum': (b, back, fin) => TargetSumGame(bestScore: b, onBack: back, onFinish: fin),
+  'weme-flavour-catch': (b, back, fin) => FlavourCatchGame(bestScore: b, onBack: back, onFinish: fin),
+  'weme-pass-the-packet': (b, back, fin) => PassThePacketGame(bestScore: b, onBack: back, onFinish: fin),
+  'weme-pack-the-crunch': (b, back, fin) => PackTheCrunchGame(bestScore: b, onBack: back, onFinish: fin),
+  'weme-half-half': (b, back, fin) => HalfHalfGame(bestScore: b, onBack: back, onFinish: fin),
 };
 
 /// The line shown after a run: what it earned, or why it earned nothing.
@@ -262,7 +270,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '${game.eyebrow} · ${game.category == 'Aura IQ' ? 'BRAIN' : 'REFLEX'}',
+                    game.category == 'WeMe' ? game.eyebrow : '${game.eyebrow} · ${game.category == 'Aura IQ' ? 'BRAIN' : 'REFLEX'}',
                     style: TextStyle(color: ac, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.6, fontFamily: 'SpaceGrotesk'),
                   ),
                   Text(
@@ -357,6 +365,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
     final (title1, title2) = switch (category) {
       'Aura Arcade' => ('AURA', 'ARCADE'),
       'Aura IQ' => ('AURA', 'IQ'),
+      'WeMe' => ('WEME', 'ZONE'),
       _ => ('DAILY', 'ARCADE'),
     };
 
@@ -575,7 +584,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          for (final (label, value) in const [('All', null), ('⚡ Reflex', 'Aura Arcade'), ('🧠 Brain', 'Aura IQ')])
+                          for (final (label, value) in const [('All', null), ('⚡ Reflex', 'Aura Arcade'), ('🧠 Brain', 'Aura IQ'), ('🍟 WeMe', 'WeMe')])
                             Padding(
                               padding: const EdgeInsets.only(right: 8, bottom: 4),
                               child: _Chip(
