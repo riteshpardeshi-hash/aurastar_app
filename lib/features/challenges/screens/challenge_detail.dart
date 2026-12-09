@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/services/auth_api_service.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/services/challenge_analytics_service.dart';
 import '../../../core/services/challenges_service.dart';
@@ -114,6 +115,42 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
   // of an unset origin — see _share().
   final _shareButtonKey = GlobalKey();
 
+  // Saved tab on the profile (tester report, 8 Dec 2026: nothing could save).
+  bool _isSaved = false;
+  bool _savingBookmark = false;
+
+  Future<void> _toggleSaved() async {
+    if (_savingBookmark || widget.challengeId.isEmpty) return;
+    final want = !_isSaved;
+    setState(() {
+      _savingBookmark = true;
+      _isSaved = want; // show it at once; undone below if the call fails
+    });
+    final result = await AuthApiService().setChallengeSaved(
+      widget.challengeId,
+      want,
+    );
+    if (!mounted) return;
+    setState(() {
+      _savingBookmark = false;
+      _isSaved = result ?? !want;
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            result == null
+                ? 'Couldn\'t update your saved challenges. Try again.'
+                : result
+                    ? 'Saved 🔖 Find it under Saved on your profile.'
+                    : 'Removed from your saved challenges.',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -179,6 +216,7 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
       _takenCount = c['participants'] as int? ?? c['submissionsCount'] as int? ?? 0;
       _endDate = DateTime.tryParse('${c['endDate'] ?? ''}')?.toLocal();
       _spec = ChallengeSpec.fromChallenge(c);
+      _isSaved = c['isSaved'] as bool? ?? false;
       // The challenge carries only the brand's id: look up its name and logo
       // for the owner chip (best effort; the chip says "Brand" until then).
       if (_ownerType == 'Brand' &&
@@ -714,6 +752,15 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
                     tooltip: 'Back',
                   ),
                   const Spacer(),
+                  _glassIconButton(
+                    key: const Key('challenge-save'),
+                    onTap: _toggleSaved,
+                    icon: _isSaved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    tooltip: _isSaved ? 'Unsave' : 'Save',
+                  ),
+                  const SizedBox(width: 10),
                   _glassIconButton(
                     key: _shareButtonKey,
                     onTap: _share,

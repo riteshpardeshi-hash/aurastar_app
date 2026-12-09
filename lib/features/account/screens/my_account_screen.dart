@@ -11,6 +11,7 @@ import '../../../core/services/api_client.dart';
 import '../../../core/services/auth_api_service.dart';
 import '../../../core/services/leaderboard_consent_service.dart';
 import '../../../core/services/challenges_service.dart';
+import '../../challenges/screens/challenge_detail.dart';
 import '../../../core/services/creator_page_service.dart';
 import '../../../core/services/ranks_service.dart';
 import '../../../core/services/rewards_service.dart';
@@ -2177,7 +2178,25 @@ class _SavedChallengesGrid extends StatelessWidget {
                 final thumbnailUrl = c['thumbnailUrl'] as String?;
                 final processingStatus = c['processingStatus'] as String?;
                 final title = c['title'] as String? ?? '';
-                return ClipRRect(
+                final id = c['id'] as String? ?? c['_id'] as String? ?? '';
+                return GestureDetector(
+                  key: Key('saved-tile-$id'),
+                  onTap: id.isEmpty
+                      ? null
+                      : () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ChallengeDetail(
+                                source: 'saved',
+                                title: title,
+                                instructions:
+                                    c['instructions'] as String? ?? '',
+                                videoUrl: videoUrl,
+                                challengeId: id,
+                              ),
+                            ),
+                          ),
+                  child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Stack(
                     fit: StackFit.expand,
@@ -2218,6 +2237,7 @@ class _SavedChallengesGrid extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
                 );
               }).toList(),
         ),
