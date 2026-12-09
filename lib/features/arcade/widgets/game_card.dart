@@ -12,7 +12,7 @@ class GameCardData {
   final String description;
   final Color accent;
   final bool available;
-  final String category; // 'Aura Arcade' or 'Aura IQ'
+  final String category; // 'Aura Arcade', 'Aura IQ', 'Sports' or a brand ('WeMe')
   final IconData icon;
 
   const GameCardData({
@@ -27,7 +27,7 @@ class GameCardData {
   });
 }
 
-/// Every game, Aura Arcade (reflex) first, then Aura IQ (brain); 16 since 7 Dec 2026.
+/// Every game: Aura Arcade (reflex), Aura IQ (brain), Sports, then brand games (26 on 9 Dec 2026).
 const kArcadeGames = [
   GameCardData(
     id: 'aura-flash-tap',
@@ -189,6 +189,67 @@ const kArcadeGames = [
     category: 'Aura IQ',
     icon: Icons.calculate_outlined,
   ),
+  // Sports & action (9 Dec 2026): games people already know, scored like the rest.
+  GameCardData(
+    id: 'rooftop-runner',
+    title: 'Rooftop Runner',
+    eyebrow: 'RUN · JUMP',
+    description: 'Sprint across the rooftops and jump the gaps. One fall and it\'s over.',
+    accent: Color(0xFFB46CFF),
+    available: true,
+    category: 'Sports',
+    icon: Icons.directions_run_rounded,
+  ),
+  GameCardData(
+    id: 'cricket-super-over',
+    title: 'Cricket: Super Over',
+    eyebrow: 'TIMING',
+    description: '12 balls, 2 wickets. Time your swing for a six.',
+    accent: Color(0xFF36DCA2),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_cricket_rounded,
+  ),
+  GameCardData(
+    id: 'archery',
+    title: 'Archery',
+    eyebrow: 'AIM',
+    description: '8 arrows. Beat the wind and hit the bullseye.',
+    accent: Color(0xFFF59E0B),
+    available: true,
+    category: 'Sports',
+    icon: Icons.gps_fixed_rounded,
+  ),
+  GameCardData(
+    id: 'penalty-shootout',
+    title: 'Penalty Shootout',
+    eyebrow: 'SWIPE',
+    description: '10 kicks. Swipe to shoot past the keeper.',
+    accent: Color(0xFF48D7FF),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_soccer_rounded,
+  ),
+  GameCardData(
+    id: 'basketball',
+    title: 'Basketball',
+    eyebrow: 'FLICK',
+    description: 'Flick it in. Three in a row and you\'re on fire.',
+    accent: Color(0xFFF97316),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_basketball_rounded,
+  ),
+  GameCardData(
+    id: 'goalkeeper',
+    title: 'Goalkeeper',
+    eyebrow: 'REFLEX',
+    description: 'You\'re in goal. Save every shot you can.',
+    accent: Color(0xFFF107A3),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_handball_rounded,
+  ),
   // Brand games: WeMe chips (9 Dec 2026), in WeMe's own colours.
   GameCardData(
     id: 'weme-flavour-catch',
@@ -249,6 +310,12 @@ const Map<String, String> kArcadeGameAdded = {
   'weme-pass-the-packet': '2026-12-09',
   'weme-pack-the-crunch': '2026-12-09',
   'weme-half-half': '2026-12-09',
+  'rooftop-runner': '2026-12-09',
+  'cricket-super-over': '2026-12-09',
+  'archery': '2026-12-09',
+  'penalty-shootout': '2026-12-09',
+  'basketball': '2026-12-09',
+  'goalkeeper': '2026-12-09',
 };
 
 bool isNewArcadeGame(String id, int bestScore, {DateTime? now}) {
@@ -286,6 +353,8 @@ class GameCard extends StatelessWidget {
         'swipe-direction-rush' => 'Swipe Rush',
         'weme-half-half' => 'Half + Half',
         'weme-pack-the-crunch' => 'Pack The Crunch',
+        'cricket-super-over' => 'Super Over',
+        'penalty-shootout' => 'Penalties',
         _ => game.title,
       }.toUpperCase();
 
