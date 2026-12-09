@@ -69,11 +69,129 @@ class GameScreenPainter extends CustomPainter {
     'unscramble': _unscramble,
     'dot-count': _dots,
     'target-sum': _sum,
+    'rooftop-runner': _runner,
+    'cricket-super-over': _cricket,
+    'archery': _archery,
+    'penalty-shootout': _penalty,
+    'basketball': _basket,
+    'goalkeeper': _keeper,
     'weme-flavour-catch': _wemeCatch,
     'weme-pass-the-packet': _wemePass,
     'weme-pack-the-crunch': _wemePack,
     'weme-half-half': _wemeHalf,
   };
+
+  // Rooftop Runner: rooftops scroll past with gaps; the runner hops each one.
+  static void _runner(_Px p, double t, Color ac) {
+    const roof = Color(0xFF2A1450);
+    final scroll = t * 22 % 30;
+    for (var i = -1; i < 4; i++) {
+      final x = i * 30 - scroll;
+      final top = 26.0 + (i + (t * 22 / 30).floor()) % 3 * 2;
+      p.rect(x, top, 22, 40 - top, roof);
+      p.rect(x, top, 22, 1, ac);
+      for (var wy = top + 3; wy < 39; wy += 4) {
+        p.rect(x + 3, wy, 2, 2, _gold.withValues(alpha: .6));
+        p.rect(x + 12, wy, 2, 2, _gold.withValues(alpha: .6));
+      }
+    }
+    // The gap reaches the runner at x 18 every 30/22 s; he is in the air across it.
+    final ph = (t * 22 + 18) % 30 / 30;
+    final jump = ph > .6 ? math.sin((ph - .6) / .4 * math.pi) * 9 : 0.0;
+    final y = 26 - jump;
+    p.rect(17, y - 8, 3, 5, const Color(0xFF7FF3FF));
+    p.disc(18, y - 10, 1.5, SynthPalette.magenta);
+    final leg = (t * 10).floor().isEven ? 1.0 : -1.0;
+    p.rect(17 + leg, y - 3, 1, 3, _white);
+    p.rect(19 - leg, y - 3, 1, 3, _white);
+    p.disc(50, 8, 3, _gold);
+  }
+
+  // Cricket: the ball comes down the pitch, the bat swings, SIX!
+  static void _cricket(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 40, const Color(0xFF1E6B34));
+    p.rect(27, 4, 10, 32, const Color(0xFFC9A46A));
+    final ph = t % 2.4;
+    if (ph < 1.2) {
+      final k = ph / 1.2;
+      p.disc(32 + k * 2, 6 + k * 26 - math.sin(k * math.pi) * 4, 1, _bad);
+      p.rect(27, 30, 2, 7, const Color(0xFFE8C486));
+    } else {
+      final k = (ph - 1.2) / 1.2;
+      p.disc(32 - k * 26, 32 - k * 30, 1, _bad);
+      p.rect(27, 33, 8, 2, const Color(0xFFE8C486));
+      p.ctext('SIX', 48, 10, _gold);
+    }
+    for (var i = 0; i < 3; i++) {
+      p.rect(30 + i * 2, 34, 1, 4, _white);
+    }
+  }
+
+  // Archery: rings, and an arrow thunks into the gold.
+  static void _archery(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 22, const Color(0xFF2B5B8A));
+    p.rect(0, 22, 64, 18, const Color(0xFF2D6B25));
+    const rings = [_white, Color(0xFF111111), Color(0xFF1D9BF0), _bad, _gold];
+    for (var i = 0; i < 5; i++) {
+      p.disc(32, 16, 11 - i * 2.2, rings[i]);
+    }
+    final ph = t % 2;
+    if (ph < .8) {
+      final k = ph / .8;
+      p.rect(32, 38 - k * 20, 1, 4, const Color(0xFFB07A3A));
+    } else {
+      p.rect(32, 16, 1, 5, const Color(0xFFB07A3A));
+      p.rect(31, 20, 3, 2, SynthPalette.magenta);
+      p.ctext('10', 52, 3, _gold);
+    }
+  }
+
+  // Penalty Shootout: the keeper dives the wrong way; the ball hits the top corner.
+  static void _penalty(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 40, const Color(0xFF1F6B2A));
+    p.stroke(const Rect.fromLTWH(10.5, 4.5, 43, 16), _white);
+    p.rect(10, 4, 1, 17, _white);
+    p.rect(53, 4, 1, 17, _white);
+    final ph = t % 2.4, k = (ph / 1.2).clamp(0.0, 1.0);
+    final dive = k * 10;
+    p.rect(30 - dive, 12, 5, 8, _gold);
+    p.disc(32 - dive, 10, 1.5, const Color(0xFFFFD8B0));
+    p.disc(32 + k * 17, 34 - k * 26, 1.5, _white);
+    if (ph > 1.2) p.ctext('GOAL', 32, 26, _good);
+  }
+
+  // Basketball: the ball arcs up and drops through the hoop.
+  static void _basket(_Px p, double t, Color ac) {
+    p.rect(0, 28, 64, 12, const Color(0xFF9A6330));
+    p.rect(38, 4, 18, 12, _white);
+    p.stroke(const Rect.fromLTWH(43.5, 7.5, 7, 5), _bad);
+    p.rect(40, 16, 12, 1, _bad);
+    for (var i = 0; i < 4; i++) {
+      p.rect(41 + i * 3, 17, 1, 4, _dim);
+    }
+    final k = t % 1.8 / 1.8;
+    final x = 10 + k * 36, y = 34 - math.sin(k * math.pi * .92) * 28 + (k > .8 ? (k - .8) * 40 : 0);
+    p.disc(x, y, 2, const Color(0xFFF97316));
+    if (k > .85) p.ctext('SWISH', 22, 3, _gold);
+  }
+
+  // Goalkeeper: shots fly in; the keeper slides across and saves.
+  static void _keeper(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 40, const Color(0xFF1F6B2A));
+    p.rect(6, 31, 52, 1, _white);
+    p.rect(6, 31, 1, 8, _white);
+    p.rect(57, 31, 1, 8, _white);
+    final ph = t % 1.6 / 1.6;
+    final shot = (t / 1.6).floor() % 3;
+    final to = 16.0 + shot * 16;
+    final x = 32 + (to - 32) * ph, y = 4 + ph * 24;
+    p.disc(x, y, 1.5, _white);
+    final kx = 32 + (to - 32) * math.min(1, ph * 1.3);
+    p.rect(kx - 3, 26, 7, 5, SynthPalette.magenta);
+    p.rect(kx - 5, 26, 2, 2, _good);
+    p.rect(kx + 4, 26, 2, 2, _good);
+    if (ph > .85) p.ctext('SAVE', 32, 2, _good);
+  }
 
   static const _weme = [Color(0xFF1FA6A8), Color(0xFFC4161C), Color(0xFF2E9E4F)];
   static const _wemeNames = ['NIMBU', 'MIRCHI', 'CREAM'];

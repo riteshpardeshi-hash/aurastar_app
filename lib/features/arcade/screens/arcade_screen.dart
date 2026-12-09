@@ -25,6 +25,12 @@ import '../games/echo_sequence_game.dart';
 import '../games/unscramble_game.dart';
 import '../games/dot_count_game.dart';
 import '../games/target_sum_game.dart';
+import '../games/sports/archery_game.dart';
+import '../games/sports/basketball_game.dart';
+import '../games/sports/cricket_super_over_game.dart';
+import '../games/sports/goalkeeper_game.dart';
+import '../games/sports/penalty_shootout_game.dart';
+import '../games/sports/rooftop_runner_game.dart';
 import '../games/weme/flavour_catch_game.dart';
 import '../games/weme/half_half_game.dart';
 import '../games/weme/pack_the_crunch_game.dart';
@@ -50,6 +56,12 @@ final Map<String, ArcadeGameBuilder> kArcadeGameScreens = {
   'unscramble': (b, back, fin) => UnscrambleGame(bestScore: b, onBack: back, onFinish: fin),
   'dot-count': (b, back, fin) => DotCountGame(bestScore: b, onBack: back, onFinish: fin),
   'target-sum': (b, back, fin) => TargetSumGame(bestScore: b, onBack: back, onFinish: fin),
+  'rooftop-runner': (b, back, fin) => RooftopRunnerGame(bestScore: b, onBack: back, onFinish: fin),
+  'cricket-super-over': (b, back, fin) => CricketSuperOverGame(bestScore: b, onBack: back, onFinish: fin),
+  'archery': (b, back, fin) => ArcheryGame(bestScore: b, onBack: back, onFinish: fin),
+  'penalty-shootout': (b, back, fin) => PenaltyShootoutGame(bestScore: b, onBack: back, onFinish: fin),
+  'basketball': (b, back, fin) => BasketballGame(bestScore: b, onBack: back, onFinish: fin),
+  'goalkeeper': (b, back, fin) => GoalkeeperGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-flavour-catch': (b, back, fin) => FlavourCatchGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-pass-the-packet': (b, back, fin) => PassThePacketGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-pack-the-crunch': (b, back, fin) => PackTheCrunchGame(bestScore: b, onBack: back, onFinish: fin),
@@ -270,7 +282,12 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    game.category == 'WeMe' ? game.eyebrow : '${game.eyebrow} · ${game.category == 'Aura IQ' ? 'BRAIN' : 'REFLEX'}',
+                    switch (game.category) {
+                      'WeMe' => game.eyebrow,
+                      'Aura IQ' => '${game.eyebrow} · BRAIN',
+                      'Sports' => '${game.eyebrow} · SPORTS',
+                      _ => '${game.eyebrow} · REFLEX',
+                    },
                     style: TextStyle(color: ac, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.6, fontFamily: 'SpaceGrotesk'),
                   ),
                   Text(
@@ -365,6 +382,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
     final (title1, title2) = switch (category) {
       'Aura Arcade' => ('AURA', 'ARCADE'),
       'Aura IQ' => ('AURA', 'IQ'),
+      'Sports' => ('AURA', 'SPORTS'),
       'WeMe' => ('WEME', 'ZONE'),
       _ => ('DAILY', 'ARCADE'),
     };
@@ -584,7 +602,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          for (final (label, value) in const [('All', null), ('⚡ Reflex', 'Aura Arcade'), ('🧠 Brain', 'Aura IQ'), ('🍟 WeMe', 'WeMe')])
+                          for (final (label, value) in const [('All', null), ('⚡ Reflex', 'Aura Arcade'), ('🧠 Brain', 'Aura IQ'), ('🏏 Sports', 'Sports'), ('🍟 WeMe', 'WeMe')])
                             Padding(
                               padding: const EdgeInsets.only(right: 8, bottom: 4),
                               child: _Chip(
