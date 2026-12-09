@@ -267,7 +267,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
                   ),
                   Text(
                     game.title,
-                    style: const TextStyle(color: SynthPalette.ink, fontSize: 25, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                    style: const TextStyle(color: SynthPalette.ink, fontSize: 25, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5),
                   ),
                   const SizedBox(height: 4),
                   Text(game.description, style: const TextStyle(color: SynthPalette.mute, fontSize: 13.5, fontFamily: 'SpaceGrotesk')),
@@ -822,7 +822,7 @@ class _DailyPick extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     game.title,
-                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 3.3),
                   ),
                   Text(
                     done

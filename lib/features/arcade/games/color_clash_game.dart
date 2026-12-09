@@ -119,7 +119,7 @@ class _ColorClashGameState extends State<ColorClashGame> with ArcadeClock {
               fontSize: 56,
               fontWeight: FontWeight.w900,
               letterSpacing: 2,
-              fontFamily: 'ClashDisplay',
+              fontFamily: 'ClashDisplay', wordSpacing: 12.3,
             ),
           ),
           const SizedBox(height: 32),

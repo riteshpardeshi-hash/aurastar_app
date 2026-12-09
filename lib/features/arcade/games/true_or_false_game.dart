@@ -149,7 +149,7 @@ class _TrueOrFalseGameState extends State<TrueOrFalseGame> with ArcadeClock {
                 color: ArcadeColors.text,
                 fontSize: 48,
                 fontWeight: FontWeight.w900,
-                fontFamily: 'ClashDisplay',
+                fontFamily: 'ClashDisplay', wordSpacing: 10.6,
               ),
             ),
           ),
