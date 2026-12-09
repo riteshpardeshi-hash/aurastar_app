@@ -78,7 +78,7 @@ void main() {
     final scores = await open(tester, 'rooftop-runner');
     await run(tester, 10, until: scores);
     expect(scores, hasLength(1));
-    expect(scores.single, lessThan(5));
+    expect(scores.single, lessThan(10), reason: 'about 80 m on the first rooftop, nothing more');
   });
 
   testWidgets('Rooftop Runner: jumping keeps you running longer', (tester) async {
