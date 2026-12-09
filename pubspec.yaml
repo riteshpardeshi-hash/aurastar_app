@@ -70,6 +70,7 @@ flutter:
 
   assets:
     - assets/images/power-music-concept-portrait (2).jpg
+    - assets/images/brands/weme/
     - assets/images/Aura arena.png
     - assets/images/Aura Arena Mono.png
     - assets/images/level analysis banner.png

@@ -189,6 +189,47 @@ const kArcadeGames = [
     category: 'Aura IQ',
     icon: Icons.calculate_outlined,
   ),
+  // Brand games: WeMe chips (9 Dec 2026), in WeMe's own colours.
+  GameCardData(
+    id: 'weme-flavour-catch',
+    title: 'Flavour Catch',
+    eyebrow: 'WEME · REFLEX',
+    description: 'Move the packet. Catch the called flavour, dodge the rest.',
+    accent: Color(0xFFFFD23F),
+    available: true,
+    category: 'WeMe',
+    icon: Icons.shopping_bag_rounded,
+  ),
+  GameCardData(
+    id: 'weme-pass-the-packet',
+    title: 'Pass the Packet',
+    eyebrow: 'WEME · TIMING',
+    description: 'Grab a chip only when the packet waits in front of you.',
+    accent: Color(0xFF1FA6A8),
+    available: true,
+    category: 'WeMe',
+    icon: Icons.groups_rounded,
+  ),
+  GameCardData(
+    id: 'weme-pack-the-crunch',
+    title: 'Pack the Crunch!',
+    eyebrow: 'WEME · AIM',
+    description: 'Launch chips into the spinning packet. Don\'t hit a chip.',
+    accent: Color(0xFF2E9E4F),
+    available: true,
+    category: 'WeMe',
+    icon: Icons.adjust_rounded,
+  ),
+  GameCardData(
+    id: 'weme-half-half',
+    title: 'Half for You, Half for Me',
+    eyebrow: 'WEME · PRECISION',
+    description: 'Cut every chip exactly in half.',
+    accent: Color(0xFFFF9A6B),
+    available: true,
+    category: 'WeMe',
+    icon: Icons.content_cut_rounded,
+  ),
 ];
 
 /// Games added on 7 Dec 2026 (the second eight plus two reflex games). A game shows "New"
@@ -204,6 +245,10 @@ const Map<String, String> kArcadeGameAdded = {
   'unscramble': '2026-12-07',
   'dot-count': '2026-12-07',
   'target-sum': '2026-12-07',
+  'weme-flavour-catch': '2026-12-09',
+  'weme-pass-the-packet': '2026-12-09',
+  'weme-pack-the-crunch': '2026-12-09',
+  'weme-half-half': '2026-12-09',
 };
 
 bool isNewArcadeGame(String id, int bestScore, {DateTime? now}) {
@@ -231,11 +276,18 @@ class GameCard extends StatelessWidget {
   });
 
   /// The cabinet colour: the Synthwave accents, handed out in catalogue order.
-  static Color accentOf(GameCardData game) => SynthPalette.accentFor(kArcadeGames.indexOf(game));
+  /// Brand games keep the brand's own colour.
+  static Color accentOf(GameCardData game) =>
+      game.category == 'WeMe' ? game.accent : SynthPalette.accentFor(kArcadeGames.indexOf(game));
 
   /// The short name on the cabinet band (the long one doesn't fit at pixel size).
   static String bandName(GameCardData game) =>
-      (game.id == 'swipe-direction-rush' ? 'Swipe Rush' : game.title).toUpperCase();
+      switch (game.id) {
+        'swipe-direction-rush' => 'Swipe Rush',
+        'weme-half-half' => 'Half + Half',
+        'weme-pack-the-crunch' => 'Pack The Crunch',
+        _ => game.title,
+      }.toUpperCase();
 
   @override
   Widget build(BuildContext context) {

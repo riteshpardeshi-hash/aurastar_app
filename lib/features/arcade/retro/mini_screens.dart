@@ -69,7 +69,78 @@ class GameScreenPainter extends CustomPainter {
     'unscramble': _unscramble,
     'dot-count': _dots,
     'target-sum': _sum,
+    'weme-flavour-catch': _wemeCatch,
+    'weme-pass-the-packet': _wemePass,
+    'weme-pack-the-crunch': _wemePack,
+    'weme-half-half': _wemeHalf,
   };
+
+  static const _weme = [Color(0xFF1FA6A8), Color(0xFFC4161C), Color(0xFF2E9E4F)];
+  static const _wemeNames = ['NIMBU', 'MIRCHI', 'CREAM'];
+  static const _chipGold = Color(0xFFE8B04A);
+
+  // WeMe Flavour Catch: chips of three flavours fall; the packet slides to the called one.
+  static void _wemeCatch(_Px p, double t, Color ac) {
+    final call = (t / 3).floor() % 3;
+    p.ctext(_wemeNames[call], 32, 1, _weme[call]);
+    var aim = 32.0;
+    for (var i = 0; i < 5; i++) {
+      final k = (i + (t / 3).floor()) % 3;
+      final x = 6 + _rnd(i * 7.0) * 52, y = (t * 14 + i * 9) % 34 + 7;
+      p.disc(x, y, 2.5, _weme[k]);
+      p.disc(x, y, 1, _chipGold);
+      if (k == call && y > 14) aim = x;
+    }
+    final px = 32 + (aim - 32) * (.5 + .5 * math.sin(t * 2));
+    p.rect(px - 4, 32, 9, 8, _white);
+    p.rect(px - 3, 33, 7, 6, _weme[call]);
+  }
+
+  // WeMe Pass the Packet: the packet goes round the circle; grab it at the bottom seat.
+  static void _wemePass(_Px p, double t, Color ac) {
+    final seat = (t * 1.6).floor() % 6;
+    for (var i = 0; i < 6; i++) {
+      final a = math.pi / 2 + i * math.pi / 3;
+      p.disc(32 + math.cos(a) * 15, 20 + math.sin(a) * 15, 2.5, i == 0 && seat == 0 ? _gold : SynthPalette.mute);
+    }
+    final a = math.pi / 2 + seat * math.pi / 3;
+    p.rect(32 + math.cos(a) * 8 - 2, 20 + math.sin(a) * 8 - 3, 5, 6, const Color(0xFFB5182B));
+    if (seat == 0) p.ctext('GRAB!', 32, 1, _gold);
+  }
+
+  // WeMe Pack the Crunch: chips stick round a spinning packet; one more flies up.
+  static void _wemePack(_Px p, double t, Color ac) {
+    final rot = t * 1.8;
+    for (var i = 0; i < 5; i++) {
+      final a = rot + i * 1.25;
+      p.disc(32 + math.cos(a) * 11, 14 + math.sin(a) * 11, 2, _chipGold);
+    }
+    p.disc(32, 14, 7, _white);
+    p.disc(32, 14, 6, const Color(0xFF2E9E4F));
+    final fly = (t * 1.2) % 1;
+    p.disc(32, 38 - fly * 14, 2, _chipGold);
+    p.ctext('PACK', 32, 34, _dim);
+  }
+
+  // WeMe Half for You, Half for Me: a knife sweeps; the chip splits 50/50.
+  static void _wemeHalf(_Px p, double t, Color ac) {
+    final ph = t % 2.4;
+    final cut = ph > 1.4;
+    final split = cut ? 3.0 : 0.0;
+    p.disc(32 - split, 18, 11, _chipGold);
+    if (cut) {
+      p.rect(31, 6, 3, 25, const Color(0xFF0A0418));
+      p.disc(32 + split, 18, 11, _chipGold);
+      p.rect(29 + split, 6, 3, 25, const Color(0xFF0A0418));
+      p.ctext('50|50', 32, 33, _good);
+    } else {
+      final kx = 32 + math.sin(t * 3) * 12;
+      p.rect(kx, 3, 1, 30, _white);
+      p.ctext('CUT', 32, 33, _dim);
+    }
+    p.disc(26, 15, 1, const Color(0xFFFF5A1F));
+    p.disc(36, 21, 1, const Color(0xFFFF5A1F));
+  }
 
   // Wait… then FLASH: tap the instant the aura flashes.
   static void _flash(_Px p, double t, Color ac) {
