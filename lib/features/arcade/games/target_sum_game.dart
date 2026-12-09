@@ -135,7 +135,7 @@ class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
               color: _accent,
               fontSize: 56,
               fontWeight: FontWeight.w900,
-              fontFamily: 'ClashDisplay',
+              fontFamily: 'ClashDisplay', wordSpacing: 12.3,
             ),
           ),
           const SizedBox(height: 18),

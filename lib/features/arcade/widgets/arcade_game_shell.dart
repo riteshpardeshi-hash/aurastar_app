@@ -178,7 +178,7 @@ class ArcadeGameShell extends StatelessWidget {
                           color: ArcadeColors.text,
                           fontSize: 40,
                           fontWeight: FontWeight.w900,
-                          fontFamily: 'ClashDisplay',
+                          fontFamily: 'ClashDisplay', wordSpacing: 8.8,
                         ),
                       ),
                       Text(
