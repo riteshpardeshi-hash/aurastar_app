@@ -124,7 +124,6 @@ class _EchoSequenceGameState extends State<EchoSequenceGame> {
       status: 'LENGTH ${_sequence.length}',
       message: _message,
       score: arcadeAura('echo-sequence', _score),
-      points: _score,
       resultLine: '$_cleared sequences cleared',
       onBack: widget.onBack,
       onStart: _start,

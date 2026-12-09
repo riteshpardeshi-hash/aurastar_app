@@ -132,7 +132,6 @@ class _DotCountGameState extends State<DotCountGame> {
       status: 'ROUND $_round / $_rounds',
       message: _message,
       score: arcadeAura('dot-count', _score),
-      points: _score,
       resultLine: '$_right of $_rounds right',
       onBack: widget.onBack,
       onStart: _start,

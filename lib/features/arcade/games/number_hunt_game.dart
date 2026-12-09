@@ -113,7 +113,6 @@ class _NumberHuntGameState extends State<NumberHuntGame> {
         ArcadePhase.result => 'Done in ${secs}s',
       },
       score: arcadeAura('number-hunt', _score),
-      points: _score,
       resultLine: '${secs}s total, $_wrong wrong taps',
       onBack: widget.onBack,
       onStart: _start,

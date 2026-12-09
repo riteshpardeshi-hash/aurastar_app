@@ -256,7 +256,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-              Text('$_score', style: const TextStyle(color: _text, fontSize: 36, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 8)),
+              Text('${arcadeAura('swipe-direction-rush', _score)}', style: const TextStyle(color: _text, fontSize: 36, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 8)),
             ],
           ),
         ),

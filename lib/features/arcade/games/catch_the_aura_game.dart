@@ -303,7 +303,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _stat('SCORE', '$_score', _text),
+                  _stat('SCORE', '${arcadeAura('catch-the-aura', _score)}', _text),
                   _stat('COMBO', 'x$_combo', _cyan, align: CrossAxisAlignment.end),
                 ],
               ),
