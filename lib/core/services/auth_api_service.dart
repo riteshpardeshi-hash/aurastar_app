@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 import 'push_notification_service.dart';
 import '../utils/legal_links.dart';
@@ -39,6 +39,10 @@ typedef OtpRequest = ({
 
 class AuthApiService {
   final _client = ApiClient();
+
+  /// Bumped after every successful save or unsave, so a screen that shows the
+  /// saved list (the profile's Saved tab stays alive between visits) reloads it.
+  static final ValueNotifier<int> savedChallengesVersion = ValueNotifier(0);
 
   /// Asks the backend to SMS a 6-digit OTP to [phone].
   ///
@@ -382,6 +386,7 @@ class AuthApiService {
           : await _client.delete(path, auth: true);
       if (res['status'] == 'success') {
         final data = res['data'];
+        savedChallengesVersion.value++;
         return data is Map && data['saved'] is bool
             ? data['saved'] as bool
             : saved;

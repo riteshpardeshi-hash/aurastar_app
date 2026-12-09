@@ -361,6 +361,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
     // The rewards list follows the coupons switch (ADR 119): coupons are left out while
     // it's off, so re-fetch when it flips — otherwise the "N to claim" badge stays stale.
     AppConfigService.instance.couponsEnabled.addListener(_reloadRewards);
+    AuthApiService.savedChallengesVersion.addListener(_reloadSaved);
   }
 
   void _refreshCreatorStatus() {
@@ -383,7 +384,18 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
   @override
   void dispose() {
     AppConfigService.instance.couponsEnabled.removeListener(_reloadRewards);
+    AuthApiService.savedChallengesVersion.removeListener(_reloadSaved);
     super.dispose();
+  }
+
+  /// A challenge was saved or unsaved elsewhere: refresh just the Saved tab.
+  Future<void> _reloadSaved() async {
+    final saved = await AuthApiService().fetchSavedChallenges(limit: 4);
+    if (!mounted) return;
+    setState(() {
+      _savedChallenges = saved.map(normaliseChallenge).toList();
+    });
+    _cacheBundle();
   }
 
   void _cacheBundle() {

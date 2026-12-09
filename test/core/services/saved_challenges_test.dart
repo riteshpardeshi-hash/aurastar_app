@@ -72,6 +72,30 @@ void main() {
     expect(await AuthApiService().setChallengeSaved('gone', true), isNull);
   });
 
+  // Phone test, 9 Dec 2026: the Saved tab said "Nothing saved yet" right after a
+  // save, because the profile stays alive between visits and never refetched.
+  test('a save or unsave tells listeners to reload; a failure does not', () async {
+    var reloads = 0;
+    void listener() => reloads++;
+    AuthApiService.savedChallengesVersion.addListener(listener);
+    addTearDown(
+        () => AuthApiService.savedChallengesVersion.removeListener(listener));
+
+    ApiClient.httpClient = MockClient((req) async => json({
+          'status': 'success',
+          'data': {'challengeId': 'c1', 'saved': req.method == 'PUT'},
+        }));
+    await AuthApiService().setChallengeSaved('c1', true);
+    await AuthApiService().setChallengeSaved('c1', false);
+    expect(reloads, 2);
+
+    ApiClient.httpClient = MockClient(
+      (_) async => json({'status': 'fail', 'message': 'Challenge not found.'}, 404),
+    );
+    await AuthApiService().setChallengeSaved('gone', true);
+    expect(reloads, 2);
+  });
+
   test('isSaved survives normaliseChallenge', () {
     expect(normaliseChallenge({'_id': 'c1', 'isSaved': true})['isSaved'], isTrue);
     expect(normaliseChallenge({'_id': 'c1'})['isSaved'], isFalse);
