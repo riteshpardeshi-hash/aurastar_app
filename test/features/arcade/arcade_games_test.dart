@@ -45,9 +45,11 @@ void main() {
   ];
 
   group('catalogue', () {
-    test('16 games, 8 reflex and 8 brain, each with its own id and a screen', () {
-      expect(kArcadeGames, hasLength(16));
-      expect(kArcadeGames.map((g) => g.id).toSet(), hasLength(16));
+    test('26 games: 8 reflex, 8 brain, 6 sports and 4 WeMe, each with its own id and a screen', () {
+      expect(kArcadeGames, hasLength(26));
+      expect(kArcadeGames.map((g) => g.id).toSet(), hasLength(26));
+      expect(kArcadeGames.where((g) => g.category == 'WeMe'), hasLength(4));
+      expect(kArcadeGames.where((g) => g.category == 'Sports'), hasLength(6));
       expect(kArcadeGames.where((g) => g.category == 'Aura Arcade'), hasLength(8));
       expect(kArcadeGames.where((g) => g.category == 'Aura IQ'), hasLength(8));
       for (final g in kArcadeGames) {
@@ -65,12 +67,14 @@ void main() {
       expect(ids(arcadeGamesFor(query: 'sum target')), ['target-sum']);
       expect(ids(arcadeGamesFor(query: 'maths')), ['true-or-false', 'target-sum']);
       expect(arcadeGamesFor(query: 'nothing like this'), isEmpty);
-      expect(arcadeGamesFor(query: '   '), hasLength(16));
+      expect(arcadeGamesFor(query: '   '), hasLength(26));
+      expect(ids(arcadeGamesFor(query: 'weme')), hasLength(4), reason: 'the brand name finds its games');
+      expect(ids(arcadeGamesFor(query: 'cricket')), ['cricket-super-over']);
     });
 
     test('sorts by name both ways, by best score, and unplayed first; ties keep the catalogue order', () {
       final az = ids(arcadeGamesFor(sort: ArcadeSort.nameAz));
-      expect(az.first, 'aura-flash-tap');
+      expect(az.first, 'archery');
       expect(ids(arcadeGamesFor(sort: ArcadeSort.nameZa)), az.reversed.toList());
 
       const progress = ArcadeProgress(
@@ -81,7 +85,7 @@ void main() {
       expect(byBest.take(3), ['dot-count', 'glow-hunt', 'aura-flash-tap']);
       final unplayed = ids(arcadeGamesFor(sort: ArcadeSort.notPlayed, progress: progress));
       expect(unplayed.first, 'swipe-direction-rush');
-      expect(unplayed.sublist(14), ['aura-flash-tap', 'catch-the-aura']);
+      expect(unplayed.sublist(24), ['aura-flash-tap', 'catch-the-aura']);
     });
 
     test('category, search and sort combine', () {
@@ -535,17 +539,21 @@ void main() {
 
     Finder cards() => find.byType(GameCard);
 
-    testWidgets('lists all 16; chips filter to reflex or brain', (tester) async {
+    testWidgets('lists all 26; chips filter to reflex, brain or sports', (tester) async {
       await pumpArcade(tester);
-      expect(cards(), findsNWidgets(16));
-      expect(pixel(tester, 'arcade-today'), '00/16');
+      expect(cards(), findsNWidgets(26));
+      expect(pixel(tester, 'arcade-today'), '00/26');
       await tester.tap(find.byKey(const Key('arcade-filter-Aura IQ')));
       await tester.pump();
       expect(cards(), findsNWidgets(8));
       expect(find.byKey(const Key('arcade-game-glow-hunt')), findsNothing);
+      await tester.tap(find.byKey(const Key('arcade-filter-Sports')));
+      await tester.pump();
+      expect(cards(), findsNWidgets(6));
+      expect(find.byKey(const Key('arcade-game-rooftop-runner')), findsOneWidget);
       await tester.tap(find.byKey(const Key('arcade-filter-all')));
       await tester.pump();
-      expect(cards(), findsNWidgets(16));
+      expect(cards(), findsNWidgets(26));
     });
 
     testWidgets('search narrows the list, names an empty result, and clears', (tester) async {
@@ -561,7 +569,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('arcade-search-clear')));
       await tester.pump();
-      expect(cards(), findsNWidgets(16));
+      expect(cards(), findsNWidgets(26));
     });
 
     testWidgets('sort menu reorders the cards', (tester) async {
@@ -600,7 +608,7 @@ void main() {
       expect(find.text('PLAY AGAIN'), findsOneWidget, reason: 'the run stays on screen');
       await tester.tap(find.byKey(const Key('arcade-back')));
       await tester.pumpAndSettle();
-      expect(pixel(tester, 'arcade-today'), '01/16');
+      expect(pixel(tester, 'arcade-today'), '01/26');
       final saved = await ArcadeProgressService.load();
       expect(saved.bestScores['number-hunt'], 100);
       expect(posted, [

@@ -31,6 +31,18 @@ const _scales = <String, _Scale>{
   'unscramble': _Scale(200),
   'dot-count': _Scale(900),
   'target-sum': _Scale(200),
+  // Sports & action (9 Dec 2026)
+  'rooftop-runner': _Scale(1400), // a metre each, 15 a coin
+  'cricket-super-over': _Scale(60), // runs off 12 balls
+  'archery': _Scale(72), // 8 arrows, rings 10 to 1
+  'penalty-shootout': _Scale(10), // goals from 10 kicks
+  'basketball': _Scale(60), // 2 a basket, 3 a swish, doubled on fire
+  'goalkeeper': _Scale(110), // +5 a save, −3 a goal
+  // WeMe brand games
+  'weme-flavour-catch': _Scale(160), // +5 a right catch, −6 a wrong one
+  'weme-pass-the-packet': _Scale(100), // 4–10 a grab, −5 an early tap
+  'weme-pack-the-crunch': _Scale(40), // one a chip packed
+  'weme-half-half': _Scale(100), // ten cuts, up to 10 each
 };
 
 /// [points] from game [gameId] as a score out of 100 (also the Aura it is worth).
