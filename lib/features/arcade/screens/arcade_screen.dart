@@ -27,10 +27,17 @@ import '../games/dot_count_game.dart';
 import '../games/target_sum_game.dart';
 import '../games/sports/archery_game.dart';
 import '../games/sports/basketball_game.dart';
+import '../games/sports/bowling_game.dart';
+import '../games/sports/car_racing_game.dart';
+import '../games/sports/carrom_game.dart';
 import '../games/sports/cricket_super_over_game.dart';
+import '../games/sports/darts_game.dart';
+import '../games/sports/free_kick_game.dart';
 import '../games/sports/goalkeeper_game.dart';
+import '../games/sports/kite_fight_game.dart';
 import '../games/sports/penalty_shootout_game.dart';
 import '../games/sports/rooftop_runner_game.dart';
+import '../games/sports/table_tennis_game.dart';
 import '../games/weme/flavour_catch_game.dart';
 import '../games/weme/half_half_game.dart';
 import '../games/weme/pack_the_crunch_game.dart';
@@ -62,6 +69,13 @@ final Map<String, ArcadeGameBuilder> kArcadeGameScreens = {
   'penalty-shootout': (b, back, fin) => PenaltyShootoutGame(bestScore: b, onBack: back, onFinish: fin),
   'basketball': (b, back, fin) => BasketballGame(bestScore: b, onBack: back, onFinish: fin),
   'goalkeeper': (b, back, fin) => GoalkeeperGame(bestScore: b, onBack: back, onFinish: fin),
+  'carrom': (b, back, fin) => CarromGame(bestScore: b, onBack: back, onFinish: fin),
+  'kite-fight': (b, back, fin) => KiteFightGame(bestScore: b, onBack: back, onFinish: fin),
+  'bowling': (b, back, fin) => BowlingGame(bestScore: b, onBack: back, onFinish: fin),
+  'darts': (b, back, fin) => DartsGame(bestScore: b, onBack: back, onFinish: fin),
+  'table-tennis': (b, back, fin) => TableTennisGame(bestScore: b, onBack: back, onFinish: fin),
+  'free-kick': (b, back, fin) => FreeKickGame(bestScore: b, onBack: back, onFinish: fin),
+  'car-racing': (b, back, fin) => CarRacingGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-flavour-catch': (b, back, fin) => FlavourCatchGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-pass-the-packet': (b, back, fin) => PassThePacketGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-pack-the-crunch': (b, back, fin) => PackTheCrunchGame(bestScore: b, onBack: back, onFinish: fin),

@@ -27,7 +27,7 @@ class GameCardData {
   });
 }
 
-/// Every game: Aura Arcade (reflex), Aura IQ (brain), Sports, then brand games (26 on 9 Dec 2026).
+/// Every game: Aura Arcade (reflex), Aura IQ (brain), Sports, then brand games (33 on 9 Dec 2026).
 const kArcadeGames = [
   GameCardData(
     id: 'aura-flash-tap',
@@ -250,6 +250,76 @@ const kArcadeGames = [
     category: 'Sports',
     icon: Icons.sports_handball_rounded,
   ),
+  GameCardData(
+    id: 'carrom',
+    title: 'Carrom',
+    eyebrow: 'FLICK',
+    description: 'Slide, aim, flick. Pocket the queen for 3.',
+    accent: Color(0xFFC98B4A),
+    available: true,
+    category: 'Sports',
+    icon: Icons.album_rounded,
+  ),
+  GameCardData(
+    id: 'kite-fight',
+    title: 'Kite Fight',
+    eyebrow: 'PATANG',
+    description: 'Cut their strings, guard yours. Kai Po Che!',
+    accent: Color(0xFFFF9A3C),
+    available: true,
+    category: 'Sports',
+    icon: Icons.air_rounded,
+  ),
+  GameCardData(
+    id: 'bowling',
+    title: 'Bowling',
+    eyebrow: 'SWIPE',
+    description: 'Swipe to roll, flick to hook. Strike!',
+    accent: Color(0xFFB46CFF),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_rounded,
+  ),
+  GameCardData(
+    id: 'darts',
+    title: 'Darts',
+    eyebrow: 'TIMING',
+    description: 'Tap when the shaky aim is on the treble 20.',
+    accent: Color(0xFF22C55E),
+    available: true,
+    category: 'Sports',
+    icon: Icons.track_changes_rounded,
+  ),
+  GameCardData(
+    id: 'table-tennis',
+    title: 'Table Tennis',
+    eyebrow: 'REFLEX',
+    description: 'Keep the rally going. Angle it past them.',
+    accent: Color(0xFF48D7FF),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_tennis_rounded,
+  ),
+  GameCardData(
+    id: 'free-kick',
+    title: 'Free Kick',
+    eyebrow: 'CURL',
+    description: 'Bend it round the wall into the top corner.',
+    accent: Color(0xFF06B6D4),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_soccer_rounded,
+  ),
+  GameCardData(
+    id: 'car-racing',
+    title: 'Car Racing',
+    eyebrow: 'DODGE',
+    description: 'Switch lanes, dodge traffic, grab boosts.',
+    accent: Color(0xFFF107A3),
+    available: true,
+    category: 'Sports',
+    icon: Icons.directions_car_rounded,
+  ),
   // Brand games: WeMe chips (9 Dec 2026), in WeMe's own colours.
   GameCardData(
     id: 'weme-flavour-catch',
@@ -316,6 +386,13 @@ const Map<String, String> kArcadeGameAdded = {
   'penalty-shootout': '2026-12-09',
   'basketball': '2026-12-09',
   'goalkeeper': '2026-12-09',
+  'carrom': '2026-12-09',
+  'kite-fight': '2026-12-09',
+  'bowling': '2026-12-09',
+  'darts': '2026-12-09',
+  'table-tennis': '2026-12-09',
+  'free-kick': '2026-12-09',
+  'car-racing': '2026-12-09',
 };
 
 bool isNewArcadeGame(String id, int bestScore, {DateTime? now}) {

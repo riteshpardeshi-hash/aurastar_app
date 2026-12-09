@@ -75,6 +75,13 @@ class GameScreenPainter extends CustomPainter {
     'penalty-shootout': _penalty,
     'basketball': _basket,
     'goalkeeper': _keeper,
+    'carrom': _carrom,
+    'kite-fight': _kiteFight,
+    'bowling': _bowling,
+    'darts': _darts,
+    'table-tennis': _tableTennis,
+    'free-kick': _freeKick,
+    'car-racing': _racing,
     'weme-flavour-catch': _wemeCatch,
     'weme-pass-the-packet': _wemePass,
     'weme-pack-the-crunch': _wemePack,
@@ -191,6 +198,116 @@ class GameScreenPainter extends CustomPainter {
     p.rect(kx - 5, 26, 2, 2, _good);
     p.rect(kx + 4, 26, 2, 2, _good);
     if (ph > .85) p.ctext('SAVE', 32, 2, _good);
+  }
+
+  // Carrom: the striker flies up and knocks a coin into the corner pocket.
+  static void _carrom(_Px p, double t, Color ac) {
+    p.rect(8, 2, 48, 36, const Color(0xFF5A3416));
+    p.rect(10, 4, 44, 32, const Color(0xFFF1D39A));
+    for (final (x, y) in const [(11.0, 5.0), (52.0, 5.0), (11.0, 34.0), (52.0, 34.0)]) {
+      p.disc(x, y, 1.5, const Color(0xFF120A04));
+    }
+    final k = t % 2 / 2;
+    p.disc(32, 20, 2, _bad);
+    p.disc(28, 17, 1.5, _white);
+    p.disc(36, 23, 1.5, const Color(0xFF1F1F1F));
+    final cx = k < .5 ? 40.0 : 40 + (k - .5) * 24, cy = k < .5 ? 14.0 : 14 - (k - .5) * 18;
+    if (k < .95) p.disc(cx, cy, 1.5, _white);
+    p.disc(32, 32 - math.min(.5, k) * 34, 2.5, const Color(0xFF7FF3FF));
+  }
+
+  // Kite Fight: your pink kite swoops across an orange kite's string; it tumbles.
+  static void _kiteFight(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 40, const Color(0xFFFFB25A));
+    final k = t % 2.4 / 2.4;
+    final rx = 14.0 + k * 20, ry = 10 + (k > .5 ? (k - .5) * 50 : 0);
+    for (var i = 0; i < 8; i++) {
+      p.rect(rx - i * 2, ry + 3 + i * 3, 1, 1, const Color(0xFF6B3A1A));
+    }
+    p.rect(rx - 2, ry - 2, 5, 5, const Color(0xFFF59E0B));
+    final mx = 50 - k * 34, my = 18 + math.sin(t * 3) * 3;
+    for (var i = 0; i < 8; i++) {
+      p.rect(mx + (32 - mx) * i / 8, my + 3 + (40 - my) * i / 8, 1, 1, SynthPalette.magenta);
+    }
+    p.rect(mx - 2, my - 2, 5, 5, SynthPalette.magenta);
+    if (k > .5) p.ctext('CUT!', 48, 2, _white);
+  }
+
+  // Bowling: the ball rolls up the lane into the pins; STRIKE.
+  static void _bowling(_Px p, double t, Color ac) {
+    p.rect(22, 0, 20, 40, const Color(0xFFC99158));
+    final k = t % 2 / 2;
+    final hit = k > .6;
+    for (var row = 0; row < 4; row++) {
+      for (var i = 0; i <= row; i++) {
+        final x = 32 + (i - row / 2) * 4, y = 4 + (3 - row) * 3.0;
+        hit ? p.rect(x + (i - row / 2) * 6 * (k - .6) * 3, y - 2 * (k - .6) * 8, 1, 2, _white) : p.rect(x, y, 1, 2, _white);
+      }
+    }
+    if (!hit) p.disc(32, 36 - k / .6 * 24, 2, SynthPalette.violet);
+    if (hit) p.ctext('STRIKE', 32, 30, _gold);
+  }
+
+  // Darts: the shaky sight wobbles; a dart lands in the treble 20.
+  static void _darts(_Px p, double t, Color ac) {
+    const cx = 32.0, cy = 20.0;
+    p.disc(cx, cy, 17, const Color(0xFF16A34A));
+    p.disc(cx, cy, 15, const Color(0xFF111111));
+    p.disc(cx, cy, 10, _bad);
+    p.disc(cx, cy, 9, const Color(0xFFF3E2B8));
+    p.disc(cx, cy, 2, _bad);
+    final k = t % 2.4;
+    if (k < 1.6) {
+      final x = cx + math.sin(t * 2.6) * 9, y = cy - 6 + math.sin(t * 3.8) * 6;
+      p.rect(x - 3, y, 7, 1, const Color(0xFF7FF3FF));
+      p.rect(x, y - 3, 1, 7, const Color(0xFF7FF3FF));
+    } else {
+      p.rect(cx, cy - 9, 1, 4, _white);
+      p.rect(cx + 1, cy - 6, 2, 2, SynthPalette.magenta);
+      p.ctext('T20', 52, 2, _gold);
+    }
+  }
+
+  // Table Tennis: the ball goes back and forth between the two bats.
+  static void _tableTennis(_Px p, double t, Color ac) {
+    p.rect(10, 4, 44, 32, const Color(0xFF1D4ED8));
+    p.rect(10, 19, 44, 1, _white);
+    p.rect(31, 4, 1, 32, const Color(0x80FFFFFF));
+    final k = t % 1.6 / 1.6, there = k < .5;
+    final by = there ? 34 - k * 2 * 28 : 6 + (k - .5) * 2 * 28;
+    final bx = 32 + math.sin(t * 2.1) * 12;
+    p.rect(bx - 4, 2, 9, 2, const Color(0xFF111111));
+    p.rect(bx - 4 + math.sin(t * 2.1 + .5) * 3, 36, 9, 2, _bad);
+    p.disc(bx, by, 1, const Color(0xFFFFF7D6));
+  }
+
+  // Free Kick: the ball bends round the wall into the top corner.
+  static void _freeKick(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 40, const Color(0xFF1F6B2A));
+    p.stroke(const Rect.fromLTWH(14.5, 2.5, 35, 11), _white);
+    for (var i = 0; i < 4; i++) {
+      p.rect(24 + i * 4, 20, 3, 5, _bad);
+    }
+    final k = t % 2.2 / 2.2;
+    final x = 30 + math.sin(k * math.pi) * -14 + k * 16, y = 36 - k * 31;
+    if (k < .95) p.disc(x, y, 1.5, _white);
+    if (k > .85) p.ctext('GOAL', 32, 30, _good);
+  }
+
+  // Car Racing: the road streams by; your car swerves past traffic.
+  static void _racing(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 40, const Color(0xFF14361D));
+    p.rect(14, 0, 36, 40, const Color(0xFF2B2B33));
+    for (var y = (t * 30 % 8) - 8; y < 40; y += 8) {
+      p.rect(25, y, 1, 4, const Color(0xFFFFD23F));
+      p.rect(38, y, 1, 4, const Color(0xFFFFD23F));
+    }
+    final ty = (t * 22 % 56) - 12;
+    p.rect(29, ty, 6, 9, _gold);
+    final lane = ty > 10 && ty < 32 ? 1 : 0;
+    final mx = [32.0, 44.0][lane];
+    p.rect(mx - 3, 28, 6, 9, SynthPalette.magenta);
+    p.rect(mx - 2, 29, 4, 2, const Color(0xFFFFF7D6));
   }
 
   static const _weme = [Color(0xFF1FA6A8), Color(0xFFC4161C), Color(0xFF2E9E4F)];

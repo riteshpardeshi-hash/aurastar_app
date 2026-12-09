@@ -38,6 +38,13 @@ const _scales = <String, _Scale>{
   'penalty-shootout': _Scale(10), // goals from 10 kicks
   'basketball': _Scale(60), // 2 a basket, 3 a swish, doubled on fire
   'goalkeeper': _Scale(110), // +5 a save, −3 a goal
+  'carrom': _Scale(10), // 1 a coin, 3 the queen, in 10 strikes
+  'kite-fight': _Scale(60), // +5 a kite cut, −8 when you're cut
+  'bowling': _Scale(90), // 6 frames: pins + 5 a strike, 2 a spare
+  'darts': _Scale(300), // 9 darts
+  'table-tennis': _Scale(70), // +1 a return, +5 a winner
+  'free-kick': _Scale(100), // 10 a goal, 15 a top corner, 8 kicks
+  'car-racing': _Scale(1400), // a metre each, 20 a boost
   // WeMe brand games
   'weme-flavour-catch': _Scale(160), // +5 a right catch, −6 a wrong one
   'weme-pass-the-packet': _Scale(100), // 4–10 a grab, −5 an early tap
