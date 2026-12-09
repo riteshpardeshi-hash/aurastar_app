@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../arcade_scoring.dart';
 
 // ── Data model ────────────────────────────────────────────────────────────────
 
@@ -177,7 +178,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
 
   void _finish() {
     _timer?.cancel();
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('blink-memory', _score));
     if (mounted) setState(() => _phase = _Phase.result);
   }
 
@@ -327,7 +328,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('$_score', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    Text('${arcadeAura('blink-memory', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -446,7 +447,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
           children: [
             const Text('MEMORY COMPLETE', style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 8),
-            Text('$_score', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+            Text('${arcadeAura('blink-memory', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
             const SizedBox(height: 6),
             Text('$_correct / $_kRounds recalled', style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk')),
           ],

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Production branches never take a direct push: they change only through a release PR from
+# development, merged on GitHub (CLAUDE.md "Base branch"). This catches every form of push, because git
+# hands the hook each remote ref it is about to update: HEAD:main, --force, --all, a deletion.
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main | refs/heads/prototype)
+      echo "pre-push: refusing to push to '${remote_ref#refs/heads/}'. development is the base branch:" >&2
+      echo "  push your own branch and open a pull request into development (CLAUDE.md "Base branch")." >&2
+      exit 1
+      ;;
+  esac
+done
+

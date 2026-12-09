@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/services/auth_api_service.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/services/challenge_analytics_service.dart';
 import '../../../core/services/challenges_service.dart';
@@ -19,6 +20,8 @@ import '../../../shared/widgets/video_thumbnail_widget.dart';
 import '../../leaderboard/screens/challenge_leaderboard_screen.dart';
 import '../widgets/achievement_card.dart' show kChallengeBaseUrl;
 import 'camera_screen.dart';
+import '../models/challenge_type.dart';
+import 'listen_first_screen.dart';
 import '../../../core/services/safety_service.dart';
 import '../../../shared/widgets/safety_sheets.dart';
 import '../../../shared/widgets/app_network_image.dart';
@@ -102,11 +105,51 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
   int _takenCount = 0;
   DateTime? _endDate;
 
+  // What the challenge tests and how it's recorded (backend ADR 171); Moves
+  // until the fetch says otherwise.
+  ChallengeSpec _spec = ChallengeSpec.moves;
+
   bool get _isOwnChallenge => (_ownerId ?? '').isNotEmpty && _ownerId == _myId;
 
   // Anchors the iOS/iPadOS share-sheet popover to the actual button instead
   // of an unset origin — see _share().
   final _shareButtonKey = GlobalKey();
+
+  // Saved tab on the profile (tester report, 8 Dec 2026: nothing could save).
+  bool _isSaved = false;
+  bool _savingBookmark = false;
+
+  Future<void> _toggleSaved() async {
+    if (_savingBookmark || widget.challengeId.isEmpty) return;
+    final want = !_isSaved;
+    setState(() {
+      _savingBookmark = true;
+      _isSaved = want; // show it at once; undone below if the call fails
+    });
+    final result = await AuthApiService().setChallengeSaved(
+      widget.challengeId,
+      want,
+    );
+    if (!mounted) return;
+    setState(() {
+      _savingBookmark = false;
+      _isSaved = result ?? !want;
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            result == null
+                ? 'Couldn\'t update your saved challenges. Try again.'
+                : result
+                    ? 'Saved 🔖 Find it under Saved on your profile.'
+                    : 'Removed from your saved challenges.',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
 
   @override
   void initState() {
@@ -172,6 +215,8 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
       _ownerAvatar = c['creatorAvatar'] as String? ?? '';
       _takenCount = c['participants'] as int? ?? c['submissionsCount'] as int? ?? 0;
       _endDate = DateTime.tryParse('${c['endDate'] ?? ''}')?.toLocal();
+      _spec = ChallengeSpec.fromChallenge(c);
+      _isSaved = c['isSaved'] as bool? ?? false;
       // The challenge carries only the brand's id: look up its name and logo
       // for the owner chip (best effort; the chip says "Brand" until then).
       if (_ownerType == 'Brand' &&
@@ -595,17 +640,29 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
       backgroundColor: Colors.transparent,
       builder:
           (ctx) => _CameraRulesSheet(
+            spec: _spec,
             onConfirm: () {
               Navigator.of(ctx).pop();
+              // Voice / Performance: listen first, then record with nothing
+              // playing (ADR 171). Moves goes straight to the camera.
+              _videoController?.pause();
               Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder:
-                      (_) => CameraScreen(
-                        challengeTitle: widget.title,
-                        challengeId: widget.challengeId,
-                        referenceVideoUrl: _videoUrl,
-                      ),
+                      (_) =>
+                          _spec.type.hasVoice
+                              ? ListenFirstScreen(
+                                challengeTitle: widget.title,
+                                challengeId: widget.challengeId,
+                                referenceVideoUrl: _videoUrl,
+                                spec: _spec,
+                              )
+                              : CameraScreen(
+                                challengeTitle: widget.title,
+                                challengeId: widget.challengeId,
+                                referenceVideoUrl: _videoUrl,
+                              ),
                 ),
               );
             },
@@ -666,6 +723,7 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
                             children: [
                               Expanded(child: _buildVideoSection()),
                               _buildStatsStrip(),
+                              _buildTypeChip(),
                               _buildDetailsSection(),
                               // Space for the sticky bar
                               SizedBox(
@@ -694,6 +752,15 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
                     tooltip: 'Back',
                   ),
                   const Spacer(),
+                  _glassIconButton(
+                    key: const Key('challenge-save'),
+                    onTap: _toggleSaved,
+                    icon: _isSaved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    tooltip: _isSaved ? 'Unsave' : 'Save',
+                  ),
+                  const SizedBox(width: 10),
                   _glassIconButton(
                     key: _shareButtonKey,
                     onTap: _share,
@@ -1407,6 +1474,59 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
     );
   }
 
+  /// What the challenge tests (ADR 171), under the stats.
+  Widget _buildTypeChip() {
+    final type = _spec.type;
+    final (color, line) = switch (type) {
+      ChallengeType.moves => (
+        const Color(0xFF48D7FF),
+        'Copy the moves · the song plays while you record',
+      ),
+      ChallengeType.voice => (
+        const Color(0xFFFF62B7),
+        _spec.isTongueTwister
+            ? 'Listen, then say it fast · only your voice counts'
+            : 'Listen, then sing · only your voice counts',
+      ),
+      ChallengeType.performance => (
+        const Color(0xFFF5C451),
+        'Listen, then sing and move · moves ${100 - _spec.voiceWeight}% + voice ${_spec.voiceWeight}%',
+      ),
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+      child: Row(
+        children: [
+          Container(
+            key: const Key('challenge-type-chip'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: color.withValues(alpha: 0.45)),
+            ),
+            child: Text(
+              '${type.emoji} ${type.label}',
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              line,
+              maxLines: 2,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   (String, String) get _deadline {
     if (!_statusReady) return ('–', 'Left');
     final end = _endDate;
@@ -1546,11 +1666,38 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
 
 class _CameraRulesSheet extends StatelessWidget {
   final VoidCallback onConfirm;
-  const _CameraRulesSheet({required this.onConfirm});
+  final ChallengeSpec spec;
+  const _CameraRulesSheet({required this.onConfirm, required this.spec});
 
   static const _accent = Color(0xFF7B2CBF);
 
-  static const _rules = [
+  /// The second rule says how this type is recorded (ADR 171).
+  List<({IconData icon, Color color, String title, String body})> get _rules => [
+    _baseRules[0],
+    switch (spec.type) {
+      ChallengeType.moves => _baseRules[1],
+      ChallengeType.voice => (
+        icon: Icons.headphones_rounded,
+        color: const Color(0xFFFF62B7),
+        title: spec.isTongueTwister ? 'Listen, then say it' : 'Listen, then sing',
+        body:
+            'The ${spec.isTongueTwister ? 'twister' : 'song'} plays first. When you record, '
+            'the music stops and the ${spec.wordsLabel} show. Only your voice is scored, so find a quiet spot.',
+      ),
+      ChallengeType.performance => (
+        icon: Icons.theater_comedy_rounded,
+        color: const Color(0xFFF5C451),
+        title: 'Listen, then perform',
+        body:
+            'Watch and listen first. When you record, the music stops: sing from the lyrics and '
+            'move to the beat light. Moves ${100 - spec.voiceWeight}% + voice ${spec.voiceWeight}%.',
+      ),
+    },
+    _baseRules[2],
+    _baseRules[3],
+  ];
+
+  static const _baseRules = [
     (
       icon: Icons.auto_awesome_rounded,
       color: Color(0xFF9B4DCA),
@@ -1709,9 +1856,11 @@ class _CameraRulesSheet extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
-                  "I'm Ready — Open Camera",
+                  spec.type.hasVoice
+                      ? "I'm Ready — Listen First"
+                      : "I'm Ready — Open Camera",
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 15,

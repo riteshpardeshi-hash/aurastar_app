@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../arcade_scoring.dart';
 
 // ── Data model ────────────────────────────────────────────────────────────────
 
@@ -248,7 +249,8 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
       final nc = _combo + 1;
       setState(() { _combo = nc; _correct++; _score += speed + (_combo.clamp(0, 5)) * 10; _wasCorrect = true; });
     } else {
-      setState(() { _combo = 0; _wasCorrect = false; });
+      // Five choices: a wrong tap costs more than a lucky one earns, so guessing loses points.
+      setState(() { _combo = 0; _wasCorrect = false; _score -= 100; });
     }
     setState(() { _tapped = valueIndex; _phase = _Phase.feedback; });
     _afterFeedback();
@@ -264,7 +266,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
 
   void _finish() {
     _roundTimer?.cancel();
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('rule-breaker', _score));
     if (mounted) setState(() => _phase = _Phase.result);
   }
 
@@ -402,7 +404,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('$_score', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    Text('${arcadeAura('rule-breaker', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -460,6 +462,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
             }
 
             return GestureDetector(
+              key: Key('rule-option-$i'),
               onTap: _phase == _Phase.playing ? () => _onTap(i) : null,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
@@ -498,7 +501,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
           children: [
             const Text('BREAKER RUN COMPLETE', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 8),
-            Text('$_score', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+            Text('${arcadeAura('rule-breaker', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
             const SizedBox(height: 6),
             Text('$_correct / $_kRounds broken', style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk')),
           ],

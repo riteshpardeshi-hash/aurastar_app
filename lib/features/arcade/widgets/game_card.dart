@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../retro/arcade_clock.dart';
+import '../retro/mini_screens.dart';
+import '../retro/pixel_font.dart';
+import '../retro/retro_palette.dart';
+
 class GameCardData {
   final String id;
   final String title;
@@ -8,6 +13,7 @@ class GameCardData {
   final Color accent;
   final bool available;
   final String category; // 'Aura Arcade' or 'Aura IQ'
+  final IconData icon;
 
   const GameCardData({
     required this.id,
@@ -17,9 +23,11 @@ class GameCardData {
     required this.accent,
     required this.available,
     required this.category,
+    required this.icon,
   });
 }
 
+/// Every game, Aura Arcade (reflex) first, then Aura IQ (brain); 16 since 7 Dec 2026.
 const kArcadeGames = [
   GameCardData(
     id: 'aura-flash-tap',
@@ -29,6 +37,7 @@ const kArcadeGames = [
     accent: Color(0xFF8C6CFF),
     available: true,
     category: 'Aura Arcade',
+    icon: Icons.bolt_rounded,
   ),
   GameCardData(
     id: 'catch-the-aura',
@@ -38,6 +47,7 @@ const kArcadeGames = [
     accent: Color(0xFF48D7FF),
     available: true,
     category: 'Aura Arcade',
+    icon: Icons.radio_button_checked_rounded,
   ),
   GameCardData(
     id: 'swipe-direction-rush',
@@ -47,6 +57,57 @@ const kArcadeGames = [
     accent: Color(0xFFFF62B7),
     available: true,
     category: 'Aura Arcade',
+    icon: Icons.swap_horiz_rounded,
+  ),
+  GameCardData(
+    id: 'glow-hunt',
+    title: 'Glow Hunt',
+    eyebrow: 'REFLEX',
+    description: 'Tap the violet glows. Leave the red ones alone.',
+    accent: Color(0xFF8C6CFF),
+    available: true,
+    category: 'Aura Arcade',
+    icon: Icons.flare_rounded,
+  ),
+  GameCardData(
+    id: 'perfect-stop',
+    title: 'Perfect Stop',
+    eyebrow: 'TIMING',
+    description: 'Stop the sweeping marker inside the shrinking zone.',
+    accent: Color(0xFFFFCE67),
+    available: true,
+    category: 'Aura Arcade',
+    icon: Icons.adjust_rounded,
+  ),
+  GameCardData(
+    id: 'odd-shade',
+    title: 'Odd Shade',
+    eyebrow: 'PERCEPTION',
+    description: 'One tile is a shade off. Spot it before time runs out.',
+    accent: Color(0xFF48D7FF),
+    available: true,
+    category: 'Aura Arcade',
+    icon: Icons.palette_outlined,
+  ),
+  GameCardData(
+    id: 'number-hunt',
+    title: 'Number Hunt',
+    eyebrow: 'SPEED',
+    description: 'Tap 1 to 16 in order. Three boards, against the clock.',
+    accent: Color(0xFFFF62B7),
+    available: true,
+    category: 'Aura Arcade',
+    icon: Icons.format_list_numbered_rounded,
+  ),
+  GameCardData(
+    id: 'color-clash',
+    title: 'Colour Clash',
+    eyebrow: 'FOCUS',
+    description: 'Does the colour match the word? Trust your eyes, not your reading.',
+    accent: Color(0xFFFF9F43),
+    available: true,
+    category: 'Aura Arcade',
+    icon: Icons.text_fields_rounded,
   ),
   GameCardData(
     id: 'pattern-rush',
@@ -56,6 +117,7 @@ const kArcadeGames = [
     accent: Color(0xFFFFCE67),
     available: true,
     category: 'Aura IQ',
+    icon: Icons.pin_outlined,
   ),
   GameCardData(
     id: 'blink-memory',
@@ -65,6 +127,7 @@ const kArcadeGames = [
     accent: Color(0xFF36DCA2),
     available: true,
     category: 'Aura IQ',
+    icon: Icons.grid_view_rounded,
   ),
   GameCardData(
     id: 'rule-breaker',
@@ -74,14 +137,89 @@ const kArcadeGames = [
     accent: Color(0xFFFF6577),
     available: true,
     category: 'Aura IQ',
+    icon: Icons.rule_rounded,
+  ),
+  GameCardData(
+    id: 'true-or-false',
+    title: 'True or False',
+    eyebrow: 'MATHS',
+    description: 'Quick sums. Call each one right or wrong.',
+    accent: Color(0xFF5B8CFF),
+    available: true,
+    category: 'Aura IQ',
+    icon: Icons.check_circle_outline_rounded,
+  ),
+  GameCardData(
+    id: 'echo-sequence',
+    title: 'Echo Sequence',
+    eyebrow: 'MEMORY',
+    description: 'Watch the pads light up, then play them back.',
+    accent: Color(0xFF36DCA2),
+    available: true,
+    category: 'Aura IQ',
+    icon: Icons.graphic_eq_rounded,
+  ),
+  GameCardData(
+    id: 'unscramble',
+    title: 'Unscramble',
+    eyebrow: 'WORDS',
+    description: 'Put the letters back in order to spell the word.',
+    accent: Color(0xFFB8F35A),
+    available: true,
+    category: 'Aura IQ',
+    icon: Icons.abc_rounded,
+  ),
+  GameCardData(
+    id: 'dot-count',
+    title: 'Dot Count',
+    eyebrow: 'ESTIMATE',
+    description: 'Dots flash for a blink. How many were there?',
+    accent: Color(0xFF2EE6D6),
+    available: true,
+    category: 'Aura IQ',
+    icon: Icons.scatter_plot_rounded,
+  ),
+  GameCardData(
+    id: 'target-sum',
+    title: 'Target Sum',
+    eyebrow: 'MATHS',
+    description: 'Find the two numbers that add up to the target.',
+    accent: Color(0xFFFF6577),
+    available: true,
+    category: 'Aura IQ',
+    icon: Icons.calculate_outlined,
   ),
 ];
 
+/// Games added on 7 Dec 2026 (the second eight plus two reflex games). A game shows "New"
+/// for three weeks after it was added, until the player has a score in it.
+const Map<String, String> kArcadeGameAdded = {
+  'glow-hunt': '2026-12-07',
+  'perfect-stop': '2026-12-07',
+  'odd-shade': '2026-12-07',
+  'number-hunt': '2026-12-07',
+  'color-clash': '2026-12-07',
+  'true-or-false': '2026-12-07',
+  'echo-sequence': '2026-12-07',
+  'unscramble': '2026-12-07',
+  'dot-count': '2026-12-07',
+  'target-sum': '2026-12-07',
+};
+
+bool isNewArcadeGame(String id, int bestScore, {DateTime? now}) {
+  final added = kArcadeGameAdded[id];
+  if (added == null || bestScore > 0) return false;
+  return (now ?? DateTime.now()).difference(DateTime.parse(added)).inDays < 21;
+}
+
+/// One game as a little arcade cabinet: a marquee band with its name, a live pixel screen of
+/// how it's played, and a control panel with the player's high score.
 class GameCard extends StatelessWidget {
   final GameCardData game;
   final int bestScore;
   final bool completed;
   final VoidCallback onTap;
+  final bool dailyPick;
 
   const GameCard({
     super.key,
@@ -89,110 +227,199 @@ class GameCard extends StatelessWidget {
     required this.bestScore,
     required this.completed,
     required this.onTap,
+    this.dailyPick = false,
   });
+
+  /// The cabinet colour: the Synthwave accents, handed out in catalogue order.
+  static Color accentOf(GameCardData game) => SynthPalette.accentFor(kArcadeGames.indexOf(game));
+
+  /// The short name on the cabinet band (the long one doesn't fit at pixel size).
+  static String bandName(GameCardData game) =>
+      (game.id == 'swipe-direction-rush' ? 'Swipe Rush' : game.title).toUpperCase();
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: game.available ? onTap : null,
-      child: Opacity(
-        opacity: game.available ? 1.0 : 0.52,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 164),
-          clipBehavior: Clip.hardEdge,
-          decoration: BoxDecoration(
-            color: const Color(0xFF11172B),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: game.accent),
-          ),
-          padding: const EdgeInsets.all(20),
-          child: Stack(
-            children: [
-              Positioned(
-                right: -40,
-                top: -70,
-                child: Container(
-                  width: 150,
-                  height: 150,
-                  decoration: BoxDecoration(
-                    color: game.accent.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
+    final ac = accentOf(game);
+    final time = ArcadeClock.of(context);
+    final (tagText, tagColor, tagInk) =
+        dailyPick
+            ? ('★ PICK', SynthPalette.magenta, Colors.white)
+            : isNewArcadeGame(game.id, bestScore)
+            ? ('✦ NEW', const Color(0xFFB8FF3A), const Color(0xFF112000))
+            : bestScore == 0
+            ? ('NOT TRIED', SynthPalette.cyan, const Color(0xFF00222A))
+            : bestScore >= 90
+            ? ('👑 MASTER', SynthPalette.amber, const Color(0xFF2A1600))
+            : ('+${100 - bestScore}', SynthPalette.purple, Colors.white);
+    return Semantics(
+      button: true,
+      label:
+          '${game.title}. ${bestScore > 0 ? 'High score $bestScore of 100' : 'Not played yet'}'
+          '${completed ? ', played today' : ''}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: game.available ? onTap : null,
+        child: Opacity(
+          opacity: game.available ? 1 : .5,
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFF0B0620),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.black, width: 3),
+              boxShadow: [
+                BoxShadow(color: ac, spreadRadius: 2),
+                const BoxShadow(color: Colors.black, offset: Offset(0, 6), spreadRadius: 2),
+                BoxShadow(color: ac.withValues(alpha: .45), offset: const Offset(0, 8), blurRadius: 18, spreadRadius: -6),
+              ],
+            ),
+            child: Stack(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      height: 26,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: ac,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                        border: const Border(bottom: BorderSide(color: Colors.black, width: 3)),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: PixelText(bandName(game), scale: 2, color: const Color(0xFF0B0620)),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: AspectRatio(
+                        aspectRatio: 64 / 40,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.black, width: 2),
+                          ),
+                          child: GameScreen(
+                            gameId: game.id,
+                            accent: ac,
+                            time: time,
+                            offset: kArcadeGames.indexOf(game) * .37,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 9),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                PixelText(
+                                  'HI ${bestScore > 0 ? bestScore.toString().padLeft(3, '0') : '---'}',
+                                  scale: 2,
+                                  color: bestScore > 0 ? SynthPalette.amber : SynthPalette.dim,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  game.eyebrow.toLowerCase(),
+                                  style: const TextStyle(color: SynthPalette.mute, fontSize: 10.5, fontFamily: 'SpaceGrotesk'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          _Joystick(color: ac),
+                          const SizedBox(width: 6),
+                          const _Buttons(),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        game.eyebrow,
-                        style: TextStyle(
-                          color: game.accent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.8,
-                          fontFamily: 'SpaceGrotesk',
+                if (!completed)
+                  Positioned(left: 11, top: 35, child: _Sticker(tagText, tagColor, tagInk))
+                else
+                  Positioned(
+                    right: 8,
+                    top: 38,
+                    child: Transform.rotate(
+                      angle: .2,
+                      child: Container(
+                        key: Key('arcade-played-${game.id}'),
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: .6),
+                          border: Border.all(color: SynthPalette.green, width: 2),
+                          borderRadius: BorderRadius.circular(6),
                         ),
-                      ),
-                      Text(
-                        completed
-                            ? 'DONE TODAY'
-                            : game.available
-                                ? 'PLAY'
-                                : 'SOON',
-                        style: const TextStyle(
-                          color: Color(0xFF9CA8C7),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.2,
-                          fontFamily: 'SpaceGrotesk',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    game.title,
-                    style: const TextStyle(
-                      color: Color(0xFFF7F8FF),
-                      fontSize: 23,
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'ClashDisplay',
-                      wordSpacing: 5,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  SizedBox(
-                    width: MediaQuery.of(context).size.width * 0.72,
-                    child: Text(
-                      game.description,
-                      style: const TextStyle(
-                        color: Color(0xFF9CA8C7),
-                        fontSize: 14,
-                        height: 1.43,
-                        fontFamily: 'SpaceGrotesk',
+                        child: const PixelText('PLAYED', scale: 1.5, color: SynthPalette.green),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    bestScore > 0 ? 'BEST  $bestScore' : 'NO SCORE YET',
-                    style: const TextStyle(
-                      color: Color(0xFFF7F8FF),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1,
-                      fontFamily: 'SpaceGrotesk',
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _Sticker extends StatelessWidget {
+  final String text;
+  final Color color;
+  final Color ink;
+  const _Sticker(this.text, this.color, this.ink);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: Colors.black, width: 1.5),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(color: ink, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: .8, fontFamily: 'SpaceGrotesk'),
+    ),
+  );
+}
+
+class _Joystick extends StatelessWidget {
+  final Color color;
+  const _Joystick({required this.color});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 16,
+    height: 18,
+    child: Stack(
+      alignment: Alignment.bottomCenter,
+      children: [
+        Container(width: 4, height: 10, decoration: BoxDecoration(color: const Color(0xFFBBBBBB), borderRadius: BorderRadius.circular(2))),
+        Positioned(
+          top: 0,
+          child: Container(width: 11, height: 11, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Buttons extends StatelessWidget {
+  const _Buttons();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(width: 8, height: 8, decoration: const BoxDecoration(color: SynthPalette.magenta, shape: BoxShape.circle)),
+      const SizedBox(width: 3),
+      Container(width: 8, height: 8, decoration: const BoxDecoration(color: SynthPalette.cyan, shape: BoxShape.circle)),
+    ],
+  );
 }

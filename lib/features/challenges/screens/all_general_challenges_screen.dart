@@ -14,6 +14,7 @@ import '../../../shared/widgets/impression_tracker.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_text_styles.dart';
 import 'challenge_detail.dart';
+import '../models/challenge_type.dart';
 import 'category_challenges_screen.dart';
 import 'all_categories_screen.dart';
 import '../../../core/services/safety_service.dart';
@@ -42,6 +43,10 @@ class _AllGeneralChallengesScreenState
 
   List<Map<String, dynamic>>? _challenges;
   bool _loading = false;
+
+  // The 🕺 / 🎤 / 🎭 chips (backend ADR 171): null shows every type. Filtered
+  // on the server, since the grid is paged.
+  ChallengeType? _type;
 
   // Pagination — GET /challenges is paged server-side (`page`/`limit`); the
   // grid fetches the next page as the user nears the bottom instead of
@@ -133,12 +138,17 @@ class _AllGeneralChallengesScreenState
       _hasMore = true;
     });
     try {
+      final type = _type;
       final raw = await ChallengesService().fetchChallenges(
         page: _page,
         limit: _pageSize,
+        challengeType: type?.name,
       );
+      // A newer chip tap already started another load: drop this one.
+      if (type != _type) return;
       final list = raw.map(normaliseChallenge).toList();
-      ScreenCache.write(_kChallengesCache, list);
+      // Only the unfiltered first page is the cached one.
+      if (type == null) ScreenCache.write(_kChallengesCache, list);
       if (mounted)
         setState(() {
           _challenges = list;
@@ -164,12 +174,18 @@ class _AllGeneralChallengesScreenState
     setState(() => _loadingMore = true);
     try {
       final nextPage = _page + 1;
+      final type = _type;
       final raw = await ChallengesService().fetchChallenges(
         page: nextPage,
         limit: _pageSize,
+        challengeType: type?.name,
       );
       final list = raw.map(normaliseChallenge).toList();
       if (!mounted) return;
+      if (type != _type) {
+        setState(() => _loadingMore = false);
+        return;
+      }
       setState(() {
         _page = nextPage;
         // A challenge added while scrolling shifts the pages, so a later page
@@ -223,6 +239,7 @@ class _AllGeneralChallengesScreenState
                   ),
                 ),
                 SliverToBoxAdapter(child: _buildCategoriesSection(context)),
+                SliverToBoxAdapter(child: _buildTypeChips()),
                 _buildChallengeSliver(context),
                 if (_loadingMore)
                   const SliverToBoxAdapter(
@@ -244,6 +261,57 @@ class _AllGeneralChallengesScreenState
           if (!widget.embeddedInShell)
             const AppBottomNav(activeTab: AppNavTab.search),
         ],
+      ),
+    );
+  }
+
+  // ── Type chips: All / 🕺 Moves / 🎤 Voice / 🎭 Performance ────────────────
+  void _selectType(ChallengeType? type) {
+    if (type == _type) return;
+    setState(() {
+      _type = type;
+      // Show the cached unfiltered grid at once for "All"; a filtered grid
+      // starts empty with a spinner rather than showing the wrong type.
+      _challenges =
+          type == null
+              ? ScreenCache.read<List<Map<String, dynamic>>>(_kChallengesCache)
+              : null;
+    });
+    _loadChallenges();
+  }
+
+  Widget _buildTypeChips() {
+    Widget chip(ChallengeType? type) {
+      final on = type == _type;
+      return GestureDetector(
+        key: Key('type-chip-${type?.name ?? 'all'}'),
+        onTap: () => _selectType(type),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          margin: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: on ? Colors.white : const Color(0xFF12122A),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            type == null ? 'All' : '${type.emoji} ${type.label}',
+            style: TextStyle(
+              color: on ? const Color(0xFF111111) : Colors.white,
+              fontSize: 13,
+              fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 52,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(14, 14, 6, 4),
+        children: [chip(null), ...ChallengeType.values.map(chip)],
       ),
     );
   }
@@ -343,13 +411,17 @@ class _AllGeneralChallengesScreenState
     }
     final list = _challenges ?? [];
     if (list.isEmpty) {
-      return const SliverToBoxAdapter(
+      final type = _type;
+      return SliverToBoxAdapter(
         child: SizedBox(
           height: 120,
           child: Center(
             child: Text(
-              'No challenges yet',
-              style: TextStyle(color: AppColors.textFaint),
+              type == null
+                  ? 'No challenges yet'
+                  : 'No ${type.emoji} ${type.label} challenges yet. Check back soon 👀',
+              key: const Key('challenges-empty'),
+              style: const TextStyle(color: AppColors.textFaint),
             ),
           ),
         ),

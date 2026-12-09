@@ -1,0 +1,45 @@
+/// Every Aura Arcade game scores out of 100, and that score is the Aura it earns; only a
+/// player's best score in a game counts (client, 7 Dec 2026; backend ADR 170).
+///
+/// Each game keeps its own points while you play (combos, speed bonuses); at the end they turn
+/// into 0–100 here. [floor] points or fewer is 0, [par] or more is 100, and in between it is a
+/// straight line. Pars are set so a strong run reaches 100 and an average one lands near half.
+const kArcadeMaxScore = 100;
+
+class _Scale {
+  final int floor;
+  final int par;
+  const _Scale(this.par, {this.floor = 0});
+}
+
+const _scales = <String, _Scale>{
+  // Reflex
+  'aura-flash-tap': _Scale(1000, floor: 500), // its points are 1200 − average ms: 200 ms → 100, 700 ms → 0
+  'catch-the-aura': _Scale(500),
+  'swipe-direction-rush': _Scale(900),
+  'glow-hunt': _Scale(300),
+  'perfect-stop': _Scale(800), // 8 rounds × 100
+  'odd-shade': _Scale(400),
+  'number-hunt': _Scale(700), // about 25 s for three boards
+  'color-clash': _Scale(300),
+  // Brain
+  'pattern-rush': _Scale(1200),
+  'blink-memory': _Scale(1600),
+  'rule-breaker': _Scale(1200),
+  'true-or-false': _Scale(250),
+  'echo-sequence': _Scale(500), // reaching a 10-step sequence
+  'unscramble': _Scale(200),
+  'dot-count': _Scale(900),
+  'target-sum': _Scale(200),
+};
+
+/// [points] from game [gameId] as a score out of 100 (also the Aura it is worth).
+int arcadeAura(String gameId, int points) {
+  final s = _scales[gameId];
+  if (s == null) return points.clamp(0, kArcadeMaxScore);
+  final v = (points - s.floor) * kArcadeMaxScore / (s.par - s.floor);
+  return v.round().clamp(0, kArcadeMaxScore);
+}
+
+/// The games that have a scale (all of them); a test checks it matches the catalogue.
+Iterable<String> get arcadeScaledGames => _scales.keys;

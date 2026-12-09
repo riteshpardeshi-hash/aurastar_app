@@ -9,6 +9,7 @@ import 'package:permission_handler_platform_interface/permission_handler_platfor
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import 'package:aura_app/core/globals.dart' as globals;
+import 'package:aura_app/features/challenges/models/challenge_type.dart';
 import 'package:aura_app/features/challenges/screens/camera_screen.dart';
 
 // Regression coverage for a "ghost mode isn't actually muted" complaint.
@@ -42,48 +43,174 @@ void main() {
     ];
   });
 
-  testWidgets(
-      'starting a recording re-mutes the ghost overlay right before it plays',
-      (tester) async {
-    await tester.pumpWidget(const MaterialApp(
-      home: CameraScreen(
-        challengeTitle: 'Test Challenge',
-        challengeId: 'challenge-1',
-        // .m3u8 short-circuits VideoCacheService.ensureCached() to null
-        // (HLS manifests can't be cached as a flat file — see
-        // video_cache_service_test.dart), so the ghost controller streams
-        // straight from this URL via the faked platform, no disk/network
-        // I/O involved.
-        referenceVideoUrl: 'https://example.com/reference.m3u8',
-      ),
-    ));
-
-    // Let _initCamera and _initGhost (both async) settle.
+  // Challenge types (backend ADR 171): a Moves take plays the reference's song
+  // out loud while recording (only the moves are scored), while a Performance
+  // take keeps the ghost muted — its voice is scored, so the player's voice
+  // must be the only sound. Either way the volume is re-asserted right before
+  // play(): starting the camera's recording session is a system-level audio
+  // route change that can silently reset a player's volume on ExoPlayer and
+  // AVPlayer, so the value set at init isn't guaranteed to hold.
+  Future<List<String>> recordAndLog(WidgetTester tester, CameraScreen screen,
+      {Future<void> Function()? beforeRecord}) async {
+    await tester.pumpWidget(MaterialApp(home: screen));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-
+    if (beforeRecord != null) await beforeRecord();
     await tester.tap(find.byKey(const Key('recordButton')));
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
+    return fakeVideoPlayer.callLog;
+  }
 
-    final log = fakeVideoPlayer.callLog;
+  // Regression: the top bar (back, flip) was a plain child of the camera's
+  // StackFit.expand Stack, so it was stretched to the full screen height and
+  // its buttons sat in the middle of the camera view.
+  testWidgets('the back and flip buttons sit at the top of the screen',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(
+      home: CameraScreen(
+        challengeTitle: 'Test Challenge',
+        challengeId: 'challenge-1',
+        referenceVideoUrl: 'https://example.com/reference.m3u8',
+      ),
+    ));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final back = tester.getCenter(find.byIcon(Icons.arrow_back_rounded));
+    final flip = tester.getCenter(find.byIcon(Icons.flip_camera_ios_rounded));
+    expect(back.dy, lessThan(200));
+    expect(flip.dy, lessThan(200));
+  });
+
+  testWidgets('Moves: the ghost is silent until recording, then plays the song '
+      'out loud, set right before play()', (tester) async {
+    final log = await recordAndLog(
+      tester,
+      const CameraScreen(
+        challengeTitle: 'Test Challenge',
+        challengeId: 'challenge-1',
+        // .m3u8 short-circuits VideoCacheService.ensureCached() to null, so
+        // the ghost streams from the faked platform with no disk/network I/O.
+        referenceVideoUrl: 'https://example.com/reference.m3u8',
+      ),
+    );
     final playIndex = log.indexOf('play');
     expect(playIndex, greaterThan(-1),
         reason: 'recording should have started ghost playback');
+    expect(log.take(playIndex - 1), contains('setVolume(0.0)'),
+        reason: 'silent while the player gets set up');
+    expect(log[playIndex - 1], 'setVolume(1.0)',
+        reason: 'the song must be turned up immediately before play(), after '
+            'the recording session started');
+  });
 
-    final muteCallsBeforePlay =
-        log.take(playIndex).where((c) => c == 'setVolume(0.0)').length;
-    expect(muteCallsBeforePlay, greaterThanOrEqualTo(2),
-        reason:
-            'volume must be re-asserted to 0 immediately before play(), not '
-            'just once back at init — otherwise the audio-session change '
-            'from starting camera recording can leave the ghost overlay '
-            'audible');
-    expect(log[playIndex - 1], 'setVolume(0.0)',
-        reason: 'the mute re-assertion must be the call immediately '
-            'preceding play(), so nothing can slip in between them');
+  testWidgets('Moves: with the song toggled off, the ghost stays muted',
+      (tester) async {
+    final log = await recordAndLog(
+      tester,
+      const CameraScreen(
+        challengeTitle: 'Test Challenge',
+        challengeId: 'challenge-1',
+        referenceVideoUrl: 'https://example.com/reference.m3u8',
+      ),
+      beforeRecord: () async {
+        await tester.tap(find.byKey(const Key('camera-song-toggle')));
+        await tester.pump();
+      },
+    );
+    final playIndex = log.indexOf('play');
+    expect(log[playIndex - 1], 'setVolume(0.0)');
+  });
+
+  testWidgets('Performance: re-mutes the ghost right before it plays, after a '
+      '3-2-1, with the lyrics strip and beat light up', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(
+      home: CameraScreen(
+        challengeTitle: 'Sing and dance',
+        challengeId: 'challenge-1',
+        referenceVideoUrl: 'https://example.com/reference.m3u8',
+        spec: ChallengeSpec(
+          type: ChallengeType.performance,
+          lyrics: ['First line', 'Second line'],
+          beatBpm: 120,
+        ),
+      ),
+    ));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byKey(const Key('lyrics-strip')), findsOneWidget);
+    expect(find.byKey(const Key('beat-light')), findsOneWidget);
+    // The ghost sits clear of the lyrics strip (it used to cover its end).
+    final ghost = tester.getRect(find.byKey(const Key('camera-ghost')));
+    final strip = tester.getRect(find.byKey(const Key('lyrics-strip')));
+    expect(ghost.overlaps(strip), isFalse);
+    expect(find.byKey(const Key('camera-song-toggle')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('recordButton')));
+    await tester.pump();
+    expect(find.textContaining('Music off'), findsWidgets);
+    expect(fakeVideoPlayer.callLog.contains('play'), isFalse,
+        reason: 'nothing starts before the countdown ends');
+    // The 3-2-1, then recording.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    final log = fakeVideoPlayer.callLog;
+    final playIndex = log.indexOf('play');
+    expect(playIndex, greaterThan(-1));
+    expect(log[playIndex - 1], 'setVolume(0.0)');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Voice: no ghost at all, the lyrics teleprompter moves on a line '
+      'when tapped', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: CameraScreen(
+        challengeTitle: 'Sing it',
+        challengeId: 'challenge-1',
+        referenceVideoUrl: 'https://example.com/reference.m3u8',
+        referenceLength: Duration(seconds: 30),
+        spec: ChallengeSpec(
+          type: ChallengeType.voice,
+          lyrics: ['City lights are calling', 'Every street is glowing'],
+        ),
+      ),
+    ));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(fakeVideoPlayer.callLog, isEmpty,
+        reason: 'a Voice take never loads or plays the reference');
+    expect(find.byKey(const Key('lyrics-teleprompter')), findsOneWidget);
+    expect(find.byKey(const Key('camera-voice-chip')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('lyrics-current'))).data,
+      'City lights are calling',
+    );
+
+    await tester.tap(find.byKey(const Key('recordButton')));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.tap(find.byKey(const Key('lyrics-teleprompter')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      tester.widget<Text>(find.byKey(const Key('lyrics-current'))).data,
+      'Every street is glowing',
+    );
+    await tester.pumpWidget(const SizedBox());
   });
 
   // Regression coverage for "the reference video stops rendering frames and

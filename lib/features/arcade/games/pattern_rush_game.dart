@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../arcade_scoring.dart';
 
 // ── Data model ────────────────────────────────────────────────────────────────
 
@@ -283,7 +284,9 @@ class _PatternRushGameState extends State<PatternRushGame> {
       earned = speed + (_combo.clamp(0, 5)) * 10;
       setState(() { _combo = nc; _correct++; _score += earned; });
     } else {
-      setState(() => _combo = 0);
+      // Four choices: a wrong pick costs more than a lucky one earns, so guessing loses
+      // points (scores are Aura, and only the best counts).
+      setState(() { _combo = 0; _score -= 100; });
     }
     setState(() { _selected = value; _wasCorrect = correct; _phase = _Phase.feedback; });
     Future.delayed(const Duration(milliseconds: 950), () {
@@ -295,7 +298,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
 
   void _finish() {
     _roundTimer?.cancel();
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('pattern-rush', _score));
     if (mounted) setState(() => _phase = _Phase.result);
   }
 
@@ -426,7 +429,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('$_score', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    Text('${arcadeAura('pattern-rush', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -502,6 +505,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
               else if (opt == _selected) { bg = const Color(0xFF2B0D10); border = _danger; }
             }
             return GestureDetector(
+              key: Key('pattern-option-${p.options.indexOf(opt)}'),
               onTap: _phase == _Phase.playing ? () => _onAnswer(opt) : null,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
@@ -527,7 +531,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
           children: [
             const Text('IQ RUN COMPLETE', style: TextStyle(color: _warning, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 8),
-            Text('$_score', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+            Text('${arcadeAura('pattern-rush', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
             const SizedBox(height: 6),
             Text('$_correct / $_kRounds correct', style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk')),
           ],

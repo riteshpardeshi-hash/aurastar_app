@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import '../arcade_scoring.dart';
 
 enum _Phase { intro, waiting, ready, result }
 
@@ -106,7 +107,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
         _phase = _Phase.result;
         _message = 'Run complete';
       });
-      widget.onFinish(score);
+      widget.onFinish(arcadeAura('aura-flash-tap', score));
       return;
     }
 
@@ -340,7 +341,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '$_finalScore',
+                              '${arcadeAura('aura-flash-tap', _finalScore)} / 100',
                               style: const TextStyle(
                                 color: _text,
                                 fontSize: 44,

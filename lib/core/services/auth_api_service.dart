@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 import 'push_notification_service.dart';
 import '../utils/legal_links.dart';
@@ -39,6 +39,10 @@ typedef OtpRequest = ({
 
 class AuthApiService {
   final _client = ApiClient();
+
+  /// Bumped after every successful save or unsave, so a screen that shows the
+  /// saved list (the profile's Saved tab stays alive between visits) reloads it.
+  static final ValueNotifier<int> savedChallengesVersion = ValueNotifier(0);
 
   /// Asks the backend to SMS a 6-digit OTP to [phone].
   ///
@@ -360,13 +364,35 @@ class AuthApiService {
           auth: true);
       if (res['status'] == 'success') {
         final data = res['data'] as Map<String, dynamic>;
-        return (data['challenges'] as List? ??
+        // The paginated envelope wraps the list under `responses`, like
+        // /profile/videos; it never sent `challenges`, so the tab stayed empty.
+        return (data['responses'] as List? ??
+                data['challenges'] as List? ??
                 data['savedChallenges'] as List? ??
                 [])
             .cast<Map<String, dynamic>>();
       }
     } catch (_) {}
     return [];
+  }
+
+  /// Saves (`saved: true`) or unsaves a challenge. Returns whether it is saved
+  /// afterwards, or null when the call failed (the caller keeps the old state).
+  Future<bool?> setChallengeSaved(String challengeId, bool saved) async {
+    try {
+      final path = '/profile/saved-challenges/$challengeId';
+      final res = saved
+          ? await _client.put(path, const {})
+          : await _client.delete(path, auth: true);
+      if (res['status'] == 'success') {
+        final data = res['data'];
+        savedChallengesVersion.value++;
+        return data is Map && data['saved'] is bool
+            ? data['saved'] as bool
+            : saved;
+      }
+    } catch (_) {}
+    return null;
   }
 
 Future<List<Map<String, dynamic>>> fetchAuraHistory({

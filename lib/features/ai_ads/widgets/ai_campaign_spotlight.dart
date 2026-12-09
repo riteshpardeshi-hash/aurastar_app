@@ -34,7 +34,17 @@ class AiCampaignSpotlight extends StatefulWidget {
   /// False for a player: taps lead to the become-a-creator prompt instead of the campaign.
   final bool isCreator;
 
-  const AiCampaignSpotlight({super.key, required this.fallback, this.loader, this.isCreator = true});
+  /// Told after every load whether any campaign is shown (false: [fallback] is). Home uses it
+  /// to show its "Ai Contests" jump button only when there are contests to jump to.
+  final ValueChanged<bool>? onHasCampaigns;
+
+  const AiCampaignSpotlight({
+    super.key,
+    required this.fallback,
+    this.loader,
+    this.isCreator = true,
+    this.onHasCampaigns,
+  });
 
   @override
   State<AiCampaignSpotlight> createState() => _AiCampaignSpotlightState();
@@ -78,6 +88,7 @@ class _AiCampaignSpotlightState extends State<AiCampaignSpotlight> {
       _loaded = true;
       _index = keep;
     });
+    widget.onHasCampaigns?.call(ordered.isNotEmpty);
     if (_pageController.hasClients && (_pageController.page?.round() ?? 0) != keep) {
       _pageController.jumpToPage(keep);
     }
@@ -138,7 +149,7 @@ class _AiCampaignSpotlightState extends State<AiCampaignSpotlight> {
             children: [
               const Expanded(
                 child: Text(
-                  'Ai Ad Contests',
+                  'Ai Contests',
                   style: AppTextStyles.sectionHeader,
                 ),
               ),

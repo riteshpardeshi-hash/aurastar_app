@@ -72,7 +72,7 @@ void main() {
   // pref on onboarding completion. AuthApiService had no method to apply a
   // code at all, so the deep link's captured code was silently discarded.
   test(
-      'applyReferralCode POSTs the code to /referrals/apply and returns true '
+      'applyReferralCode POSTs the code to /referrals/apply and reports it applied '
       'on success', () async {
     String? requestedPath;
     Map<String, dynamic>? requestedBody;
@@ -86,13 +86,15 @@ void main() {
 
     expect(requestedPath!.endsWith('/referrals/apply'), isTrue,
         reason: 'expected POST /referrals/apply, got $requestedPath');
-    expect(requestedBody?['referralCode'], 'SKW6GRR6');
-    expect(result, isTrue);
+    // The backend takes the invite code as `code` (#90).
+    expect(requestedBody?['code'], 'SKW6GRR6');
+    expect(result.outcome, ReferralApplyOutcome.applied);
+    expect(result.done, isTrue);
   });
 
   test(
-      'applyReferralCode returns false without throwing when the code was '
-      'already used (409)', () async {
+      'applyReferralCode reports an account that already used a code (409) '
+      'without throwing', () async {
     ApiClient.httpClient = MockClient((request) async {
       return http.Response(
         jsonEncode({'status': 'fail', 'message': 'Code already used'}),
@@ -100,7 +102,10 @@ void main() {
       );
     });
 
-    expect(await AuthApiService().applyReferralCode('SKW6GRR6'), isFalse);
+    final result = await AuthApiService().applyReferralCode('SKW6GRR6');
+    expect(result.outcome, ReferralApplyOutcome.alreadyLinked);
+    expect(result.message, 'Code already used');
+    expect(result.done, isTrue, reason: 'onboarding moves on: the account is already linked');
   });
 
   test('fetchReferralStatsDetail hits GET /referrals/stats and returns the stats map',

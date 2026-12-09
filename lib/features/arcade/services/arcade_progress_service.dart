@@ -9,12 +9,25 @@ class ArcadeProgress {
   final Map<String, int> bestScores;
   final List<String> completedToday;
 
+  /// Today's run beat an earlier best (not a first score). Feeds the arcade's daily quests.
+  final bool beatBestToday;
+
+  /// Games scored for the very first time today. Feeds the arcade's daily quests.
+  final List<String> firstPlaysToday;
+
   const ArcadeProgress({
     this.lastPlayedDate,
     this.streak = 0,
     this.bestScores = const {},
     this.completedToday = const [],
+    this.beatBestToday = false,
+    this.firstPlaysToday = const [],
   });
+
+  /// The streak as it stands now: kept while the last game was today or yesterday, 0 once a
+  /// day has been missed (the stored [streak] only resets on the next game).
+  int get currentStreak =>
+      lastPlayedDate == _todayKey() || lastPlayedDate == _yesterdayKey() ? streak : 0;
 
   static String _todayKey() {
     final now = DateTime.now();
@@ -40,6 +53,8 @@ class ArcadeProgress {
     final today = _todayKey();
     final alreadyPlayedToday = lastPlayedDate == today;
     final playedYesterday = lastPlayedDate == _yesterdayKey();
+    final previous = bestScores[gameId] ?? 0;
+    final firstEver = previous == 0;
     return ArcadeProgress(
       lastPlayedDate: today,
       streak: alreadyPlayedToday
@@ -54,6 +69,11 @@ class ArcadeProgress {
         ...bestScores,
         gameId: score > (bestScores[gameId] ?? 0) ? score : (bestScores[gameId] ?? 0),
       },
+      beatBestToday: (alreadyPlayedToday && beatBestToday) || (!firstEver && score > previous),
+      firstPlaysToday: [
+        if (alreadyPlayedToday) ...firstPlaysToday,
+        if (firstEver && score > 0 && !(alreadyPlayedToday && firstPlaysToday.contains(gameId))) gameId,
+      ],
     );
   }
 
@@ -62,18 +82,40 @@ class ArcadeProgress {
         'streak': streak,
         'bestScores': bestScores,
         'completedToday': completedToday,
+        'beatBestToday': beatBestToday,
+        'firstPlaysToday': firstPlaysToday,
+        'scale': 100,
       };
 
+  /// The same progress with the server's bests (the higher of each, in case a run is still
+  /// waiting to be sent).
+  ArcadeProgress withServerBests(Map<String, int> server) => ArcadeProgress(
+        lastPlayedDate: lastPlayedDate,
+        streak: streak,
+        completedToday: completedToday,
+        beatBestToday: beatBestToday,
+        firstPlaysToday: firstPlaysToday,
+        bestScores: {
+          ...server,
+          for (final e in bestScores.entries)
+            if (e.value > (server[e.key] ?? 0)) e.key: e.value,
+        },
+      );
+
+  /// Bests saved before 7 Dec 2026 were in each game's own points (up to 1,200); scores are out
+  /// of 100 now, so those are dropped (the server's bests replace them).
   factory ArcadeProgress.fromJson(Map<String, dynamic> json) => ArcadeProgress(
         lastPlayedDate: json['lastPlayedDate'] as String?,
         streak: (json['streak'] as num?)?.toInt() ?? 0,
-        bestScores: Map<String, int>.from(
+        bestScores: json['scale'] != 100 ? const {} : Map<String, int>.from(
           (json['bestScores'] as Map? ?? {}).map(
             (k, v) => MapEntry(k as String, (v as num).toInt()),
           ),
         ),
         completedToday:
             List<String>.from(json['completedToday'] as List? ?? []),
+        beatBestToday: json['beatBestToday'] == true,
+        firstPlaysToday: List<String>.from(json['firstPlaysToday'] as List? ?? []),
       );
 }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'score_breakdown.dart';
 import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/services/challenge_analytics_service.dart';
@@ -47,6 +48,8 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
   int _aiScore = 0;
   bool _isBestForChallenge = false;
   String _aiReason = '';
+  // The whole scored submission, for the voice/performance breakdown.
+  Map<String, dynamic>? _result;
   String _approvedView = 'summary'; // 'summary' | 'explanation' | 'card'
   bool _timedOut = false;
   Timer? _timeoutTimer;
@@ -160,6 +163,7 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
       _aiScore = score;
       _isBestForChallenge = isBest;
       _aiReason = reason;
+      _result = data;
       if (uname.isNotEmpty) _username = uname;
       _approvedView = 'summary';
     });
@@ -706,7 +710,11 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
                 ),
               ),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 18),
+            if (ScoreBreakdown.appliesTo(_result)) ...[
+              ScoreBreakdown(submission: _result!),
+              const SizedBox(height: 18),
+            ],
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: points.asMap().entries.map((entry) {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import '../arcade_scoring.dart';
 
 enum _Phase { intro, playing, result }
 enum _Feedback { neutral, correct, wrong }
@@ -135,7 +136,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
 
   void _finish() {
     _clearTimers();
-    widget.onFinish(_score);
+    widget.onFinish(arcadeAura('swipe-direction-rush', _score));
     if (mounted) setState(() => _phase = _Phase.result);
   }
 
@@ -158,7 +159,9 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
       setState(() { _combo = nc; if (nc > _bestCombo) _bestCombo = nc; _correct++; _score += pts; _feedback = _Feedback.correct; });
       _nextTimer = Timer(const Duration(milliseconds: 120), _showNext);
     } else {
-      setState(() { _combo = 0; _misses++; _feedback = _Feedback.wrong; });
+      // Four directions: a wrong swipe costs more than a lucky one earns, so swiping at random
+      // loses points.
+      setState(() { _combo = 0; _misses++; _score -= 30; _feedback = _Feedback.wrong; });
       _nextTimer = Timer(const Duration(milliseconds: 220), _showNext);
     }
   }
@@ -253,7 +256,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-              Text('$_score', style: const TextStyle(color: _text, fontSize: 36, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 8)),
+              Text('${arcadeAura('swipe-direction-rush', _score)}', style: const TextStyle(color: _text, fontSize: 36, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 8)),
             ],
           ),
         ),
@@ -276,6 +279,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
   );
 
   Widget _buildBoard(int accuracy) => GestureDetector(
+    key: const Key('swipe-board'),
     onPanStart: (_) => _panDelta = Offset.zero,
     onPanUpdate: (d) => _panDelta += d.delta,
     onPanEnd: (_) => _handleSwipe(_panDelta),
@@ -363,7 +367,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
       children: [
         const Text('RUSH COMPLETE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
         const SizedBox(height: 7),
-        Text('$_score', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+        Text('${arcadeAura('swipe-direction-rush', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
         const SizedBox(height: 10),
         Text('$_correct clean swipes · $accuracy% accuracy · best combo x$_bestCombo',
           textAlign: TextAlign.center,
