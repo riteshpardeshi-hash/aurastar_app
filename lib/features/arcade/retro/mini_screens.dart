@@ -1,0 +1,394 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import 'pixel_font.dart';
+import 'retro_palette.dart';
+
+/// Each arcade game's little pixel screen: a short loop of how the game is played, drawn on
+/// a 64×40 grid and scaled up with hard edges. One painter for all 16, picked by game id.
+class GameScreenPainter extends CustomPainter {
+  final String gameId;
+  final Color accent;
+  final ValueListenable<double> time;
+  final double offset;
+
+  GameScreenPainter({required this.gameId, required this.accent, required this.time, this.offset = 0})
+    : super(repaint: time);
+
+  static const w = 64.0, h = 40.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.scale(size.width / w, size.height / h);
+    final p = _Px(canvas);
+    final t = time.value + offset;
+    _background(p, t);
+    (_draw[gameId] ?? _flash)(p, t, accent);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(GameScreenPainter old) => old.gameId != gameId || old.accent != accent || old.time != time;
+
+  void _background(_Px p, double t) {
+    p.rect(0, 0, w, h, const Color(0xFF0A0418));
+    final grid = accent.withValues(alpha: .14);
+    for (var x = (t * 6 % 8).floorToDouble(); x < w; x += 8) {
+      p.rect(x, 0, 1, h, grid);
+    }
+    for (var y = 0.0; y < h; y += 8) {
+      p.rect(0, y, w, 1, grid);
+    }
+  }
+
+  static const _white = Colors.white;
+  static const _panel = SynthPalette.surface;
+  static const _dim = SynthPalette.dim;
+  static const _good = SynthPalette.green;
+  static const _bad = SynthPalette.red;
+  static const _gold = SynthPalette.amber;
+
+  static final Map<String, void Function(_Px, double, Color)> _draw = {
+    'aura-flash-tap': _flash,
+    'catch-the-aura': _catch,
+    'swipe-direction-rush': _swipe,
+    'glow-hunt': _glow,
+    'perfect-stop': _stop,
+    'odd-shade': _odd,
+    'number-hunt': _hunt,
+    'color-clash': _clash,
+    'pattern-rush': _pattern,
+    'blink-memory': _blink,
+    'rule-breaker': _rule,
+    'true-or-false': _trueFalse,
+    'echo-sequence': _echo,
+    'unscramble': _unscramble,
+    'dot-count': _dots,
+    'target-sum': _sum,
+  };
+
+  // Wait… then FLASH: tap the instant the aura flashes.
+  static void _flash(_Px p, double t, Color ac) {
+    final ph = t % 1.8, on = ph > 1.25 && ph < 1.55;
+    final r = on ? 9 + ((ph - 1.25) * 30).floorToDouble() : 6 + math.sin(t * 4) * 1.2;
+    if (on) p.disc(32, 20, r + 4, _white.withValues(alpha: .15));
+    p.disc(32, 20, r.floorToDouble(), on ? _white : ac);
+    p.disc(32, 20, math.max(2, r.floorToDouble() - 4), on ? _gold : SynthPalette.panel);
+    if (on) {
+      p.ctext('TAP!', 32, 2, _gold);
+      for (var i = 0; i < 8; i++) {
+        final a = i / 8 * math.pi * 2, d = r + 5;
+        p.rect(32 + math.cos(a) * d, 20 + math.sin(a) * d, 2, 2, _white);
+      }
+    } else {
+      p.ctext('WAIT', 32, 2, SynthPalette.purple);
+    }
+  }
+
+  // Orbs drift; the crosshair locks onto one.
+  static void _catch(_Px p, double t, Color ac) {
+    final target = (t / 1.2).floor() % 3;
+    var tx = 0.0, ty = 0.0;
+    const orbs = [(0.0, 1.3), (2.0, 1.7), (4.0, 1.1)];
+    for (var i = 0; i < 3; i++) {
+      final (o, s) = orbs[i];
+      final x = 32 + math.sin(t * s + o) * 24, y = 20 + math.cos(t * s * 1.3 + o) * 13;
+      p.disc(x, y, 3, i == target ? _white : ac);
+      p.disc(x, y, 1, const Color(0xFF0A0418));
+      if (i == target) {
+        tx = x;
+        ty = y;
+      }
+    }
+    p.rect(tx - 5, ty, 3, 1, _gold);
+    p.rect(tx + 3, ty, 3, 1, _gold);
+    p.rect(tx, ty - 5, 1, 3, _gold);
+    p.rect(tx, ty + 3, 1, 3, _gold);
+  }
+
+  // An arrow points one way, then slides off in that direction.
+  static void _swipe(_Px p, double t, Color ac) {
+    final k = (t / .9).floor() % 4, ph = (t % .9) / .9;
+    final off = ph > .6 ? (ph - .6) * 60 : 0.0;
+    p.canvas.save();
+    p.canvas.translate(32, 20);
+    p.canvas.rotate(const [0.0, math.pi, -math.pi / 2, math.pi / 2][k]);
+    p.rect(-10 + off, -2, 12, 5, ac);
+    for (var i = 0; i < 7; i++) {
+      p.rect(2 + i + off, -7 + i.toDouble(), 1, 15 - 2.0 * i, ac);
+    }
+    for (var i = 1; i < 4; i++) {
+      p.rect(-16 - i * 4 + off, 0, 2, 1, _white);
+    }
+    p.canvas.restore();
+    p.ctext('SWIPE', 32, 33, SynthPalette.pink);
+  }
+
+  // Glows light up; violet ones are taps, red ones are traps.
+  static void _glow(_Px p, double t, Color ac) {
+    for (var i = 0; i < 12; i++) {
+      final gx = 10.0 + (i % 4) * 15, gy = 8.0 + (i ~/ 4) * 12;
+      final cycle = t * 1.5 + _rnd(i.toDouble()) * 5;
+      final ph = cycle % 3, lit = ph < 1;
+      final red = _rnd(i * 3.0 + (cycle / 3).floor()) > .7;
+      p.disc(gx, gy, lit ? 3 : 1, lit ? (red ? _bad : SynthPalette.pink) : SynthPalette.line);
+      if (lit && !red && ph < .25) p.disc(gx, gy, 5, _white.withValues(alpha: .25));
+    }
+  }
+
+  // A marker sweeps; stop it inside the shrinking zone.
+  static void _stop(_Px p, double t, Color ac) {
+    final zw = 6 + (math.sin(t * .5)).abs() * 14, zx = 32 - zw / 2;
+    p.rect(6, 18, 52, 6, _panel);
+    p.rect(zx, 18, zw, 6, _good);
+    final mx = 6 + (math.sin(t * 2.4) * .5 + .5) * 52;
+    p.rect(mx - 1, 13, 3, 16, _gold);
+    final inZone = mx > zx && mx < zx + zw;
+    p.ctext(inZone ? 'PERFECT' : 'STOP!', 32, 4, inZone ? _good : _gold);
+    p.ctext('TAP', 32, 32, _dim);
+  }
+
+  // One tile is a shade off; it gets spotted.
+  static void _odd(_Px p, double t, Color ac) {
+    final round = (t / 2.2).floor(), odd = (_rnd(round.toDouble()) * 16).floor();
+    final base = HSLColor.fromColor(ac);
+    for (var i = 0; i < 16; i++) {
+      final c = base.withLightness((i == odd ? .66 : .52)).toColor();
+      p.rect(8.0 + (i % 4) * 12, 1 + (i ~/ 4) * 9.5, 10, 8, c);
+    }
+    if (t % 2.2 > 1.4) {
+      final x = 8.0 + (odd % 4) * 12, y = 1 + (odd ~/ 4) * 9.5;
+      p.stroke(Rect.fromLTWH(x - 1.5, y - 1.5, 13, 11), _white);
+    }
+  }
+
+  // 1 → 16 light up in order.
+  static void _hunt(_Px p, double t, Color ac) {
+    final n = (t * 3).floor() % 17;
+    const order = [7, 2, 12, 5, 15, 1, 9, 14, 3, 11, 6, 16, 10, 4, 13, 8];
+    for (var i = 0; i < 16; i++) {
+      final v = order[i], x = 2.0 + (i % 4) * 16, y = 1.0 + (i ~/ 4) * 10;
+      final done = v <= n;
+      p.rect(x, y, 14, 8, done ? ac : _panel);
+      p.text('$v', x + (v > 9 ? 1 : 5), y + 2, done ? const Color(0xFF12052A) : SynthPalette.mute);
+    }
+  }
+
+  // The word and its colour disagree (or not).
+  static void _clash(_Px p, double t, Color ac) {
+    const words = [('RED', SynthPalette.cyan, false), ('BLUE', SynthPalette.purple, true), ('GREEN', SynthPalette.magenta, false), ('GOLD', SynthPalette.amber, true)];
+    final (w, col, ok) = words[(t / 1.1).floor() % 4];
+    p.ctext(w, 32, 9, col, scale: 2);
+    if (t % 1.1 > .55) p.ctext(ok ? 'MATCH' : 'CLASH', 32, 28, ok ? _good : _bad);
+  }
+
+  // 2 4 8 → ?
+  static void _pattern(_Px p, double t, Color ac) {
+    const seqs = [[2, 4, 8, 16], [3, 6, 9, 12], [1, 4, 9, 16], [5, 10, 20, 40]];
+    final s = seqs[(t / 2.4).floor() % 4], ph = t % 2.4;
+    p.ctext(s.take(3).join(' '), 32, 8, _white);
+    p.ctext(ph > 1.4 ? '${s[3]}' : '?', 32, 20, ph > 1.4 ? _gold : ac, scale: 2);
+  }
+
+  // Cells blink, go dark, then get tapped back.
+  static void _blink(_Px p, double t, Color ac) {
+    final round = (t / 2.6).floor(), ph = t % 2.6;
+    for (var i = 0; i < 16; i++) {
+      final x = 10.0 + (i % 4) * 12, y = 1 + (i ~/ 4) * 9.5;
+      final sel = _rnd(round * 16.0 + i) > .68;
+      final show = ph < .9 || (ph > 1.6 && sel && (ph - 1.6) * 6 > (i % 5));
+      p.rect(x, y, 10, 8, show && sel ? ac : _panel);
+      if (show && sel) p.rect(x + 1, y + 1, 3, 2, _white);
+    }
+    p.ctext(ph < .9 ? 'LOOK' : ph < 1.6 ? '...' : 'TAP', 58, 33, _dim);
+  }
+
+  // Four numbers share a rule; the odd one shakes.
+  static void _rule(_Px p, double t, Color ac) {
+    const sets = [[2, 4, 7, 8, 2], [3, 9, 12, 15, 1], [10, 20, 25, 40, 2]];
+    final s = sets[(t / 2.4).floor() % 3], ph = t % 2.4;
+    for (var i = 0; i < 4; i++) {
+      final odd = i == s[4] && ph > 1.2;
+      final x = 4.0 + i * 15 + (odd ? math.sin(t * 40) * 1.5 : 0);
+      p.rect(x, 12, 13, 14, odd ? _bad : _panel);
+      p.ctext('${s[i]}', x + 6.5, 17, odd ? _white : SynthPalette.mute);
+    }
+    p.ctext(ph > 1.2 ? 'BROKEN!' : 'FIND IT', 32, 32, ph > 1.2 ? _bad : _dim);
+  }
+
+  // A sum, then TRUE or FALSE stamped under it.
+  static void _trueFalse(_Px p, double t, Color ac) {
+    const qs = [('3+4=8', false), ('5+2=7', true), ('9-3=5', false), ('6+6=12', true)];
+    final (q, ok) = qs[(t / 1.4).floor() % 4];
+    p.ctext(q, 32, 9, _white);
+    if (t % 1.4 > .7) p.ctext(ok ? 'TRUE' : 'FALSE', 32, 22, ok ? _good : _bad);
+  }
+
+  // Four pads light up in a sequence, then it's your turn.
+  static void _echo(_Px p, double t, Color ac) {
+    const cols = [SynthPalette.green, SynthPalette.magenta, SynthPalette.amber, SynthPalette.cyan];
+    const seq = [0, 2, 1, 3, 2, 0];
+    final k = (t * 2.5).floor() % (seq.length + 2), on = k < seq.length ? seq[k] : -1;
+    const pads = [(18.0, 6.0), (34.0, 6.0), (18.0, 21.0), (34.0, 21.0)];
+    for (var i = 0; i < 4; i++) {
+      final (x, y) = pads[i];
+      p.rect(x, y, 13, 12, i == on ? cols[i] : cols[i].withValues(alpha: .25));
+      if (i == on) p.rect(x + 2, y + 2, 4, 3, _white);
+    }
+    p.ctext(k >= seq.length ? 'YOU' : 'WATCH', 57, 33, _dim);
+  }
+
+  // RAUA swaps itself into AURA.
+  static void _unscramble(_Px p, double t, Color ac) {
+    const word = 'AURA';
+    const from = [1, 0, 3, 2];
+    final ph = (t % 3) / 3, k = ((ph - .3) * 3).clamp(0.0, 1.0);
+    for (var i = 0; i < 4; i++) {
+      final x = 8 + (from[i] + (i - from[i]) * k) * 13;
+      final y = 14 + math.sin(k * math.pi) * -6 * (i.isOdd ? 1 : -1);
+      p.rect(x, y, 11, 12, k >= 1 ? ac : _panel);
+      p.text(word[i], x + 4, y + 4, k >= 1 ? const Color(0xFF12052A) : SynthPalette.ice);
+    }
+    if (ph > .7) p.ctext('NICE', 32, 33, _good);
+  }
+
+  // Dots flash for a blink… how many?
+  static void _dots(_Px p, double t, Color ac) {
+    final round = (t / 2).floor(), ph = t % 2;
+    final n = 4 + (_rnd(round.toDouble()) * 6).floor();
+    if (ph < .6) {
+      for (var i = 0; i < n; i++) {
+        p.disc(6 + _rnd(round * 9.0 + i) * 52, 4 + _rnd(round * 7.0 + i * 3) * 24, 1.5, ac);
+      }
+    } else {
+      p.ctext('HOW MANY?', 32, 8, _dim);
+      if (ph > 1.2) p.ctext('$n', 32, 20, _white, scale: 2);
+    }
+  }
+
+  // Two numbers pair up to hit the target.
+  static void _sum(_Px p, double t, Color ac) {
+    const nums = [3, 8, 5, 2, 7];
+    final ph = t % 2.4;
+    p.ctext('= 10', 32, 3, _gold);
+    for (var i = 0; i < nums.length; i++) {
+      final x = 4.0 + i * 12, hit = ph > 1 && (i == 0 || i == 4);
+      p.rect(x, 18, 10, 11, hit ? ac : _panel);
+      p.ctext('${nums[i]}', x + 5, 21, hit ? _white : SynthPalette.mute);
+    }
+    if (ph > 1) {
+      for (var x = 9.0; x < 57; x += 2) {
+        p.rect(x, 32, 1, 1, _gold);
+      }
+      p.rect(9, 30, 1, 3, _gold);
+      p.rect(56, 30, 1, 3, _gold);
+    }
+  }
+}
+
+double _rnd(double n) {
+  final x = math.sin(n * 127.1) * 43758.5453;
+  return x - x.floorToDouble();
+}
+
+/// Tiny drawing helper on the 64×40 grid: hard-edged rects, filled discs and pixel text.
+class _Px {
+  final Canvas canvas;
+  final Paint _paint = Paint()..isAntiAlias = false;
+  _Px(this.canvas);
+
+  void rect(num x, num y, num w, num h, Color c) {
+    _paint
+      ..color = c
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(Rect.fromLTWH(x.floorToDouble(), y.floorToDouble(), w.floorToDouble(), h.floorToDouble()), _paint);
+  }
+
+  void stroke(Rect r, Color c) {
+    canvas.drawRect(
+      r,
+      Paint()
+        ..color = c
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..isAntiAlias = false,
+    );
+  }
+
+  void disc(double x, double y, double r, Color c) {
+    final ri = r.round();
+    for (var j = -ri; j <= ri; j++) {
+      final w = math.sqrt((ri * ri - j * j).toDouble()).round();
+      rect(x - w, y + j, w * 2 + 1, 1, c);
+    }
+  }
+
+  void text(String s, num x, num y, Color c, {double scale = 1}) =>
+      paintPixelText(canvas, s, Offset(x.floorToDouble(), y.floorToDouble()), _paint..color = c, scale: scale);
+
+  void ctext(String s, num cx, num y, Color c, {double scale = 1}) =>
+      text(s, (cx - pixelTextWidth(s) * scale / 2).round(), y, c, scale: scale);
+}
+
+/// A game's pixel screen with CRT scanlines, sized by its parent.
+class GameScreen extends StatelessWidget {
+  final String gameId;
+  final Color accent;
+  final ValueListenable<double> time;
+  final double offset;
+  final BorderRadius radius;
+
+  const GameScreen({
+    super.key,
+    required this.gameId,
+    required this.accent,
+    required this.time,
+    this.offset = 0,
+    this.radius = const BorderRadius.all(Radius.circular(8)),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: radius,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: GameScreenPainter(gameId: gameId, accent: accent, time: time, offset: offset),
+          foregroundPainter: const ScanlinePainter(),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
+
+/// CRT scanlines and a soft vignette over a screen.
+class ScanlinePainter extends CustomPainter {
+  final double opacity;
+  const ScanlinePainter({this.opacity = .28});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()..color = Colors.black.withValues(alpha: opacity);
+    for (var y = 0.0; y < size.height; y += 3) {
+      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 1), line);
+    }
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          radius: .85,
+          colors: [Colors.transparent, Colors.black.withValues(alpha: .5)],
+          stops: const [.6, 1],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(ScanlinePainter old) => old.opacity != opacity;
+}

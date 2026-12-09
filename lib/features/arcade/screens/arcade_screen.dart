@@ -1,5 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../../../shared/theme/app_text_styles.dart';
+
+import '../retro/arcade_clock.dart';
+import '../retro/mini_screens.dart';
+import '../retro/pixel_font.dart';
+import '../retro/retro_palette.dart';
+import '../retro/retro_widgets.dart';
 import '../services/arcade_progress_service.dart';
 import '../services/arcade_score_api.dart';
 import '../widgets/game_card.dart';
@@ -98,6 +104,21 @@ List<GameCardData> arcadeGamesFor({
   return games;
 }
 
+/// The daily pick: one game per calendar day, the same for everyone (a hash of the date).
+class ArcadeScreenPick {
+  ArcadeScreenPick._();
+
+  static GameCardData? of(List<GameCardData> games, DateTime day) {
+    if (games.isEmpty) return null;
+    final key = '${day.year}-${day.month}-${day.day}';
+    var h = 7;
+    for (final c in key.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    return games[h % games.length];
+  }
+}
+
 class ArcadeScreen extends StatefulWidget {
   final String? initialCategory;
   const ArcadeScreen({super.key, this.initialCategory});
@@ -113,15 +134,6 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
   final _search = TextEditingController();
   ArcadeSort _sort = ArcadeSort.featured;
 
-  static const _bg = Color(0xFF070B18);
-  static const _surfaceElevated = Color(0xFF18203A);
-  static const _border = Color(0xFF293455);
-  static const _text = Color(0xFFF7F8FF);
-  static const _textMuted = Color(0xFF9CA8C7);
-  static const _violet = Color(0xFF8C6CFF);
-  static const _cyan = Color(0xFF48D7FF);
-  static const _warning = Color(0xFFFFCE67);
-  static const _accent = Color(0xFF7B2CBF);
 
   @override
   void initState() {
@@ -205,10 +217,132 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
     shown.value = value;
   }
 
+  /// Today's daily pick among [games]: the same game for everyone on a given day.
+  static GameCardData? dailyPickOf(List<GameCardData> games, {DateTime? now}) => ArcadeScreenPick.of(games, now ?? DateTime.now());
+
+  /// The pre-game sheet: the game's screen, the player's high score and what's left to win,
+  /// then INSERT COIN to start.
+  void _openSheet(GameCardData game) {
+    final best = _progress.bestScores[game.id] ?? 0;
+    final ac = GameCard.accentOf(game);
+    final time = ArcadeClock.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: SynthPalette.panel,
+      barrierColor: Colors.black.withValues(alpha: .7),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+      builder:
+          (sheetContext) => SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(color: SynthPalette.line, borderRadius: BorderRadius.circular(3)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.black, width: 3),
+                      boxShadow: [BoxShadow(color: ac, spreadRadius: 2), BoxShadow(color: ac.withValues(alpha: .4), blurRadius: 24)],
+                    ),
+                    child: AspectRatio(
+                      aspectRatio: 64 / 40,
+                      child: GameScreen(gameId: game.id, accent: ac, time: time, radius: BorderRadius.circular(11)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '${game.eyebrow} · ${game.category == 'Aura IQ' ? 'BRAIN' : 'REFLEX'}',
+                    style: TextStyle(color: ac, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.6, fontFamily: 'SpaceGrotesk'),
+                  ),
+                  Text(
+                    game.title,
+                    style: const TextStyle(color: SynthPalette.ink, fontSize: 25, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(game.description, style: const TextStyle(color: SynthPalette.mute, fontSize: 13.5, fontFamily: 'SpaceGrotesk')),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      _SheetStat(best > 0 ? best.toString().padLeft(3, '0') : '---', 'high score', SynthPalette.amber),
+                      const SizedBox(width: 8),
+                      _SheetStat((100 - best).toString().padLeft(3, '0'), 'Aura left', SynthPalette.green),
+                      const SizedBox(width: 8),
+                      _SheetStat(
+                        _progress.completedToday.contains(game.id) ? 'YES' : 'NO',
+                        'played today',
+                        SynthPalette.ice,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                    decoration: BoxDecoration(
+                      color: SynthPalette.purple.withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: SynthPalette.purple.withValues(alpha: .5), width: 2),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(best > 0 ? '🎯' : '✨', style: const TextStyle(fontSize: 22)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: best > 0 ? 'Beat $best → up to +${100 - best} Aura\n' : 'First run = free Aura\n',
+                                  style: const TextStyle(color: SynthPalette.ink, fontWeight: FontWeight.w700),
+                                ),
+                                TextSpan(
+                                  text:
+                                      best > 0
+                                          ? 'Every point over your best is Aura in the bag.'
+                                          : 'Whatever you score is yours, up to 100.',
+                                  style: const TextStyle(color: SynthPalette.mute, fontSize: 12),
+                                ),
+                              ],
+                            ),
+                            style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 13.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _PressButton(
+                    key: const Key('arcade-insert-coin'),
+                    label: '🪙  INSERT COIN · ${best > 0 ? 'RUN IT' : 'PLAY'}',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      _openGame(game.id);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_loaded) {
-      return const Scaffold(backgroundColor: _bg, body: Center(child: CircularProgressIndicator(color: _accent)));
+      return const Scaffold(
+        backgroundColor: SynthPalette.page,
+        body: Center(child: CircularProgressIndicator(color: SynthPalette.magenta)),
+      );
     }
 
     final category = _category;
@@ -216,242 +350,653 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
     final shownGames = arcadeGamesFor(category: category, query: _search.text, sort: _sort, progress: _progress);
     // Only the best score in each game counts, so the Aura the arcade has paid is their sum.
     final arcadeAura = visibleGames.fold<int>(0, (sum, g) => sum + (_progress.bestScores[g.id] ?? 0));
-    final reflexCount = kArcadeGames.where((g) => g.category == 'Aura Arcade').length;
-    final iqCount = kArcadeGames.where((g) => g.category == 'Aura IQ').length;
-
     final completedVisible = visibleGames.where((g) => _progress.completedToday.contains(g.id)).length;
-
-    final headerAccent = category == 'Aura IQ' ? _cyan : _violet;
-    final eyebrow = category ?? 'AURA ARENA';
-    final title = category ?? 'Daily Arcade';
-    final subtitle =
-        category == 'Aura Arcade'
-            ? '$reflexCount reflex games. One sharper you.'
-            : category == 'Aura IQ'
-            ? '$iqCount brain games. Train your mind daily.'
-            : '${kArcadeGames.length} quick challenges. One sharper you.';
+    final pick = dailyPickOf(visibleGames);
+    final quests = arcadeQuestsFor(_progress);
+    final questsDone = quests.where((q) => q.done).length;
+    final (title1, title2) = switch (category) {
+      'Aura Arcade' => ('AURA', 'ARCADE'),
+      'Aura IQ' => ('AURA', 'IQ'),
+      _ => ('DAILY', 'ARCADE'),
+    };
 
     return Scaffold(
-      backgroundColor: _bg,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 48),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Back button ─────────────────────────────────────────────────
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Icon(Icons.arrow_back_ios_new_rounded, color: headerAccent, size: 22),
-              ),
-              const SizedBox(height: 18),
-              // ── Header ──────────────────────────────────────────────────────
-              Text(eyebrow.toUpperCase(), style: AppTextStyles.eyebrow.copyWith(color: headerAccent)),
-              const SizedBox(height: 10),
-              Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.heroTitle.copyWith(color: _text),
-              ),
-              const SizedBox(height: 8),
-              Text(subtitle, style: const TextStyle(color: _textMuted, fontSize: 16, fontFamily: 'SpaceGrotesk')),
-
-              // ── Daily Pulse card ────────────────────────────────────────────
-              const SizedBox(height: 26),
-              Container(
-                constraints: const BoxConstraints(minHeight: 92),
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: _surfaceElevated,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: _border),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      backgroundColor: SynthPalette.page,
+      body: ArcadeClock(
+        child: Builder(
+          builder: (context) {
+            final time = ArcadeClock.of(context);
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 48),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
                       children: [
-                        Text('DAILY PULSE', style: AppTextStyles.eyebrow.copyWith(color: headerAccent)),
-                        const SizedBox(height: 7),
-                        Text(
-                          '$completedVisible / ${visibleGames.length} complete',
-                          style: const TextStyle(
-                            color: _text,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'SpaceGrotesk',
+                        Semantics(
+                          button: true,
+                          label: 'Back',
+                          child: GestureDetector(
+                            onTap: () => Navigator.maybePop(context),
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: SynthPalette.surface,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: SynthPalette.line, width: 2),
+                              ),
+                              child: const Icon(Icons.arrow_back_ios_new_rounded, color: SynthPalette.ice, size: 18),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$arcadeAura / ${visibleGames.length * 100} Aura earned',
-                          key: const Key('arcade-aura-total'),
-                          style: const TextStyle(color: _warning, fontSize: 13, fontFamily: 'SpaceGrotesk'),
+                        const Spacer(),
+                        const PixelText('1UP', scale: 2, color: SynthPalette.ice),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+
+                    // ── Marquee: title, HUD and the daily pick ─────────────────────────
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: SynthPalette.marqueeSky,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: Colors.black, width: 3),
+                        boxShadow: [
+                          const BoxShadow(color: SynthPalette.magenta, spreadRadius: 3),
+                          const BoxShadow(color: Colors.black, spreadRadius: 6),
+                          BoxShadow(color: SynthPalette.magenta.withValues(alpha: .45), blurRadius: 26, spreadRadius: 2),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(19),
+                        child: Stack(
+                          children: [
+                            const Positioned(top: 18, left: 0, right: 0, child: Center(child: Opacity(opacity: .32, child: SynthSun()))),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  MarqueeBulbs(time: time),
+                                  const SizedBox(height: 12),
+                                  Center(
+                                    child: PixelText(title1, scale: 4, gradient: SynthPalette.titleFill, shadow: const Color(0xFF5A0A52)),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Center(
+                                    child: PixelText(title2, scale: 4, gradient: SynthPalette.titleFill, shadow: const Color(0xFF5A0A52)),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '${visibleGames.length} games · 60 sec each · only your best counts',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: Color(0xFFFFC4EC), fontSize: 12, fontFamily: 'SpaceGrotesk'),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        flex: 5,
+                                        child: _HudBox(
+                                          label: 'AURA',
+                                          icon: PixelSprite.coin(time: time),
+                                          value: PixelText(
+                                            arcadeAura.toString().padLeft(4, '0'),
+                                            key: const Key('arcade-aura-total'),
+                                            scale: 3,
+                                            color: SynthPalette.cyan,
+                                            shadow: Colors.black54,
+                                          ),
+                                          bar: SegmentBar(value: arcadeAura, max: visibleGames.length * 100, color: SynthPalette.cyan),
+                                          semantics: '$arcadeAura of ${visibleGames.length * 100} Aura earned',
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        flex: 4,
+                                        child: _HudBox(
+                                          label: 'STREAK',
+                                          icon: PixelSprite.flame(time: time),
+                                          value: PixelText(
+                                            _progress.currentStreak.toString().padLeft(2, '0'),
+                                            key: const Key('arcade-streak'),
+                                            scale: 3,
+                                            color: SynthPalette.magenta,
+                                            shadow: Colors.black54,
+                                          ),
+                                          bar: SegmentBar(value: _progress.currentStreak, max: 7, color: SynthPalette.magenta),
+                                          semantics: '${_progress.currentStreak} day streak',
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        flex: 4,
+                                        child: _HudBox(
+                                          label: 'TODAY',
+                                          value: PixelText(
+                                            '${completedVisible.toString().padLeft(2, '0')}/${visibleGames.length}',
+                                            key: const Key('arcade-today'),
+                                            scale: 2,
+                                            color: SynthPalette.violet,
+                                            shadow: Colors.black54,
+                                          ),
+                                          bar: SegmentBar(value: completedVisible, max: visibleGames.length, color: SynthPalette.violet),
+                                          semantics: '$completedVisible of ${visibleGames.length} played today',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (pick != null) ...[
+                                    const SizedBox(height: 12),
+                                    _DailyPick(
+                                      game: pick,
+                                      best: _progress.bestScores[pick.id] ?? 0,
+                                      done: _progress.completedToday.contains(pick.id),
+                                      time: time,
+                                      onPlay: () => _openSheet(pick),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // ── Quest Road ──────────────────────────────────────────────────────
+                    const SizedBox(height: 18),
+                    Container(
+                      key: const Key('arcade-quests'),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: SynthPalette.panel,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: SynthPalette.magenta.withValues(alpha: .45), width: 2),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              const PixelText('QUEST ROAD', scale: 2, color: SynthPalette.magenta, shadow: Colors.black),
+                              const Spacer(),
+                              Text(
+                                '$questsDone/4 · resets at midnight',
+                                key: const Key('arcade-quests-done'),
+                                style: const TextStyle(color: SynthPalette.mute, fontSize: 11.5, fontFamily: 'SpaceGrotesk'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.black, width: 2),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: AspectRatio(
+                                aspectRatio: 96 / 30,
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween(end: questsDone.toDouble()),
+                                  duration: Duration(milliseconds: 500 * (questsDone == 0 ? 1 : questsDone)),
+                                  builder:
+                                      (_, hero, _) => CustomPaint(
+                                        painter: QuestRoadPainter(hero: hero, done: questsDone, time: time),
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          for (var row = 0; row < 2; row++)
+                            Padding(
+                              padding: EdgeInsets.only(bottom: row == 0 ? 6 : 0),
+                              child: Row(
+                                children: [
+                                  for (var col = 0; col < 2; col++) ...[
+                                    if (col == 1) const SizedBox(width: 6),
+                                    Expanded(child: _QuestTile(index: row * 2 + col, quest: quests[row * 2 + col])),
+                                  ],
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+
+                    // ── Filters, search, sort ───────────────────────────────────────────
+                    const SizedBox(height: 18),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final (label, value) in const [('All', null), ('⚡ Reflex', 'Aura Arcade'), ('🧠 Brain', 'Aura IQ')])
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8, bottom: 4),
+                              child: _Chip(
+                                key: Key('arcade-filter-${value ?? 'all'}'),
+                                label: label,
+                                selected: _category == value,
+                                onTap: () => setState(() => _category = value),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const Key('arcade-search'),
+                            controller: _search,
+                            onChanged: (_) => setState(() {}),
+                            cursorColor: SynthPalette.cyan,
+                            style: const TextStyle(color: SynthPalette.ink, fontFamily: 'SpaceGrotesk'),
+                            decoration: InputDecoration(
+                              hintText: 'Search games',
+                              hintStyle: const TextStyle(color: SynthPalette.dim),
+                              prefixIcon: const Icon(Icons.search_rounded, color: SynthPalette.dim),
+                              suffixIcon:
+                                  _search.text.isEmpty
+                                      ? null
+                                      : IconButton(
+                                        key: const Key('arcade-search-clear'),
+                                        tooltip: 'Clear search',
+                                        icon: const Icon(Icons.close_rounded, color: SynthPalette.mute),
+                                        onPressed: () => setState(_search.clear),
+                                      ),
+                              filled: true,
+                              fillColor: SynthPalette.surface,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: SynthPalette.line, width: 2),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: SynthPalette.cyan, width: 2),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        PopupMenuButton<ArcadeSort>(
+                          key: const Key('arcade-sort'),
+                          tooltip: 'Sort games',
+                          initialValue: _sort,
+                          color: SynthPalette.surface,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          onSelected: (s) => setState(() => _sort = s),
+                          itemBuilder:
+                              (_) => [
+                                for (final s in ArcadeSort.values)
+                                  PopupMenuItem(
+                                    key: Key('arcade-sort-${s.name}'),
+                                    value: s,
+                                    child: Text(s.label, style: const TextStyle(color: SynthPalette.ink, fontFamily: 'SpaceGrotesk')),
+                                  ),
+                              ],
+                          child: Container(
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              color: SynthPalette.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: SynthPalette.line, width: 2),
+                              boxShadow: const [BoxShadow(color: SynthPalette.line, offset: Offset(0, 3))],
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.swap_vert_rounded, color: SynthPalette.mute, size: 18),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _sort.label,
+                                  style: const TextStyle(color: SynthPalette.ink, fontSize: 12, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk'),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-                      decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.circular(16)),
-                      child: Column(
-                        children: [
-                          Text(
-                            '${_progress.streak}',
-                            style: const TextStyle(
-                              color: _warning,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              fontFamily: 'ClashDisplay',
-                              wordSpacing: 5,
-                            ),
-                          ),
-                          const Text(
-                            'DAY STREAK',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 8,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1,
-                              fontFamily: 'SpaceGrotesk',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
 
-              // ── Filter, search, sort ────────────────────────────────────────
-              const SizedBox(height: 18),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final (label, value) in const [('All', null), ('Reflex', 'Aura Arcade'), ('Brain', 'Aura IQ')])
+                    // ── SELECT GAME: the cabinet wall ──────────────────────────────────
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        _Blink(time: time, child: const PixelText('>', scale: 2, color: SynthPalette.amber)),
+                        const SizedBox(width: 6),
+                        const PixelText('SELECT GAME', scale: 2, color: SynthPalette.ink, shadow: Colors.black),
+                        const Spacer(),
+                        Text(
+                          '${shownGames.length} shown · ${visibleGames.length - completedVisible} left today',
+                          style: const TextStyle(color: SynthPalette.mute, fontSize: 11.5, fontFamily: 'SpaceGrotesk'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (shownGames.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: _Chip(
-                          key: Key('arcade-filter-${value ?? 'all'}'),
-                          label: label,
-                          selected: _category == value,
-                          onTap: () => setState(() => _category = value),
+                        padding: const EdgeInsets.symmetric(vertical: 40),
+                        child: Center(
+                          child: Text(
+                            'No games match "${_search.text.trim()}"',
+                            key: const Key('arcade-empty'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: SynthPalette.mute, fontSize: 15, fontFamily: 'SpaceGrotesk'),
+                          ),
+                        ),
+                      ),
+                    for (var i = 0; i < shownGames.length; i += 2)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (var j = i; j < i + 2; j++) ...[
+                              if (j > i) const SizedBox(width: 12),
+                              Expanded(
+                                child:
+                                    j < shownGames.length
+                                        ? GameCard(
+                                          key: Key('arcade-game-${shownGames[j].id}'),
+                                          game: shownGames[j],
+                                          bestScore: _progress.bestScores[shownGames[j].id] ?? 0,
+                                          completed: _progress.completedToday.contains(shownGames[j].id),
+                                          dailyPick: shownGames[j].id == pick?.id,
+                                          onTap: () => _openSheet(shownGames[j]),
+                                        )
+                                        : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              Row(
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// One HUD counter in the marquee: a pixel label, an icon and number, and a segment bar.
+class _HudBox extends StatelessWidget {
+  final String label;
+  final Widget? icon;
+  final Widget value;
+  final Widget bar;
+  final String semantics;
+  const _HudBox({required this.label, this.icon, required this.value, required this.bar, required this.semantics});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: semantics,
+    excludeSemantics: true,
+    child: Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF07021A),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SynthPalette.line, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PixelText(label, scale: 2, color: const Color(0xFFFF9EE0)),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 21,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(children: [if (icon != null) ...[icon!, const SizedBox(width: 6)], value]),
+            ),
+          ),
+          const SizedBox(height: 7),
+          bar,
+        ],
+      ),
+    ),
+  );
+}
+
+/// The daily pick inside the marquee: its live screen, the name, INSERT COIN, and ▶.
+class _DailyPick extends StatelessWidget {
+  final GameCardData game;
+  final int best;
+  final bool done;
+  final ValueListenable<double> time;
+  final VoidCallback onPlay;
+  const _DailyPick({required this.game, required this.best, required this.done, required this.time, required this.onPlay});
+
+  @override
+  Widget build(BuildContext context) {
+    final ac = GameCard.accentOf(game);
+    return GestureDetector(
+      key: const Key('arcade-daily-pick'),
+      onTap: onPlay,
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF07021A),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: SynthPalette.cyan, width: 2),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 100,
+              height: 62,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [BoxShadow(color: ac, spreadRadius: 1.5)],
+                ),
+                child: GameScreen(gameId: game.id, accent: ac, time: time, radius: BorderRadius.circular(10)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('arcade-search'),
-                      controller: _search,
-                      onChanged: (_) => setState(() {}),
-                      style: const TextStyle(color: _text, fontFamily: 'SpaceGrotesk'),
-                      decoration: InputDecoration(
-                        hintText: 'Search games',
-                        hintStyle: const TextStyle(color: _textMuted),
-                        prefixIcon: const Icon(Icons.search_rounded, color: _textMuted),
-                        suffixIcon:
-                            _search.text.isEmpty
-                                ? null
-                                : IconButton(
-                                  key: const Key('arcade-search-clear'),
-                                  tooltip: 'Clear search',
-                                  icon: const Icon(Icons.close_rounded, color: _textMuted),
-                                  onPressed: () => setState(_search.clear),
-                                ),
-                        filled: true,
-                        fillColor: _surfaceElevated,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: _border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: _border),
-                        ),
-                      ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(color: SynthPalette.magenta, borderRadius: BorderRadius.circular(6)),
+                    child: const Text(
+                      '★ DAILY PICK',
+                      style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: .8, fontFamily: 'SpaceGrotesk'),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  PopupMenuButton<ArcadeSort>(
-                    key: const Key('arcade-sort'),
-                    tooltip: 'Sort games',
-                    initialValue: _sort,
-                    color: _surfaceElevated,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    onSelected: (s) => setState(() => _sort = s),
-                    itemBuilder:
-                        (_) => [
-                          for (final s in ArcadeSort.values)
-                            PopupMenuItem(
-                              key: Key('arcade-sort-${s.name}'),
-                              value: s,
-                              child: Text(s.label, style: const TextStyle(color: _text, fontFamily: 'SpaceGrotesk')),
-                            ),
-                        ],
-                    child: Container(
-                      height: 48,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: _surfaceElevated,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: _border),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.sort_rounded, color: _textMuted, size: 18),
-                          const SizedBox(width: 6),
-                          Text(
-                            _sort.label,
-                            style: const TextStyle(color: _text, fontSize: 12, fontFamily: 'SpaceGrotesk'),
-                          ),
-                        ],
-                      ),
-                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    game.title,
+                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
                   ),
+                  Text(
+                    done
+                        ? 'done today · best $best'
+                        : best > 0
+                        ? 'best $best · +${100 - best} left'
+                        : '+100 Aura waiting',
+                    style: const TextStyle(color: Color(0xFFFFC4EC), fontSize: 11, fontFamily: 'SpaceGrotesk'),
+                  ),
+                  const SizedBox(height: 4),
+                  _Blink(time: time, child: const PixelText('INSERT COIN', scale: 2, color: SynthPalette.cyan)),
                 ],
               ),
+            ),
+            const SizedBox(width: 6),
+            _PressButton(key: const Key('arcade-pick-play'), label: '▶', onTap: onPlay, compact: true),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-              // ── Game list ───────────────────────────────────────────────────
-              const SizedBox(height: 16),
-              if (shownGames.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: Center(
-                    child: Text(
-                      'No games match "${_search.text.trim()}"',
-                      key: const Key('arcade-empty'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk'),
-                    ),
-                  ),
-                ),
-              ...shownGames.map(
-                (game) => Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: GameCard(
-                    key: Key('arcade-game-${game.id}'),
-                    game: game,
-                    bestScore: _progress.bestScores[game.id] ?? 0,
-                    completed: _progress.completedToday.contains(game.id),
-                    onTap: () => _openGame(game.id),
-                  ),
-                ),
+/// A quest in the Quest Road's 2×2 list.
+class _QuestTile extends StatelessWidget {
+  final int index;
+  final ArcadeQuest quest;
+  const _QuestTile({required this.index, required this.quest});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '${quest.label}${quest.done ? ', done' : ''}',
+    excludeSemantics: true,
+    child: Container(
+      key: Key('arcade-quest-$index${quest.done ? '-done' : ''}'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      decoration: BoxDecoration(
+        color: SynthPalette.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: quest.done ? SynthPalette.green.withValues(alpha: .6) : SynthPalette.line, width: 2),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 18,
+            height: 18,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: quest.done ? SynthPalette.green : Colors.transparent,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: quest.done ? SynthPalette.green : SynthPalette.dim, width: 2),
+            ),
+            child: Text(
+              quest.done ? '✓' : '${index + 1}',
+              style: TextStyle(
+                color: quest.done ? const Color(0xFF03170E) : SynthPalette.mute,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'SpaceGrotesk',
               ),
-            ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              quest.label,
+              style: TextStyle(
+                color: quest.done ? SynthPalette.mute : SynthPalette.ink,
+                decoration: quest.done ? TextDecoration.lineThrough : null,
+                fontSize: 11.5,
+                height: 1.25,
+                fontFamily: 'SpaceGrotesk',
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A pre-game sheet stat: a pixel number over a label.
+class _SheetStat extends StatelessWidget {
+  final String value;
+  final String label;
+  final Color color;
+  const _SheetStat(this.value, this.label, this.color);
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      decoration: BoxDecoration(
+        color: SynthPalette.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SynthPalette.line, width: 2),
+      ),
+      child: Column(
+        children: [
+          PixelText(value, scale: 3, color: color),
+          const SizedBox(height: 4),
+          Text(label, style: const TextStyle(color: SynthPalette.mute, fontSize: 10.5, fontFamily: 'SpaceGrotesk')),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A chunky arcade button that sinks when pressed.
+class _PressButton extends StatefulWidget {
+  final String label;
+  final VoidCallback onTap;
+  final bool compact;
+  const _PressButton({super.key, required this.label, required this.onTap, this.compact = false});
+
+  @override
+  State<_PressButton> createState() => _PressButtonState();
+}
+
+class _PressButtonState extends State<_PressButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final drop = _down ? 4.0 : 0.0;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 60),
+          height: widget.compact ? 44 : 54,
+          width: widget.compact ? 48 : null,
+          margin: EdgeInsets.only(top: drop, bottom: 4 - drop),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: SynthPalette.cyan,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF001418), width: 3),
+            boxShadow: [BoxShadow(color: const Color(0xFF04707F), offset: Offset(0, 4 - drop))],
+          ),
+          child: Text(
+            widget.label,
+            style: const TextStyle(
+              color: Color(0xFF001418),
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+              fontFamily: 'SpaceGrotesk',
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Blinks its child like an arcade attract screen (steady when motion is reduced).
+class _Blink extends StatelessWidget {
+  final ValueListenable<double> time;
+  final Widget child;
+  const _Blink({required this.time, required this.child});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+    valueListenable: time,
+    builder: (_, t, c) => Opacity(opacity: (t * 2).floor().isEven ? 1 : .15, child: c),
+    child: child,
+  );
 }
 
 class _Chip extends StatelessWidget {
@@ -469,19 +1014,21 @@ class _Chip extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          duration: const Duration(milliseconds: 120),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFF4F1FF) : const Color(0xFF18203A),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: selected ? Colors.transparent : const Color(0xFF293455)),
+            color: selected ? SynthPalette.magenta : SynthPalette.panel,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: selected ? Colors.black : SynthPalette.line, width: 2),
+            boxShadow: [BoxShadow(color: selected ? Colors.black : SynthPalette.line, offset: const Offset(0, 3))],
           ),
           child: Text(
-            label,
+            label.toUpperCase(),
             style: TextStyle(
-              color: selected ? const Color(0xFF120C22) : const Color(0xFF9CA8C7),
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? Colors.white : SynthPalette.mute,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .6,
               fontFamily: 'SpaceGrotesk',
             ),
           ),
