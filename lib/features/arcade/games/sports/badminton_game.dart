@@ -183,10 +183,11 @@ class _BadmintonGameState extends State<BadmintonGame> with SingleTickerProvider
       board: SportsBoard(
         boardKey: const Key('badminton-board'),
         onSize: (s) {
-          // Keep the player the same distance from the bottom if the board changes height.
+          // If the board changes height (the result panel opens), keep the player at the same
+          // place on it, and on their own side.
           final was = _vb.ready ? _vb.height : null;
           _vb = VBoard(s);
-          _me = was == null ? Offset(195, _vb.height - 120) : _me.translate(0, _vb.height - was);
+          _me = was == null ? Offset(195, _vb.height - 120) : Offset(_me.dx, (_me.dy * _vb.height / was).clamp(_net + 30, _floor));
         },
         onDown: _down,
         onMove: _move,

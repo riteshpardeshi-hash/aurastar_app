@@ -187,10 +187,11 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
       board: SportsBoard(
         boardKey: const Key('kabaddi-board'),
         onSize: (s) {
-          // Keep the player the same distance from the bottom if the board changes height.
+          // If the board changes height (the result panel opens), keep the player at the same
+          // place on it, and on their own side.
           final was = _vb.ready ? _vb.height : null;
           _vb = VBoard(s);
-          _me = was == null ? Offset(195, _vb.height - 80) : _me.translate(0, _vb.height - was);
+          _me = was == null ? Offset(195, _vb.height - 80) : Offset(_me.dx, (_me.dy * _vb.height / was).clamp(50.0, _vb.height - 40));
         },
         onDown: _down,
         onMove: _move,
