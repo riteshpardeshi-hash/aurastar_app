@@ -22,7 +22,7 @@ class KabaddiRaidGame extends StatefulWidget {
 }
 
 /// Whether the raider is tackled: [touching] defenders on them now, held for [heldFor] seconds.
-bool kabaddiTackled(int touching, double heldFor) => touching >= 2 || (touching == 1 && heldFor > .45);
+bool kabaddiTackled(int touching, double heldFor) => touching >= 2 || (touching == 1 && heldFor > .55);
 
 class _Defender {
   final Offset home;
@@ -53,7 +53,7 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
     _defenders.clear();
     for (var i = 0; i < 5; i++) {
       final a = pi * (.15 + i * .175);
-      _defenders.add(_Defender(Offset(195 - cos(a) * 140, 130 + sin(a) * 120 + _rng.nextDouble() * 20), 125 + _rng.nextDouble() * 55));
+      _defenders.add(_Defender(Offset(195 - cos(a) * 140, 130 + sin(a) * 120 + _rng.nextDouble() * 20), 110 + _rng.nextDouble() * 45));
     }
     _me = Offset(195, _vb.ready ? _vb.height - 80 : 560);
     _crossed = _bonus = false;
@@ -146,7 +146,7 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
     }
     var touching = 0;
     for (final d in _defenders) {
-      final near = (d.at - _me).distance < 120;
+      final near = (d.at - _me).distance < 100;
       final goal = near ? _me : d.home;
       final v = goal - d.at, speed = (near ? d.pace : 90) * dt;
       if (v.distance > 1) d.at += v / v.distance * min(speed, v.distance);
@@ -187,10 +187,11 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
       board: SportsBoard(
         boardKey: const Key('kabaddi-board'),
         onSize: (s) {
-          // Keep the player the same distance from the bottom if the board changes height.
+          // If the board changes height (the result panel opens), keep the player at the same
+          // place on it, and on their own side.
           final was = _vb.ready ? _vb.height : null;
           _vb = VBoard(s);
-          _me = was == null ? Offset(195, _vb.height - 80) : _me.translate(0, _vb.height - was);
+          _me = was == null ? Offset(195, _vb.height - 80) : Offset(_me.dx, (_me.dy * _vb.height / was).clamp(50.0, _vb.height - 40));
         },
         onDown: _down,
         onMove: _move,

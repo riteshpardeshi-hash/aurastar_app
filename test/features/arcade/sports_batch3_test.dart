@@ -70,12 +70,17 @@ void main() {
     expect(boxingSlips(-1, 1), isTrue);
     expect(boxingSlips(1, 1), isFalse);
     expect(boxingSlips(0, 1), isFalse);
+    // A slip made in the wind-up holds until the punch; at other times it wears off.
+    expect(boxingSlipFades(BoxerState.windUp), isFalse);
+    expect(boxingSlipFades(BoxerState.guard), isTrue);
+    expect(boxingSlipFades(BoxerState.open), isTrue);
   });
 
   test('kabaddi: two defenders, or one holding on, is a tackle', () {
     expect(kabaddiTackled(2, 0), isTrue);
     expect(kabaddiTackled(1, .2), isFalse);
-    expect(kabaddiTackled(1, .5), isTrue);
+    expect(kabaddiTackled(1, .5), isFalse);
+    expect(kabaddiTackled(1, .6), isTrue);
     expect(kabaddiTackled(0, 1), isFalse);
   });
 
@@ -149,6 +154,41 @@ void main() {
     final scores = await open(tester, 'kabaddi-raid');
     await run(tester, 45, scores);
     expect(scores, [0]);
+  });
+
+  // On the phone (10 Dec 2026) raids were almost always tackled: a straight run to the bonus line
+  // scored in 1 game of 10. A player who keeps moving must be able to score.
+  testWidgets('Kabaddi Raid: running to the bonus line and back scores', (tester) async {
+    var scored = 0;
+    for (var game = 0; game < 4; game++) {
+      final scores = <int>[];
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: kArcadeGameScreens['kabaddi-raid']!(0, () {}, scores.add)));
+      await tester.tap(find.byKey(const Key('arcade-start')));
+      await tester.pump(const Duration(milliseconds: 50));
+      final board = tester.getRect(find.byKey(const Key('kabaddi-board')));
+      final k = board.width / 390, h = board.height / k;
+      Offset at(double x, double y) => board.topLeft + Offset(x * k, y * k);
+      Future<void> hold(double s) async {
+        for (var i = 0; i < s * 20; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      for (var raid = 0; raid < 5 && scores.isEmpty; raid++) {
+        final finger = await tester.startGesture(at(195, h - 80));
+        await finger.moveTo(at(18, h - 100));
+        await hold(.3);
+        await finger.moveTo(at(18, 60));
+        await hold(2.6);
+        await finger.moveTo(at(18, h - 40));
+        await hold(2.6);
+        await finger.up();
+        await hold(1.5);
+      }
+      await run(tester, 20, scores);
+      if (scores.single > 0) scored++;
+    }
+    expect(scored, greaterThan(0));
   });
 
   testWidgets('Gully Catch: three drops end the innings', (tester) async {

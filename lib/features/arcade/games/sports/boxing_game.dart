@@ -33,6 +33,11 @@ int boxingPoints(BoxerState state) => switch (state) {
 /// Whether a dodge to [dodge] (−1 left, 1 right, 0 none) slips a punch thrown at [side].
 bool boxingSlips(int dodge, int side) => dodge != 0 && dodge != side;
 
+/// Whether a slip wears off while the other boxer is in [state]. A slip made during his wind-up
+/// holds until his punch lands, however early you saw the glow: it used to wear off after
+/// 0.45 s, so a quick reaction to a 0.7 s wind-up was still hit (phone test, 10 Dec 2026).
+bool boxingSlipFades(BoxerState state) => state != BoxerState.windUp;
+
 class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateMixin, WemeTicker {
   static const id = 'boxing', roundFor = 60.0, health = 3;
 
@@ -117,7 +122,7 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
       _endIn = .6;
       _floats.add(WemeFloat('DING DING', Offset(VBoard.width / 2, _vb.height * .2), const Color(0xFFF59E0B)));
     }
-    if (_dodgeFor > 0) {
+    if (_dodgeFor > 0 && boxingSlipFades(_state)) {
       _dodgeFor -= dt;
       if (_dodgeFor <= 0) _dodge = 0;
     }
@@ -127,6 +132,9 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
         case BoxerState.guard:
           _state = BoxerState.windUp;
           _side = _rng.nextBool() ? 1 : -1;
+          // Only a slip made after the glove glows counts: guessing early doesn't pay.
+          _dodge = 0;
+          _dodgeFor = 0;
           _stateFor = max(.42, .7 - _clock / 300);
         case BoxerState.windUp:
           _state = BoxerState.punch;
