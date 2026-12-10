@@ -45,6 +45,13 @@ const _scales = <String, _Scale>{
   'table-tennis': _Scale(70), // +1 a return, +5 a winner
   'free-kick': _Scale(100), // 10 a goal, 15 a top corner, 8 kicks
   'car-racing': _Scale(1400), // a metre each, 20 a boost
+  'badminton': _Scale(60), // 1 a return, 3 a smash, 5 a winner
+  'javelin': _Scale(210), // metres over 3 throws (about 70 each)
+  'long-jump': _Scale(220), // tenths of a metre over 3 jumps (about 7.3 m each)
+  'golf-putt': _Scale(45), // 6 greens: 10 a hole in one, 6 two putts, 3 three, 1 four
+  'boxing': _Scale(90), // 3 a punch while he's open, 1 a jab
+  'kabaddi-raid': _Scale(18), // 5 raids: a touch 1, the bonus line 1
+  'gully-catch': _Scale(150), // 10 a catch + 2 a catch in a row
   // WeMe brand games
   'weme-flavour-catch': _Scale(160), // +5 a right catch, −6 a wrong one
   'weme-pass-the-packet': _Scale(100), // 4–10 a grab, −5 an early tap

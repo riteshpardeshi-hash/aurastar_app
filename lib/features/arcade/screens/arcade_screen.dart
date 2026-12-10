@@ -26,15 +26,22 @@ import '../games/unscramble_game.dart';
 import '../games/dot_count_game.dart';
 import '../games/target_sum_game.dart';
 import '../games/sports/archery_game.dart';
+import '../games/sports/badminton_game.dart';
 import '../games/sports/basketball_game.dart';
 import '../games/sports/bowling_game.dart';
+import '../games/sports/boxing_game.dart';
 import '../games/sports/car_racing_game.dart';
 import '../games/sports/carrom_game.dart';
 import '../games/sports/cricket_super_over_game.dart';
 import '../games/sports/darts_game.dart';
 import '../games/sports/free_kick_game.dart';
 import '../games/sports/goalkeeper_game.dart';
+import '../games/sports/golf_putt_game.dart';
+import '../games/sports/gully_catch_game.dart';
+import '../games/sports/javelin_game.dart';
+import '../games/sports/kabaddi_raid_game.dart';
 import '../games/sports/kite_fight_game.dart';
+import '../games/sports/long_jump_game.dart';
 import '../games/sports/penalty_shootout_game.dart';
 import '../games/sports/rooftop_runner_game.dart';
 import '../games/sports/table_tennis_game.dart';
@@ -76,6 +83,13 @@ final Map<String, ArcadeGameBuilder> kArcadeGameScreens = {
   'table-tennis': (b, back, fin) => TableTennisGame(bestScore: b, onBack: back, onFinish: fin),
   'free-kick': (b, back, fin) => FreeKickGame(bestScore: b, onBack: back, onFinish: fin),
   'car-racing': (b, back, fin) => CarRacingGame(bestScore: b, onBack: back, onFinish: fin),
+  'badminton': (b, back, fin) => BadmintonGame(bestScore: b, onBack: back, onFinish: fin),
+  'javelin': (b, back, fin) => JavelinGame(bestScore: b, onBack: back, onFinish: fin),
+  'long-jump': (b, back, fin) => LongJumpGame(bestScore: b, onBack: back, onFinish: fin),
+  'golf-putt': (b, back, fin) => GolfPuttGame(bestScore: b, onBack: back, onFinish: fin),
+  'boxing': (b, back, fin) => BoxingGame(bestScore: b, onBack: back, onFinish: fin),
+  'kabaddi-raid': (b, back, fin) => KabaddiRaidGame(bestScore: b, onBack: back, onFinish: fin),
+  'gully-catch': (b, back, fin) => GullyCatchGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-flavour-catch': (b, back, fin) => FlavourCatchGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-pass-the-packet': (b, back, fin) => PassThePacketGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-pack-the-crunch': (b, back, fin) => PackTheCrunchGame(bestScore: b, onBack: back, onFinish: fin),

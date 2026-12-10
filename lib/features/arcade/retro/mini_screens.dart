@@ -82,6 +82,13 @@ class GameScreenPainter extends CustomPainter {
     'table-tennis': _tableTennis,
     'free-kick': _freeKick,
     'car-racing': _racing,
+    'badminton': _badminton,
+    'javelin': _javelin,
+    'long-jump': _longJump,
+    'golf-putt': _golf,
+    'boxing': _boxing,
+    'kabaddi-raid': _kabaddi,
+    'gully-catch': _gully,
     'weme-flavour-catch': _wemeCatch,
     'weme-pass-the-packet': _wemePass,
     'weme-pack-the-crunch': _wemePack,
@@ -308,6 +315,102 @@ class GameScreenPainter extends CustomPainter {
     final mx = [32.0, 44.0][lane];
     p.rect(mx - 3, 28, 6, 9, SynthPalette.magenta);
     p.rect(mx - 2, 29, 4, 2, const Color(0xFFFFF7D6));
+  }
+
+  // Badminton: the shuttle arcs over the net; the low one gets smashed.
+  static void _badminton(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 40, const Color(0xFF15803D));
+    p.rect(4, 19, 56, 2, _white);
+    final k = t % 2 / 2, there = k < .5;
+    final q = there ? k * 2 : (k - .5) * 2;
+    final y = there ? 34 - q * 28 : 6 + q * 28;
+    final x = 20 + (there ? q : 1 - q) * 24;
+    p.disc(x, y - math.sin(q * math.pi) * 5, 1, _white);
+    p.disc(30, 4, 2, const Color(0xFF38BDF8));
+    p.disc(x, 35, 2, ac);
+    if (!there && q > .8) p.ctext('SMASH', 32, 24, _gold);
+  }
+
+  // Javelin: the athlete runs to the line and the javelin sails out.
+  static void _javelin(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 28, const Color(0xFF1E1B4B));
+    p.rect(0, 28, 64, 12, const Color(0xFF166534));
+    p.rect(14, 27, 1, 3, _white);
+    final k = t % 2.4 / 2.4;
+    final rx = k < .4 ? 2 + k / .4 * 11 : 13.0;
+    p.rect(rx, 21, 2, 7, ac);
+    if (k > .4) {
+      final q = (k - .4) / .6, x = 14 + q * 44, y = 20 - math.sin(q * math.pi) * 14;
+      p.rect(x - 3, y, 7, 1, _white);
+    }
+    if (k > .95) p.ctext('78M', 46, 2, _gold);
+  }
+
+  // Long Jump: run, take off from the board, land in the sand.
+  static void _longJump(_Px p, double t, Color ac) {
+    p.rect(0, 30, 34, 3, const Color(0xFFB91C1C));
+    p.rect(34, 30, 30, 3, const Color(0xFFFDE68A));
+    p.rect(33, 30, 2, 3, _white);
+    final k = t % 2.2 / 2.2;
+    final x = k < .45 ? 2 + k / .45 * 31 : 33 + (k - .45) / .55 * 24;
+    final y = k < .45 ? 23.0 : 23 - math.sin((k - .45) / .55 * math.pi) * 12;
+    p.rect(x, y, 2, 7, ac);
+    if (k > .9) p.ctext('8.1M', 46, 4, _gold);
+  }
+
+  // Golf Putt: the ball curls across the slope into the cup.
+  static void _golf(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 40, const Color(0xFF22A355));
+    p.disc(46, 8, 2, const Color(0xFF052E16));
+    p.rect(46, 0, 1, 7, _white);
+    p.rect(47, 0, 3, 2, _bad);
+    final k = math.min(1.0, t % 2.4 / 1.8);
+    final x = 16 + k * 30 - math.sin(k * math.pi) * 10, y = 34 - k * 26;
+    if (k < 1) p.disc(x, y, 1, _white);
+    if (k >= 1) p.ctext('IN ONE', 32, 26, _gold);
+  }
+
+  // Boxing: his glove glows, you slip it, then the punches land.
+  static void _boxing(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 40, const Color(0xFF140A0A));
+    p.disc(32, 13, 6, const Color(0xFFC68642));
+    p.rect(26, 19, 12, 12, const Color(0xFFC68642));
+    final k = t % 2 / 2;
+    final glow = k < .4;
+    p.disc(glow ? 44 : 39, 18, 3, glow ? _gold : _bad);
+    p.disc(25, 18, 3, _bad);
+    final punch = k > .55 && (k * 10).floor().isEven;
+    p.disc(punch ? 30 : 22, punch ? 16 : 35, 3, const Color(0xFF2563EB));
+    p.disc(42, 35, 3, const Color(0xFF2563EB));
+    if (k > .55) p.ctext('POW', 52, 4, _gold);
+  }
+
+  // Kabaddi Raid: the raider crosses the line, tags a defender and runs back.
+  static void _kabaddi(_Px p, double t, Color ac) {
+    p.rect(0, 0, 64, 40, const Color(0xFFB45309));
+    p.rect(0, 28, 64, 1, _white);
+    final k = t % 2.6 / 2.6;
+    for (var i = 0; i < 4; i++) {
+      p.disc(14 + i * 12, 10 + (i.isOdd ? 3 : 0), 2, i == 2 && k > .45 ? _dim : const Color(0xFF2563EB));
+    }
+    final y = k < .45 ? 36 - k / .45 * 22 : 14 + (k - .45) / .55 * 22;
+    p.disc(38, y, 2, _bad);
+    if (k > .85) p.ctext('+1', 52, 30, _good);
+  }
+
+  // Gully Catch: the batter skies it and the fielder runs under it.
+  static void _gully(_Px p, double t, Color ac) {
+    p.rect(0, 0, 10, 40, const Color(0xFFF472B6));
+    p.rect(54, 0, 10, 40, const Color(0xFFFBBF24));
+    p.rect(10, 0, 44, 40, const Color(0xFF78716C));
+    p.disc(32, 4, 2, const Color(0xFF7C3AED));
+    final k = t % 2.2 / 2.2;
+    final gx = 32 + k * 12, gy = 4 + k * 28;
+    p.disc(gx, gy, 1, const Color(0x80000000));
+    p.disc(gx, gy - math.sin(k * math.pi) * 10, 1, _bad);
+    final fx = 30 + math.min(1.0, k * 1.4) * 14;
+    p.disc(fx, 33, 2, ac);
+    if (k > .92) p.ctext('OUT!', 32, 14, _good);
   }
 
   static const _weme = [Color(0xFF1FA6A8), Color(0xFFC4161C), Color(0xFF2E9E4F)];

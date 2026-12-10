@@ -27,7 +27,7 @@ class GameCardData {
   });
 }
 
-/// Every game: Aura Arcade (reflex), Aura IQ (brain), Sports, then brand games (33 on 9 Dec 2026).
+/// Every game: Aura Arcade (reflex), Aura IQ (brain), Sports, then brand games (40 on 10 Dec 2026).
 const kArcadeGames = [
   GameCardData(
     id: 'aura-flash-tap',
@@ -320,6 +320,77 @@ const kArcadeGames = [
     category: 'Sports',
     icon: Icons.directions_car_rounded,
   ),
+  // Sports batch 3 (10 Dec 2026): the last seven to 40.
+  GameCardData(
+    id: 'badminton',
+    title: 'Badminton',
+    eyebrow: 'RALLY',
+    description: 'Get under the shuttle. Let it drop, then smash.',
+    accent: Color(0xFF84CC16),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_tennis_rounded,
+  ),
+  GameCardData(
+    id: 'javelin',
+    title: 'Javelin',
+    eyebrow: 'THROW',
+    description: 'Swipe at 45° just before the foul line.',
+    accent: Color(0xFFF97316),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_handball_rounded,
+  ),
+  GameCardData(
+    id: 'long-jump',
+    title: 'Long Jump',
+    eyebrow: 'LEAP',
+    description: 'Tap to sprint, hold at the board, fly.',
+    accent: Color(0xFFEAB308),
+    available: true,
+    category: 'Sports',
+    icon: Icons.directions_run_rounded,
+  ),
+  GameCardData(
+    id: 'golf-putt',
+    title: 'Golf Putt',
+    eyebrow: 'PUTT',
+    description: 'Read the slope. Sink it in one.',
+    accent: Color(0xFF22C55E),
+    available: true,
+    category: 'Sports',
+    icon: Icons.golf_course_rounded,
+  ),
+  GameCardData(
+    id: 'boxing',
+    title: 'Boxing',
+    eyebrow: 'SLIP & HIT',
+    description: 'Slip his punch, then let them fly.',
+    accent: Color(0xFFEF4444),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_mma_rounded,
+  ),
+  GameCardData(
+    id: 'kabaddi-raid',
+    title: 'Kabaddi Raid',
+    eyebrow: 'RAID',
+    description: 'Touch, bonus, get back. One breath.',
+    accent: Color(0xFFF59E0B),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_kabaddi_rounded,
+  ),
+  GameCardData(
+    id: 'gully-catch',
+    title: 'Gully Catch',
+    eyebrow: 'CATCH',
+    description: 'Run under the skier. Safe hands only.',
+    accent: Color(0xFF14B8A6),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_cricket_rounded,
+  ),
   // Brand games: WeMe chips (9 Dec 2026), in WeMe's own colours.
   GameCardData(
     id: 'weme-flavour-catch',
@@ -393,6 +464,13 @@ const Map<String, String> kArcadeGameAdded = {
   'table-tennis': '2026-12-09',
   'free-kick': '2026-12-09',
   'car-racing': '2026-12-09',
+  'badminton': '2026-12-10',
+  'javelin': '2026-12-10',
+  'long-jump': '2026-12-10',
+  'golf-putt': '2026-12-10',
+  'boxing': '2026-12-10',
+  'kabaddi-raid': '2026-12-10',
+  'gully-catch': '2026-12-10',
 };
 
 bool isNewArcadeGame(String id, int bestScore, {DateTime? now}) {
