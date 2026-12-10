@@ -557,7 +557,7 @@ class GameCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      bestScore > 0 ? 'Best $bestScore · +${100 - bestScore} to farm' : 'Not tried yet',
+                      bestScore >= 100 ? 'Best 100 · maxed out 🐐' : bestScore > 0 ? 'Best $bestScore · +${100 - bestScore} to farm' : 'Not tried yet',
                       key: Key('arcade-best-${game.id}'),
                       style: TextStyle(color: Colors.white.withValues(alpha: .88), fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
                     ),
