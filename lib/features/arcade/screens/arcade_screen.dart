@@ -370,9 +370,16 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                     Navigator.pop(sheetContext);
                     _openGame(game.id);
                   },
-                  child: Text(
-                    best > 0 ? '▶  RUN IT BACK' : "▶  LET'S GO",
-                    style: const TextStyle(color: PopPalette.yellowInk, fontSize: 17, letterSpacing: .5),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.play_arrow_rounded, color: PopPalette.yellowInk, size: 26),
+                      const SizedBox(width: 4),
+                      Text(
+                        best > 0 ? 'RUN IT BACK' : "LET'S GO",
+                        style: const TextStyle(color: PopPalette.yellowInk, fontSize: 17, letterSpacing: .5),
+                      ),
+                    ],
                   ),
                 ),
               ),

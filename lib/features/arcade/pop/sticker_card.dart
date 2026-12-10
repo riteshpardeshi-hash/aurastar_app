@@ -178,7 +178,9 @@ class _Sticker extends StatelessWidget {
       label: '${quest.label}${quest.done ? ', done' : ''}',
       excludeSemantics: true,
       child: Column(
-        key: Key('arcade-quest-$index${quest.done ? '-done' : ''}'),
+        // The "-done" key sits on the label, never up here: a key that changes when the quest
+        // is done would make Flutter build a fresh sticker, which starts out finished and so
+        // never plays its slap.
         children: [
           SizedBox(
             width: size,
@@ -227,6 +229,7 @@ class _Sticker extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             quest.goal > 1 ? '${quest.short}\n${quest.progress}/${quest.goal}' : quest.short,
+            key: Key('arcade-quest-$index${quest.done ? '-done' : ''}'),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: quest.done ? pal.ink : pal.mute,
@@ -321,7 +324,6 @@ class _ChestSpot extends StatelessWidget {
       label: full ? 'Chest open' : 'Chest, opens at 4 stickers',
       excludeSemantics: true,
       child: Column(
-        key: Key(full ? 'arcade-chest-open' : 'arcade-chest'),
         children: [
           SizedBox(
             width: 58,
@@ -354,6 +356,7 @@ class _ChestSpot extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             full ? 'Open!' : 'Chest',
+            key: Key(full ? 'arcade-chest-open' : 'arcade-chest'),
             style: TextStyle(color: full ? pal.ink : pal.mute, fontSize: 11.5, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk'),
           ),
         ],

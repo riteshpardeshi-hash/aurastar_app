@@ -182,6 +182,42 @@ void main() {
       expect(values.last, 1);
     });
 
+    testWidgets('finishing the last quest inside a game: back on the arcade, the sticker slaps on and the chest bursts', (
+      tester,
+    ) async {
+      // Regression (10 Dec 2026, on the phone): the sticker's key changed when its quest was
+      // done, so Flutter built a fresh sticker that started out finished and nothing played.
+      var p = const ArcadeProgress(bestScores: {'glow-hunt': 50});
+      p = p.withScore('unscramble', 30).withScore('odd-shade', 20).withScore('dot-count', 10);
+      final progress = ValueNotifier(p);
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: nav,
+          home: Scaffold(
+            body: ValueListenableBuilder<ArcadeProgress>(
+              valueListenable: progress,
+              builder: (_, p, _) => StickerCard(quests: arcadeQuestsFor(p), time: ValueNotifier(1.3), resetIn: '5h'),
+            ),
+          ),
+        ),
+      );
+      final confetti = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ConfettiPainter);
+      nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+      await tester.pumpAndSettle();
+      progress.value = p.withScore('glow-hunt', 60); // the game ends with a new best
+      await tester.pump(const Duration(seconds: 2));
+      nav.currentState!.pop();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(confetti, findsWidgets, reason: 'the celebration plays once the arcade shows');
+      expect(find.byKey(const Key('arcade-quest-2-done')), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(confetti, findsNothing);
+      expect(find.byKey(const Key('arcade-chest-open')), findsOneWidget);
+    });
+
     testWidgets('light mode: a parchment card with dark ink, no pure white', (tester) async {
       await _pumpCard(tester, const ArcadeProgress(), brightness: Brightness.light);
       final card = tester.widget<Container>(find.byKey(const Key('arcade-quests')));
