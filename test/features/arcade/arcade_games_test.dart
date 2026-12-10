@@ -10,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aura_app/core/services/api_client.dart';
 import 'package:aura_app/features/arcade/arcade_scoring.dart';
-import 'package:aura_app/features/arcade/retro/pixel_font.dart';
 import 'package:aura_app/features/arcade/services/arcade_score_api.dart';
 
 import 'package:aura_app/features/arcade/games/catch_the_aura_game.dart';
@@ -537,14 +536,14 @@ void main() {
       await tester.pump();
     }
 
-    String pixel(WidgetTester tester, String key) => tester.widget<PixelText>(find.byKey(Key(key))).text;
+    String pixel(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
 
     Finder cards() => find.byType(GameCard);
 
     testWidgets('lists all 40; chips filter to reflex, brain or sports', (tester) async {
       await pumpArcade(tester);
       expect(cards(), findsNWidgets(40));
-      expect(pixel(tester, 'arcade-today'), '00/40');
+      expect(pixel(tester, 'arcade-today'), '0/40');
       await tester.tap(find.byKey(const Key('arcade-filter-Aura IQ')));
       await tester.pump();
       expect(cards(), findsNWidgets(8));
@@ -610,18 +609,18 @@ void main() {
       expect(find.text('PLAY AGAIN'), findsOneWidget, reason: 'the run stays on screen');
       await tester.tap(find.byKey(const Key('arcade-back')));
       await tester.pumpAndSettle();
-      expect(pixel(tester, 'arcade-today'), '01/40');
+      expect(pixel(tester, 'arcade-today'), '1/40');
       final saved = await ArcadeProgressService.load();
       expect(saved.bestScores['number-hunt'], 100);
       expect(posted, [
         {'gameId': 'number-hunt', 'score': 100},
       ]);
-      expect(pixel(tester, 'arcade-aura-total'), '0140', reason: '40 from Glow Hunt on the server + 100');
-      // First play of a game: two quests done (any game, a new game), the hero takes 2 steps.
+      expect(pixel(tester, 'arcade-aura-total'), '140', reason: '40 from Glow Hunt on the server + 100');
+      // First play of a game: two stickers (any game, a new game); play 3 games shows 1/3.
       expect(find.byKey(const Key('arcade-quest-0-done')), findsOneWidget);
       expect(find.byKey(const Key('arcade-quest-3-done')), findsOneWidget);
       expect(find.byKey(const Key('arcade-quest-1')), findsOneWidget, reason: 'play 3 games: 1/3');
-      expect(find.text('2/4 · resets at midnight'), findsOneWidget);
+      expect(find.textContaining('2/4 stickers · new card in'), findsOneWidget);
     });
 
     testWidgets('the server\'s bests show on the cards, and old local bests (not out of 100) are dropped', (
@@ -642,7 +641,7 @@ void main() {
       expect(flash.bestScore, 0, reason: '812 was in the old points');
       final glow = tester.widget<GameCard>(find.byKey(const Key('arcade-game-glow-hunt')));
       expect(glow.bestScore, 40);
-      expect(pixel(tester, 'arcade-aura-total'), '0040');
+      expect(pixel(tester, 'arcade-aura-total'), '40');
     });
   });
 
