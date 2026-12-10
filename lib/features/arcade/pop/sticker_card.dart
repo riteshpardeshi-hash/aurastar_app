@@ -10,8 +10,10 @@ import 'pop_palette.dart';
 import 'pop_widgets.dart';
 
 /// The daily quests as a sticker card (the client's pick, 10 Dec 2026): four sticker spots, one
-/// per quest, that a sticker slaps onto when the quest is done; the fifth spot is the chest,
-/// which bursts open at four. Under them, the next quest with a GO that opens a game for it.
+/// per quest, that a sticker slaps onto when the quest is done; the fifth spot is the chest.
+/// At four the chest is ready: tapping it (or OPEN) opens it for [chestAura] Aura, paid by the
+/// server once a day (backend ADR 174), and it bursts open. Under the spots, the next quest
+/// with a GO that opens a game for it.
 class StickerCard extends StatelessWidget {
   final List<ArcadeQuest> quests;
   final ValueListenable<double> time;
@@ -22,6 +24,13 @@ class StickerCard extends StatelessWidget {
   final GameCardData? nextGame;
   final VoidCallback? onGo;
 
+  /// Today's chest: opened (its Aura paid), its Aura, what opening it does, and whether that is
+  /// on its way to the server.
+  final bool chestOpened;
+  final int chestAura;
+  final VoidCallback? onOpenChest;
+  final bool opening;
+
   const StickerCard({
     super.key,
     required this.quests,
@@ -30,6 +39,10 @@ class StickerCard extends StatelessWidget {
     this.nextIndex,
     this.nextGame,
     this.onGo,
+    this.chestOpened = false,
+    this.chestAura = 50,
+    this.onOpenChest,
+    this.opening = false,
   });
 
   static const stickerColours = [Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFF97316), Color(0xFF0EA5E9)];
@@ -82,7 +95,9 @@ class StickerCard extends StatelessWidget {
                 Expanded(
                   child: _Sticker(index: i, quest: quests[i], colour: stickerColours[i % 4], tilt: tilts[i % 4]),
                 ),
-              Expanded(child: _ChestSpot(done: done, time: time)),
+              Expanded(
+                child: _ChestSpot(done: done, opened: chestOpened, time: time, onTap: done >= 4 && !chestOpened && !opening ? onOpenChest : null),
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -96,24 +111,40 @@ class StickerCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        next == null
-                            ? '🎉 Card full! Chest unlocked'
-                            : '${next.emoji} ${next.label}',
+                        next != null
+                            ? '${next.emoji} ${next.label}'
+                            : chestOpened
+                            ? '🎉 Chest opened · +$chestAura Aura'
+                            : '🎁 Chest ready: +$chestAura Aura',
                         key: const Key('arcade-quest-next'),
                         style: TextStyle(color: pal.ink, fontSize: 14.5, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
                       ),
                       const SizedBox(height: 1),
                       Text(
-                        next == null
+                        next != null
+                            ? nextGame != null
+                                ? 'Try ${nextGame!.title}'
+                                : 'Any game counts'
+                            : chestOpened
                             ? 'You ate that 🔥 Fresh card in $resetIn'
-                            : nextGame != null
-                            ? 'Try ${nextGame!.title}'
-                            : 'Any game counts',
+                            : 'Card full, no cap. Tap to open it 👀',
                         style: TextStyle(color: pal.mute, fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
                       ),
                     ],
                   ),
                 ),
+                if (next == null && !chestOpened && onOpenChest != null)
+                  PopButton(
+                    key: const Key('arcade-chest-claim'),
+                    semanticLabel: 'Open the chest for $chestAura Aura',
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    radius: 14,
+                    hop: opening ? null : time,
+                    onTap: opening ? () {} : onOpenChest!,
+                    child: opening
+                        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: PopPalette.yellowInk))
+                        : Text('OPEN +$chestAura', style: const TextStyle(color: PopPalette.yellowInk)),
+                  ),
                 if (next != null && onGo != null)
                   PopButton(
                     key: const Key('arcade-quest-go'),
@@ -310,56 +341,77 @@ class _SpotPainter extends CustomPainter {
   bool shouldRepaint(_SpotPainter old) => old.progress != progress || old.ring != ring;
 }
 
-/// The fifth spot: the chest. It wobbles with one quest left and bursts open at four.
+/// The fifth spot: the chest. It wobbles with one quest left, bounces when it's ready to open,
+/// and bursts open (lid, rays, coins, confetti) once it has been opened.
 class _ChestSpot extends StatelessWidget {
   final int done;
+  final bool opened;
   final ValueListenable<double> time;
-  const _ChestSpot({required this.done, required this.time});
+  final VoidCallback? onTap;
+  const _ChestSpot({required this.done, required this.opened, required this.time, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final pal = PopPalette.of(context);
-    final full = done >= 4;
+    final ready = done >= 4 && !opened;
     return Semantics(
-      label: full ? 'Chest open' : 'Chest, opens at 4 stickers',
+      button: ready,
+      label: opened ? 'Chest opened' : ready ? 'Chest ready, tap to open' : 'Chest, opens at 4 stickers',
       excludeSemantics: true,
-      child: Column(
-        children: [
-          SizedBox(
-            width: 58,
-            height: 56,
-            child: Celebrate(
-              active: full,
-              duration: const Duration(milliseconds: 1400),
-              builder: (context, t) => Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  ValueListenableBuilder<double>(
-                    valueListenable: time,
-                    builder: (_, now, _) => CustomPaint(
-                      size: const Size(58, 54),
-                      painter: PopChestPainter(open: full ? Curves.easeOutBack.transform(t.clamp(0, 1)) : 0, time: now, wobble: done == 3),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Column(
+          // The state keys sit on the label: a key that changed up here would rebuild the
+          // chest from scratch and skip its burst (see _Sticker).
+          children: [
+            SizedBox(
+              width: 58,
+              height: 56,
+              child: Celebrate(
+                active: opened,
+                duration: const Duration(milliseconds: 1400),
+                builder: (context, t) => Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    ValueListenableBuilder<double>(
+                      valueListenable: time,
+                      builder: (_, now, _) => Transform.translate(
+                        offset: Offset(0, ready ? -4 * math.sin(now * 5).abs() : 0),
+                        child: CustomPaint(
+                          size: const Size(58, 54),
+                          painter: PopChestPainter(
+                            open: opened ? Curves.easeOutBack.transform(t.clamp(0, 1)) : 0,
+                            time: now,
+                            wobble: done == 3 || ready,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  if (full && t > 0 && t < 1)
-                    Positioned(
-                      left: -80,
-                      top: -80,
-                      right: -80,
-                      bottom: -80,
-                      child: IgnorePointer(child: CustomPaint(painter: ConfettiPainter(t: t, seed: 42, count: 40, spread: 110))),
-                    ),
-                ],
+                    if (opened && t > 0 && t < 1)
+                      Positioned(
+                        left: -80,
+                        top: -80,
+                        right: -80,
+                        bottom: -80,
+                        child: IgnorePointer(child: CustomPaint(painter: ConfettiPainter(t: t, seed: 42, count: 40, spread: 110))),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            full ? 'Open!' : 'Chest',
-            key: Key(full ? 'arcade-chest-open' : 'arcade-chest'),
-            style: TextStyle(color: full ? pal.ink : pal.mute, fontSize: 11.5, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk'),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              opened ? 'Opened' : ready ? 'Tap me!' : 'Chest',
+              key: Key(opened ? 'arcade-chest-open' : ready ? 'arcade-chest-ready' : 'arcade-chest'),
+              style: TextStyle(
+                color: opened || ready ? pal.ink : pal.mute,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'SpaceGrotesk',
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

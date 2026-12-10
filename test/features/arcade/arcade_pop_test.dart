@@ -21,6 +21,8 @@ Future<void> _pumpCard(
   ArcadeProgress p, {
   Brightness brightness = Brightness.dark,
   VoidCallback? onGo,
+  VoidCallback? onOpenChest,
+  bool chestOpened = false,
   bool still = true,
 }) async {
   final quests = arcadeQuestsFor(p);
@@ -37,6 +39,8 @@ Future<void> _pumpCard(
             nextIndex: next < 0 ? null : next,
             nextGame: next < 0 ? null : arcadeQuestGame(next, p, _game('glow-hunt')),
             onGo: onGo ?? () {},
+            chestOpened: chestOpened,
+            onOpenChest: onOpenChest ?? () {},
           ),
         ),
       ),
@@ -143,17 +147,53 @@ void main() {
       expect(went, 1);
     });
 
-    testWidgets('one quest left: "1 left!"; all four: the chest opens and GO goes away', (tester) async {
+    testWidgets('one quest left: "1 left!"; all four: the chest is ready, OPEN +50 opens it', (tester) async {
       var p = const ArcadeProgress(bestScores: {'glow-hunt': 50});
       p = p.withScore('unscramble', 30).withScore('odd-shade', 20).withScore('dot-count', 10);
       await _pumpCard(tester, p);
       expect(find.byKey(const Key('arcade-quest-one-left')), findsOneWidget);
       expect(find.text('🏆 Beat one of your bests'), findsOneWidget);
+      expect(find.byKey(const Key('arcade-chest-claim')), findsNothing);
 
-      await _pumpCard(tester, p.withScore('glow-hunt', 60));
-      expect(find.byKey(const Key('arcade-chest-open')), findsOneWidget);
-      expect(find.text('🎉 Card full! Chest unlocked'), findsOneWidget);
+      var opens = 0;
+      await _pumpCard(tester, p.withScore('glow-hunt', 60), onOpenChest: () => opens++);
+      expect(find.byKey(const Key('arcade-chest-ready')), findsOneWidget);
+      expect(find.text('🎁 Chest ready: +50 Aura'), findsOneWidget);
       expect(find.byKey(const Key('arcade-quest-go')), findsNothing);
+      await tester.tap(find.byKey(const Key('arcade-chest-claim')));
+      await tester.tap(find.byKey(const Key('arcade-chest-ready')));
+      expect(opens, 2, reason: 'OPEN and the chest itself both open it');
+
+      await _pumpCard(tester, p.withScore('glow-hunt', 60), chestOpened: true);
+      expect(find.byKey(const Key('arcade-chest-open')), findsOneWidget);
+      expect(find.text('🎉 Chest opened · +50 Aura'), findsOneWidget);
+      expect(find.byKey(const Key('arcade-chest-claim')), findsNothing);
+    });
+
+    testWidgets('opening the chest bursts it open with confetti', (tester) async {
+      var p = const ArcadeProgress(bestScores: {'glow-hunt': 50});
+      p = p.withScore('unscramble', 30).withScore('odd-shade', 20).withScore('glow-hunt', 60);
+      final opened = ValueNotifier(false);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ValueListenableBuilder<bool>(
+              valueListenable: opened,
+              builder: (_, o, _) =>
+                  StickerCard(quests: arcadeQuestsFor(p), time: ValueNotifier(1.3), resetIn: '5h', chestOpened: o, onOpenChest: () {}),
+            ),
+          ),
+        ),
+      );
+      final confetti = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ConfettiPainter);
+      expect(confetti, findsNothing);
+      opened.value = true;
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(confetti, findsWidgets);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('arcade-chest-open')), findsOneWidget);
     });
 
     testWidgets('a quest done while a game covers the arcade slaps its sticker on when the arcade shows', (tester) async {
@@ -215,7 +255,7 @@ void main() {
       expect(find.byKey(const Key('arcade-quest-2-done')), findsOneWidget);
       await tester.pumpAndSettle();
       expect(confetti, findsNothing);
-      expect(find.byKey(const Key('arcade-chest-open')), findsOneWidget);
+      expect(find.byKey(const Key('arcade-chest-ready')), findsOneWidget, reason: 'ready: the player opens it');
     });
 
     testWidgets('light mode: a parchment card with dark ink, no pure white', (tester) async {

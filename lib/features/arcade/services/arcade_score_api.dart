@@ -35,6 +35,31 @@ class ArcadeRunResult {
   );
 }
 
+/// Today's daily quests as the server sees them (backend ADR 174).
+class ArcadeToday {
+  final bool chestReady;
+  final bool chestClaimed;
+  final int chestAura;
+  const ArcadeToday({this.chestReady = false, this.chestClaimed = false, this.chestAura = 50});
+
+  factory ArcadeToday.fromJson(Map<String, dynamic> d) => ArcadeToday(
+    chestReady: d['chestReady'] == true,
+    chestClaimed: d['chestClaimed'] == true,
+    chestAura: (d['chestAura'] as num?)?.toInt() ?? 50,
+  );
+}
+
+/// What opening the daily chest did. [opened] is false when the server refused ([message] says
+/// why) or couldn't be reached ([message] is null then).
+class ArcadeChestResult {
+  final bool opened;
+  final bool alreadyOpen;
+  final int auraGained;
+  final bool held;
+  final String? message;
+  const ArcadeChestResult({required this.opened, this.alreadyOpen = false, this.auraGained = 0, this.held = false, this.message});
+}
+
 /// Aura Arcade scores on the server: every game scores 0–100, that score is Aura, and only a
 /// player's best score in a game counts. A run that can't be sent (offline) waits on the phone
 /// and goes with the next one; only the best waiting score per game is kept, since only the
@@ -43,18 +68,52 @@ class ArcadeScoreApi {
   static const _pendingKey = 'aura_arcade_pending_scores';
 
   /// My best score in every game, from the server; null when it can't be reached.
-  static Future<Map<String, int>?> fetchBests() async {
+  static Future<Map<String, int>?> fetchBests() async => (await fetchStanding())?.bests;
+
+  /// My best score in every game, and today's quests and chest; null when the server can't be
+  /// reached.
+  static Future<({Map<String, int> bests, ArcadeToday today})?> fetchStanding() async {
     try {
       final res = await ApiClient().get('/arcade/scores', auth: true);
       if (res['status'] != 'success') return null;
-      final games = (res['data'] as Map<String, dynamic>)['games'] as List? ?? const [];
-      return {
-        for (final g in games.cast<Map<String, dynamic>>())
-          g['gameId'] as String: (g['bestScore'] as num?)?.toInt() ?? 0,
-      };
+      final data = res['data'] as Map<String, dynamic>;
+      final games = data['games'] as List? ?? const [];
+      return (
+        bests: {
+          for (final g in games.cast<Map<String, dynamic>>())
+            g['gameId'] as String: (g['bestScore'] as num?)?.toInt() ?? 0,
+        },
+        today: data['today'] is Map<String, dynamic>
+            ? ArcadeToday.fromJson(data['today'] as Map<String, dynamic>)
+            : const ArcadeToday(),
+      );
     } catch (e) {
       debugPrint('[Arcade] scores not loaded: $e');
       return null;
+    }
+  }
+
+  /// Opens today's chest: the server checks the four quests and credits the Aura, once a day.
+  static Future<ArcadeChestResult> openChest() async {
+    try {
+      final res = await ApiClient().post('/arcade/chest', const {}, auth: true);
+      if (res['status'] == 'success') {
+        final d = res['data'] as Map<String, dynamic>;
+        return ArcadeChestResult(
+          opened: true,
+          auraGained: (d['auraGained'] as num?)?.toInt() ?? 0,
+          held: d['held'] == true,
+        );
+      }
+      final message = res['message'] as String?;
+      return ArcadeChestResult(
+        opened: false,
+        alreadyOpen: message?.contains('already open') ?? false,
+        message: message ?? 'The chest didn\'t open. Try again in a sec.',
+      );
+    } catch (e) {
+      debugPrint('[Arcade] chest not opened: $e');
+      return const ArcadeChestResult(opened: false);
     }
   }
 

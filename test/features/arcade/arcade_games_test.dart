@@ -474,11 +474,13 @@ void main() {
     // the difference.
     late Map<String, int> serverBests;
     late List<Map<String, dynamic>> posted;
+    late int chestOpens;
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       FlutterSecureStorage.setMockInitialValues({'api_access_token': 't', 'api_user_id': 'u1'});
       serverBests = {'glow-hunt': 40};
       posted = [];
+      chestOpens = 0;
       ApiClient.httpClient = MockClient((req) async {
         if (req.url.path.endsWith('/arcade/scores') && req.method == 'GET') {
           return http.Response(
@@ -514,6 +516,18 @@ void main() {
             }),
             200,
           );
+        }
+        if (req.url.path.endsWith('/arcade/chest') && req.method == 'POST') {
+          chestOpens++;
+          return chestOpens == 1
+              ? http.Response(
+                  jsonEncode({
+                    'status': 'success',
+                    'data': {'day': '2026-12-10', 'auraGained': 50, 'auraPoints': 550, 'held': false},
+                  }),
+                  200,
+                )
+              : http.Response(jsonEncode({'status': 'fail', 'message': "Today's chest is already open."}), 409);
         }
         return http.Response('{"status":"fail"}', 404);
       });
@@ -621,6 +635,35 @@ void main() {
       expect(find.byKey(const Key('arcade-quest-3-done')), findsOneWidget);
       expect(find.byKey(const Key('arcade-quest-1')), findsOneWidget, reason: 'play 3 games: 1/3');
       expect(find.textContaining('2/4 stickers · new card in'), findsOneWidget);
+    });
+
+    testWidgets('a full sticker card: OPEN +50 asks the server, which pays the chest once', (tester) async {
+      final now = DateTime.now();
+      final today = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      SharedPreferences.setMockInitialValues({
+        'aura_arcade_daily_progress': jsonEncode({
+          'lastPlayedDate': today,
+          'streak': 1,
+          'bestScores': {'glow-hunt': 60, 'dot-count': 30, 'unscramble': 20},
+          'completedToday': ['glow-hunt', 'dot-count', 'unscramble'],
+          'beatBestToday': true,
+          'firstPlaysToday': ['dot-count'],
+          'scale': 100,
+        }),
+      });
+      await pumpArcade(tester);
+      await tester.pump();
+      final open = find.byKey(const Key('arcade-chest-claim'));
+      await tester.ensureVisible(open);
+      expect(find.text('🎁 Chest ready: +50 Aura'), findsOneWidget);
+      await tester.tap(open);
+      await tester.pump();
+      await tester.pump();
+      expect(chestOpens, 1);
+      expect(find.text('+50 Aura from the chest 🔥 You ate'), findsOneWidget);
+      expect(find.byKey(const Key('arcade-chest-open')), findsOneWidget);
+      expect(open, findsNothing, reason: 'opened: no second tap');
+      expect((await ArcadeProgressService.load()).chestOpenedToday, isTrue);
     });
 
     testWidgets('the server\'s bests show on the cards, and old local bests (not out of 100) are dropped', (

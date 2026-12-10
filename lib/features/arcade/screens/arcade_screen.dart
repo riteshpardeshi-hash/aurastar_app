@@ -186,6 +186,10 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
   final _search = TextEditingController();
   ArcadeSort _sort = ArcadeSort.featured;
 
+  /// Today's chest: its Aura (from the server), and an open request on its way.
+  int _chestAura = 50;
+  bool _openingChest = false;
+
   /// The screen popping in, piece by piece, when it opens.
   late final AnimationController _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
 
@@ -226,11 +230,46 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
     // Runs that couldn't be sent earlier go first, then the server's bests (the source of
     // truth: they follow the player to any phone).
     await ArcadeScoreApi.flushPending();
-    final server = await ArcadeScoreApi.fetchBests();
+    final server = await ArcadeScoreApi.fetchStanding();
     if (server == null || !mounted) return;
-    final merged = _progress.withServerBests(server);
-    setState(() => _progress = merged);
+    var merged = _progress.withServerBests(server.bests);
+    // Opened on another phone (or before a reinstall): the server knows.
+    if (server.today.chestClaimed) merged = merged.withChestOpened();
+    setState(() {
+      _progress = merged;
+      _chestAura = server.today.chestAura;
+    });
     await ArcadeProgressService.save(merged);
+  }
+
+  /// Opens today's chest: the server checks the four quests and pays the Aura (backend ADR 174).
+  Future<void> _openChest() async {
+    if (_openingChest || _progress.chestOpenedToday) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() => _openingChest = true);
+    final r = await ArcadeScoreApi.openChest();
+    if (!mounted) return;
+    setState(() => _openingChest = false);
+    if (r.opened || r.alreadyOpen) {
+      final opened = _progress.withChestOpened();
+      setState(() => _progress = opened);
+      await ArcadeProgressService.save(opened);
+    }
+    final text = r.opened
+        ? r.held
+              ? 'Chest opened. Aura from games is on hold for your account.'
+              : '+${r.auraGained} Aura from the chest 🔥 You ate'
+        : r.alreadyOpen
+        ? "Today's chest is already open. Fresh card at midnight."
+        : r.message ?? "Couldn't reach the server. Try again in a sec.";
+    messenger?.showSnackBar(
+      SnackBar(
+        key: const Key('arcade-chest-result'),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        content: Text(text),
+      ),
+    );
   }
 
   /// A run finished with [score] out of 100: kept on the phone (today's progress, streak), then
@@ -509,6 +548,10 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                           nextIndex: nextIndex < 0 ? null : nextIndex,
                           nextGame: nextGame,
                           onGo: nextGame == null ? null : () => _openSheet(nextGame),
+                          chestOpened: _progress.chestOpenedToday,
+                          chestAura: _chestAura,
+                          onOpenChest: _openChest,
+                          opening: _openingChest,
                         ),
                       ),
 
