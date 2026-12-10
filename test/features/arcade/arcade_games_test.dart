@@ -10,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aura_app/core/services/api_client.dart';
 import 'package:aura_app/features/arcade/arcade_scoring.dart';
-import 'package:aura_app/features/arcade/retro/pixel_font.dart';
 import 'package:aura_app/features/arcade/services/arcade_score_api.dart';
 
 import 'package:aura_app/features/arcade/games/catch_the_aura_game.dart';
@@ -475,11 +474,13 @@ void main() {
     // the difference.
     late Map<String, int> serverBests;
     late List<Map<String, dynamic>> posted;
+    late int chestOpens;
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       FlutterSecureStorage.setMockInitialValues({'api_access_token': 't', 'api_user_id': 'u1'});
       serverBests = {'glow-hunt': 40};
       posted = [];
+      chestOpens = 0;
       ApiClient.httpClient = MockClient((req) async {
         if (req.url.path.endsWith('/arcade/scores') && req.method == 'GET') {
           return http.Response(
@@ -516,6 +517,18 @@ void main() {
             200,
           );
         }
+        if (req.url.path.endsWith('/arcade/chest') && req.method == 'POST') {
+          chestOpens++;
+          return chestOpens == 1
+              ? http.Response(
+                  jsonEncode({
+                    'status': 'success',
+                    'data': {'day': '2026-12-10', 'auraGained': 50, 'auraPoints': 550, 'held': false},
+                  }),
+                  200,
+                )
+              : http.Response(jsonEncode({'status': 'fail', 'message': "Today's chest is already open."}), 409);
+        }
         return http.Response('{"status":"fail"}', 404);
       });
     });
@@ -537,14 +550,14 @@ void main() {
       await tester.pump();
     }
 
-    String pixel(WidgetTester tester, String key) => tester.widget<PixelText>(find.byKey(Key(key))).text;
+    String pixel(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
 
     Finder cards() => find.byType(GameCard);
 
     testWidgets('lists all 40; chips filter to reflex, brain or sports', (tester) async {
       await pumpArcade(tester);
       expect(cards(), findsNWidgets(40));
-      expect(pixel(tester, 'arcade-today'), '00/40');
+      expect(pixel(tester, 'arcade-today'), '0/40');
       await tester.tap(find.byKey(const Key('arcade-filter-Aura IQ')));
       await tester.pump();
       expect(cards(), findsNWidgets(8));
@@ -610,18 +623,47 @@ void main() {
       expect(find.text('PLAY AGAIN'), findsOneWidget, reason: 'the run stays on screen');
       await tester.tap(find.byKey(const Key('arcade-back')));
       await tester.pumpAndSettle();
-      expect(pixel(tester, 'arcade-today'), '01/40');
+      expect(pixel(tester, 'arcade-today'), '1/40');
       final saved = await ArcadeProgressService.load();
       expect(saved.bestScores['number-hunt'], 100);
       expect(posted, [
         {'gameId': 'number-hunt', 'score': 100},
       ]);
-      expect(pixel(tester, 'arcade-aura-total'), '0140', reason: '40 from Glow Hunt on the server + 100');
-      // First play of a game: two quests done (any game, a new game), the hero takes 2 steps.
+      expect(pixel(tester, 'arcade-aura-total'), '140', reason: '40 from Glow Hunt on the server + 100');
+      // First play of a game: two stickers (any game, a new game); play 3 games shows 1/3.
       expect(find.byKey(const Key('arcade-quest-0-done')), findsOneWidget);
       expect(find.byKey(const Key('arcade-quest-3-done')), findsOneWidget);
       expect(find.byKey(const Key('arcade-quest-1')), findsOneWidget, reason: 'play 3 games: 1/3');
-      expect(find.text('2/4 · resets at midnight'), findsOneWidget);
+      expect(find.textContaining('2/4 stickers · new card in'), findsOneWidget);
+    });
+
+    testWidgets('a full sticker card: OPEN +50 asks the server, which pays the chest once', (tester) async {
+      final now = DateTime.now();
+      final today = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      SharedPreferences.setMockInitialValues({
+        'aura_arcade_daily_progress': jsonEncode({
+          'lastPlayedDate': today,
+          'streak': 1,
+          'bestScores': {'glow-hunt': 60, 'dot-count': 30, 'unscramble': 20},
+          'completedToday': ['glow-hunt', 'dot-count', 'unscramble'],
+          'beatBestToday': true,
+          'firstPlaysToday': ['dot-count'],
+          'scale': 100,
+        }),
+      });
+      await pumpArcade(tester);
+      await tester.pump();
+      final open = find.byKey(const Key('arcade-chest-claim'));
+      await tester.ensureVisible(open);
+      expect(find.text('🎁 Chest ready: +50 Aura'), findsOneWidget);
+      await tester.tap(open);
+      await tester.pump();
+      await tester.pump();
+      expect(chestOpens, 1);
+      expect(find.text('+50 Aura from the chest 🔥 You ate'), findsOneWidget);
+      expect(find.byKey(const Key('arcade-chest-open')), findsOneWidget);
+      expect(open, findsNothing, reason: 'opened: no second tap');
+      expect((await ArcadeProgressService.load()).chestOpenedToday, isTrue);
     });
 
     testWidgets('the server\'s bests show on the cards, and old local bests (not out of 100) are dropped', (
@@ -642,7 +684,7 @@ void main() {
       expect(flash.bestScore, 0, reason: '812 was in the old points');
       final glow = tester.widget<GameCard>(find.byKey(const Key('arcade-game-glow-hunt')));
       expect(glow.bestScore, 40);
-      expect(pixel(tester, 'arcade-aura-total'), '0040');
+      expect(pixel(tester, 'arcade-aura-total'), '40');
     });
   });
 

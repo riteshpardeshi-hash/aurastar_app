@@ -15,6 +15,9 @@ class ArcadeProgress {
   /// Games scored for the very first time today. Feeds the arcade's daily quests.
   final List<String> firstPlaysToday;
 
+  /// Today's chest has been opened (its Aura paid by the server, backend ADR 174).
+  final bool chestOpenedToday;
+
   const ArcadeProgress({
     this.lastPlayedDate,
     this.streak = 0,
@@ -22,6 +25,7 @@ class ArcadeProgress {
     this.completedToday = const [],
     this.beatBestToday = false,
     this.firstPlaysToday = const [],
+    this.chestOpenedToday = false,
   });
 
   /// The streak as it stands now: kept while the last game was today or yesterday, 0 once a
@@ -70,6 +74,7 @@ class ArcadeProgress {
         gameId: score > (bestScores[gameId] ?? 0) ? score : (bestScores[gameId] ?? 0),
       },
       beatBestToday: (alreadyPlayedToday && beatBestToday) || (!firstEver && score > previous),
+      chestOpenedToday: alreadyPlayedToday && chestOpenedToday,
       firstPlaysToday: [
         if (alreadyPlayedToday) ...firstPlaysToday,
         if (firstEver && score > 0 && !(alreadyPlayedToday && firstPlaysToday.contains(gameId))) gameId,
@@ -84,6 +89,7 @@ class ArcadeProgress {
         'completedToday': completedToday,
         'beatBestToday': beatBestToday,
         'firstPlaysToday': firstPlaysToday,
+        'chestOpenedToday': chestOpenedToday,
         'scale': 100,
       };
 
@@ -95,6 +101,7 @@ class ArcadeProgress {
         completedToday: completedToday,
         beatBestToday: beatBestToday,
         firstPlaysToday: firstPlaysToday,
+        chestOpenedToday: chestOpenedToday,
         bestScores: {
           ...server,
           for (final e in bestScores.entries)
@@ -116,6 +123,18 @@ class ArcadeProgress {
             List<String>.from(json['completedToday'] as List? ?? []),
         beatBestToday: json['beatBestToday'] == true,
         firstPlaysToday: List<String>.from(json['firstPlaysToday'] as List? ?? []),
+        chestOpenedToday: json['chestOpenedToday'] == true,
+      );
+
+  /// The same progress with today's chest opened.
+  ArcadeProgress withChestOpened() => ArcadeProgress(
+        lastPlayedDate: lastPlayedDate,
+        streak: streak,
+        bestScores: bestScores,
+        completedToday: completedToday,
+        beatBestToday: beatBestToday,
+        firstPlaysToday: firstPlaysToday,
+        chestOpenedToday: true,
       );
 }
 
