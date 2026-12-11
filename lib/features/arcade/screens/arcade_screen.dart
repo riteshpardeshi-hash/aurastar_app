@@ -234,10 +234,16 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
       _loaded = true;
     });
     _intro.forward();
+    await _loadStanding();
+    // A game tapped on a brand's page: its sheet opens once the server has answered (or
+    // couldn't be reached), so it shows the server's best and the game's brand.
     final first = kArcadeGames.where((g) => g.id == widget.initialGameId).firstOrNull;
-    if (first != null) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _openSheet(first) : null);
-    // Runs that couldn't be sent earlier go first, then the server's bests (the source of
-    // truth: they follow the player to any phone).
+    if (first != null && mounted) _openSheet(first);
+  }
+
+  /// Runs that couldn't be sent earlier go first, then the server's bests (the source of
+  /// truth: they follow the player to any phone), today's chest and the games' brands.
+  Future<void> _loadStanding() async {
     await ArcadeScoreApi.flushPending();
     final server = await ArcadeScoreApi.fetchStanding();
     if (server == null || !mounted) return;
