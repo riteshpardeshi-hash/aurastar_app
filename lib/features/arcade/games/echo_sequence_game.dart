@@ -94,8 +94,9 @@ class _EchoSequenceGameState extends State<EchoSequenceGame> {
     _flash(pad);
     if (_input < _sequence.length) return;
     setState(() {
+      final before = _score;
       _score += _sequence.length * 10;
-      _message = 'Nice! +${_sequence.length * 10}';
+      _message = arcadeChangeLabel('Nice!', 'echo-sequence', before, _score);
       _sequence.add(_rng.nextInt(4));
       _showing = true;
     });

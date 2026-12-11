@@ -291,12 +291,19 @@ class _DashboardState extends State<Dashboard> {
     PushNotificationService().initialize();
     // Blocking / unblocking someone elsewhere reloads this (kept-alive) screen at once.
     _safetySub = SafetyService.changes.listen((_) => _refresh());
+    // A game played anywhere (a brand page, the arcade) updates Home's "n / 40 today".
+    ArcadeProgressService.saved.addListener(_reloadArcade);
+  }
+
+  void _reloadArcade() {
+    if (mounted) setState(() => _arcadeProgress = ArcadeProgressService.load());
   }
 
   StreamSubscription<void>? _safetySub;
 
   @override
   void dispose() {
+    ArcadeProgressService.saved.removeListener(_reloadArcade);
     _safetySub?.cancel();
     _homeScroll.dispose();
     _profilePollTimer?.cancel();

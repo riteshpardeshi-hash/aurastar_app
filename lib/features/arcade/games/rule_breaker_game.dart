@@ -304,14 +304,14 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
     children: [
       GestureDetector(
         onTap: widget.onBack,
-        child: const Text('‹ ARCADE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
+        child: const Text('‹ ARCADE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
       ),
       if (_phase == _Phase.playing || _phase == _Phase.feedback)
-        Text('ROUND ${_round + 1} / $_kRounds', style: const TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+        Text('ROUND ${_round + 1} / $_kRounds', style: const TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(border: Border.all(color: _borderBright), borderRadius: BorderRadius.circular(13)),
-        child: Text('BEST ${widget.bestScore}', style: const TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w800, fontFamily: 'SpaceGrotesk')),
+        child: Text('BEST ${widget.bestScore}', style: const TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk')),
       ),
     ],
   );
@@ -323,9 +323,9 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('IQ', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+            const Text('IQ', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 6),
-            const Text('Rule Breaker', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.8, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+            const Text('Rule Breaker', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
             const SizedBox(height: 5),
             const Text('Find the one that breaks the rule.', style: TextStyle(color: _textMuted, fontSize: 13, fontFamily: 'SpaceGrotesk')),
           ],
@@ -339,8 +339,8 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
           decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(17), border: Border.all(color: _borderBright)),
           child: Column(
             children: [
-              Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 5)),
-              const Text('SEC', style: TextStyle(color: _textMuted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
+              Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5)),
+              const Text('SEC', style: TextStyle(color: _textMuted, fontSize: 8, fontWeight: FontWeight.w700, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
             ],
           ),
         ),
@@ -363,9 +363,9 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
         decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: _borderBright)),
         child: Column(
           children: [
-            const Text('HOW TO PLAY', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
+            const Text('HOW TO PLAY', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 12),
-            const Text('One of these doesn\'t belong', style: TextStyle(color: _text, fontSize: 24, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+            const Text('One of these doesn\'t belong', style: TextStyle(color: _text, fontSize: 24, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
             const SizedBox(height: 10),
             const Text(
               'Five numbers appear. Four of them share a hidden rule. One breaks it. Tap the outsider before time runs out. Speed earns bonus points.',
@@ -382,7 +382,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: v == 7 ? _danger : _borderBright),
                 ),
-                child: Text('$v', style: TextStyle(color: v == 7 ? _danger : _textMuted, fontSize: 18, fontWeight: FontWeight.w800, fontFamily: 'ClashDisplay', wordSpacing: 4)),
+                child: Text('$v', style: TextStyle(color: v == 7 ? _danger : _textMuted, fontSize: 18, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 4)),
               )).toList(),
             ),
           ],
@@ -407,8 +407,8 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('${arcadeAura('rule-breaker', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+                    Text('${arcadeAura('rule-breaker', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -421,8 +421,8 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -437,13 +437,13 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               _wasCorrect ? 'RULE BROKEN' : (_tapped == -1 ? 'TIME FADED' : 'WRONG OUTSIDER'),
-              style: TextStyle(color: _wasCorrect ? _green : _danger, fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk'),
+              style: TextStyle(color: _wasCorrect ? _green : _danger, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk'),
             ),
           )
         else
           const Padding(
             padding: EdgeInsets.only(bottom: 12),
-            child: Text('TAP THE ONE THAT DOESN\'T BELONG', style: TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
+            child: Text('TAP THE ONE THAT DOESN\'T BELONG', style: TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
           ),
 
         // Value cards
@@ -474,7 +474,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
                 height: 80,
                 decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: border, width: 2)),
                 alignment: Alignment.center,
-                child: Text('$v', style: TextStyle(color: textColor, fontSize: 26, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+                child: Text('$v', style: TextStyle(color: textColor, fontSize: 26, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
               ),
             );
           }),
@@ -503,9 +503,9 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
         decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: _borderBright)),
         child: Column(
           children: [
-            const Text('BREAKER RUN COMPLETE', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
+            const Text('BREAKER RUN COMPLETE', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 8),
-            Text('${arcadeAura('rule-breaker', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+            Text('${arcadeAura('rule-breaker', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 12)),
             const SizedBox(height: 6),
             Text('$_correct / $_kRounds broken', style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk')),
           ],
@@ -523,7 +523,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
       child: Text(
         _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
         textAlign: TextAlign.center,
-        style: const TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk'),
+        style: const TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk'),
       ),
     ),
   );

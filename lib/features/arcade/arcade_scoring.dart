@@ -67,5 +67,20 @@ int arcadeAura(String gameId, int points) {
   return v.round().clamp(0, kArcadeMaxScore);
 }
 
+/// What a move did to the score the player sees (out of 100), for a game's message: "+3",
+/// "−5", or "" when the shown score didn't move (a 0 can't drop, small gains can round away).
+/// Games count raw points while you play, so "−15" raw points may move the shown score by 5
+/// (Suhani's report, 11 Dec 2026): messages show this instead.
+String arcadeChange(String gameId, int before, int after) {
+  final d = arcadeAura(gameId, after) - arcadeAura(gameId, before);
+  return d > 0 ? '+$d' : d < 0 ? '−${-d}' : '';
+}
+
+/// [label] and the shown change, e.g. "Red! −5", or just [label] when nothing moved.
+String arcadeChangeLabel(String label, String gameId, int before, int after) {
+  final c = arcadeChange(gameId, before, after);
+  return c.isEmpty ? label : '$label  $c';
+}
+
 /// The games that have a scale (all of them); a test checks it matches the catalogue.
 Iterable<String> get arcadeScaledGames => _scales.keys;

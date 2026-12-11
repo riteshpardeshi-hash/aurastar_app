@@ -50,7 +50,7 @@ class _CreatorChallengePreviewScreenState
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text('Preview',
-            style: TextStyle(fontWeight: FontWeight.w800, fontFamily: 'ClashDisplay', wordSpacing: 4)),
+            style: TextStyle(fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 4)),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: _accent))
@@ -94,7 +94,7 @@ class _CreatorChallengePreviewScreenState
                 style: const TextStyle(
                     color: Colors.white,
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'ClashDisplay',
                     wordSpacing: 4.5),
               ),

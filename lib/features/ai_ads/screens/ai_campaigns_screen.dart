@@ -219,7 +219,9 @@ class _AiCampaignsScreenState extends State<AiCampaignsScreen> {
   Widget _filters() {
     final joined = _campaigns.where((c) => AiCampaignBits.isJoined(c.myStatus)).length;
     return SizedBox(
-      height: 34,
+      // Grows with the phone's text size: at a fixed 34 the chips were cut off on an iPhone
+      // with larger text (Jiggy, 11 Dec 2026).
+      height: MediaQuery.textScalerOf(context).scale(34),
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [

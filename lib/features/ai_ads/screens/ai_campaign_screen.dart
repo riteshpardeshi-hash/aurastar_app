@@ -185,7 +185,7 @@ class _AiCampaignScreenState extends State<AiCampaignScreen> {
                           color: Colors.white,
                           fontSize: 21,
                           height: 1.15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontFamily: 'ClashDisplay',
                           wordSpacing: 4.5)),
                 ],
