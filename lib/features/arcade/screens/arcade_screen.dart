@@ -12,6 +12,7 @@ import '../pop/sticker_card.dart';
 import '../services/arcade_progress_service.dart';
 import '../services/arcade_quests.dart';
 import '../services/arcade_score_api.dart';
+import '../../explore/screens/brand_profile_screen.dart';
 import '../widgets/game_card.dart';
 import '../games/aura_flash_tap_game.dart';
 import '../games/catch_the_aura_game.dart';
@@ -173,7 +174,10 @@ class ArcadeScreenPick {
 
 class ArcadeScreen extends StatefulWidget {
   final String? initialCategory;
-  const ArcadeScreen({super.key, this.initialCategory});
+
+  /// Opens this game's sheet as soon as the arcade loads (a game tapped on a brand's page).
+  final String? initialGameId;
+  const ArcadeScreen({super.key, this.initialCategory, this.initialGameId});
 
   @override
   State<ArcadeScreen> createState() => _ArcadeScreenState();
@@ -185,6 +189,9 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
   late String? _category = widget.initialCategory;
   final _search = TextEditingController();
   ArcadeSort _sort = ArcadeSort.featured;
+
+  /// The brand each brand game belongs to (backend ADR 175), from the server.
+  Map<String, ArcadeGameBrand> _brands = const {};
 
   /// Today's chest: its Aura (from the server), and an open request on its way.
   int _chestAura = 50;
@@ -227,6 +234,8 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
       _loaded = true;
     });
     _intro.forward();
+    final first = kArcadeGames.where((g) => g.id == widget.initialGameId).firstOrNull;
+    if (first != null) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _openSheet(first) : null);
     // Runs that couldn't be sent earlier go first, then the server's bests (the source of
     // truth: they follow the player to any phone).
     await ArcadeScoreApi.flushPending();
@@ -238,6 +247,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
     setState(() {
       _progress = merged;
       _chestAura = server.today.chestAura;
+      _brands = server.brands;
     });
     await ArcadeProgressService.save(merged);
   }
@@ -374,6 +384,28 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                 style: TextStyle(color: pal.mute, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2, fontFamily: 'SpaceGrotesk'),
               ),
               Text(game.title, style: TextStyle(color: pal.ink, fontSize: 27, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay')),
+              if (_brands[game.id] case final brand?)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: GestureDetector(
+                    key: const Key('arcade-sheet-brand'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(builder: (_) => BrandProfileScreen(brandId: brand.id, source: 'arcade_game')),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        'by ${brand.name} › more from them',
+                        style: const TextStyle(color: PopPalette.purple, fontSize: 13.5, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk'),
+                      ),
+                    ),
+                  ),
+                ),
               const SizedBox(height: 2),
               Text(game.description, style: TextStyle(color: pal.mute, fontSize: 14, fontFamily: 'SpaceGrotesk')),
               const SizedBox(height: 14),
