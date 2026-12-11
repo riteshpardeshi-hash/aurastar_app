@@ -223,14 +223,14 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
     children: [
       GestureDetector(
         onTap: widget.onBack,
-        child: const Text('‹ ARCADE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
+        child: const Text('‹ ARCADE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
       ),
       if (_phase == _Phase.recall || _phase == _Phase.reveal || _phase == _Phase.feedback)
-        Text('ROUND ${_round + 1} / $_kRounds', style: const TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+        Text('ROUND ${_round + 1} / $_kRounds', style: const TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(border: Border.all(color: _borderBright), borderRadius: BorderRadius.circular(13)),
-        child: Text('BEST ${widget.bestScore}', style: const TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w800, fontFamily: 'SpaceGrotesk')),
+        child: Text('BEST ${widget.bestScore}', style: const TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk')),
       ),
     ],
   );
@@ -244,9 +244,9 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('IQ', style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+              const Text('IQ', style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
               const SizedBox(height: 6),
-              const Text('Blink Memory', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.8, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+              const Text('Blink Memory', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
               const SizedBox(height: 5),
               Text(
                 switch (_phase) {
@@ -268,8 +268,8 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
             decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(17), border: Border.all(color: _borderBright)),
             child: Column(
               children: [
-                Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 5)),
-                const Text('SEC', style: TextStyle(color: _textMuted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
+                Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5)),
+                const Text('SEC', style: TextStyle(color: _textMuted, fontSize: 8, fontWeight: FontWeight.w700, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
               ],
             ),
           ),
@@ -293,9 +293,9 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
         decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: _borderBright)),
         child: Column(
           children: [
-            const Text('HOW TO PLAY', style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
+            const Text('HOW TO PLAY', style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 12),
-            const Text('Lights on. Lights off. Go.', style: TextStyle(color: _text, fontSize: 25, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+            const Text('Lights on. Lights off. Go.', style: TextStyle(color: _text, fontSize: 25, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
             const SizedBox(height: 10),
             const Text(
               'A pattern of cells lights up briefly. Then the grid goes dark — tap every cell you remember. Speed matters: faster recall earns a bonus.',
@@ -327,8 +327,8 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('${arcadeAura('blink-memory', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+                    Text('${arcadeAura('blink-memory', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -341,8 +341,8 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -364,7 +364,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
               _Phase.feedback => _wasCorrect ? _green : _danger,
               _               => _textMuted,
             },
-            fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk',
+            fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk',
           ),
         ),
         const SizedBox(height: 12),
@@ -395,7 +395,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 decoration: BoxDecoration(color: _surfacePurple, borderRadius: BorderRadius.circular(18), border: Border.all(color: _green, width: 2)),
                 child: const Text('SUBMIT', textAlign: TextAlign.center,
-                  style: TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
+                  style: TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
               ),
             ),
           ),
@@ -445,9 +445,9 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
         decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: _borderBright)),
         child: Column(
           children: [
-            const Text('MEMORY COMPLETE', style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
+            const Text('MEMORY COMPLETE', style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 8),
-            Text('${arcadeAura('blink-memory', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+            Text('${arcadeAura('blink-memory', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 12)),
             const SizedBox(height: 6),
             Text('$_correct / $_kRounds recalled', style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk')),
           ],
@@ -465,7 +465,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
       child: Text(
         _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
         textAlign: TextAlign.center,
-        style: const TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk'),
+        style: const TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk'),
       ),
     ),
   );

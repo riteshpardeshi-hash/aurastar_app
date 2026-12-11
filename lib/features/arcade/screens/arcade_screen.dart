@@ -389,7 +389,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                 },
                 style: TextStyle(color: pal.mute, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2, fontFamily: 'SpaceGrotesk'),
               ),
-              Text(game.title, style: TextStyle(color: pal.ink, fontSize: 27, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay')),
+              Text(game.title, style: TextStyle(color: pal.ink, fontSize: 27, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 6)),
               if (_brands[game.id] case final brand?)
                 Align(
                   alignment: Alignment.centerLeft,
@@ -494,7 +494,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
       'WeMe' => 'WeMe zone 🍟',
       _ => "Let's play!",
     };
-    final pillStyle = TextStyle(color: pal.ink, fontSize: 15, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay');
+    final pillStyle = TextStyle(color: pal.ink, fontSize: 15, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 3.5);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: pal.overlay,
@@ -699,7 +699,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text('Pick a game 🎯', style: TextStyle(color: pal.ink, fontSize: 20, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay')),
+                          Text('Pick a game 🎯', style: TextStyle(color: pal.ink, fontSize: 20, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 4.5)),
                           const Spacer(),
                           Text(
                             '${shownGames.length} shown · ${visibleGames.length - completedVisible} left today',
@@ -738,6 +738,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                                             game: shownGames[j],
                                             bestScore: _progress.bestScores[shownGames[j].id] ?? 0,
                                             completed: _progress.completedToday.contains(shownGames[j].id),
+                                            tried: _progress.bestScores.containsKey(shownGames[j].id),
                                             dailyPick: shownGames[j].id == pick?.id,
                                             onTap: () => _openSheet(shownGames[j]),
                                           )
@@ -796,7 +797,7 @@ class _WaveTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(color: color, fontSize: 31, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', height: 1.15);
+    final style = TextStyle(color: color, fontSize: 31, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', height: 1.15, wordSpacing: 7);
     final chars = text.characters.toList();
     return Semantics(
       header: true,
@@ -861,7 +862,7 @@ class _DailyPick extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             game.title,
-                            style: const TextStyle(color: Colors.white, fontSize: 25, height: 1.05, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                            style: const TextStyle(color: Colors.white, fontSize: 25, height: 1.05, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5),
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -955,7 +956,7 @@ class _SheetStat extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Text('$emoji $value', style: TextStyle(color: pal.ink, fontSize: 18, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay')),
+            Text('$emoji $value', style: TextStyle(color: pal.ink, fontSize: 18, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 4)),
             const SizedBox(height: 2),
             Text(label, style: TextStyle(color: pal.mute, fontSize: 11.5, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk')),
           ],

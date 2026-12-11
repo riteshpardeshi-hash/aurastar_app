@@ -385,7 +385,7 @@ class BrandDashboardScreen extends StatelessWidget {
                 style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'ClashDisplay',
                     wordSpacing: 4)),
             const SizedBox(height: 8),

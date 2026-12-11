@@ -191,7 +191,8 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
         SliverToBoxAdapter(child: _header(brand, top)),
         SliverPersistentHeader(
           pinned: true,
-          delegate: _TabsDelegate(height: 74, child: _tabs(), topInset: 0),
+          // The tabs' height follows the phone's text size, so bigger text isn't cut off.
+          delegate: _TabsDelegate(height: 44 + MediaQuery.textScalerOf(context).scale(30), child: _tabs(), topInset: 0),
         ),
         SliverToBoxAdapter(child: _searchRow()),
         ..._pane(),
@@ -386,7 +387,7 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
         : Center(
             child: Text(
               name.isNotEmpty ? name[0].toUpperCase() : '?',
-              style: const TextStyle(color: _lilac, fontWeight: FontWeight.bold, fontSize: 26, fontFamily: 'ClashDisplay'),
+              style: const TextStyle(color: _lilac, fontWeight: FontWeight.bold, fontSize: 26, fontFamily: 'ClashDisplay', wordSpacing: 5.5),
             ),
           ),
   );
@@ -499,7 +500,7 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
         children: [
           Expanded(
             child: Container(
-              height: 40,
+              constraints: const BoxConstraints(minHeight: 40),
               decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(14)),
               child: TextField(
                 key: const Key('brand-search'),
@@ -547,8 +548,8 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
                 ),
             ],
             child: Container(
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              constraints: const BoxConstraints(minHeight: 40),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: _panel,
                 borderRadius: BorderRadius.circular(14),
@@ -774,7 +775,7 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
               g.game.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay'),
+              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay', wordSpacing: 3),
             ),
             const SizedBox(height: 6),
             Row(

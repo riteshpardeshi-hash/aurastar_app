@@ -152,7 +152,7 @@ class _NumberHuntGameState extends State<NumberHuntGame> {
                         style: TextStyle(
                           color: n < _next && _phase == ArcadePhase.playing ? ArcadeColors.border : ArcadeColors.text,
                           fontSize: 22,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontFamily: 'SpaceGrotesk',
                         ),
                       ),

@@ -693,7 +693,7 @@ class _CreateAiVideosScreenState extends State<CreateAiVideosScreen> {
               else ...[
                 if (scripts.length > 1) ...[
                   SizedBox(
-                    height: 36,
+                    height: MediaQuery.textScalerOf(context).scale(36),
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       children: [

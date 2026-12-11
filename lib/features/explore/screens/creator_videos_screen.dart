@@ -233,7 +233,8 @@ class _CreatorVideosScreenState extends State<CreatorVideosScreen> {
 
   Widget _buildCategoryFilter() {
     return SizedBox(
-      height: 44,
+      // Grows with the phone's text size, or bigger text gets cut off (Jiggy, 11 Dec 2026).
+      height: MediaQuery.textScalerOf(context).scale(44),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),

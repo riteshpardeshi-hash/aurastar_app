@@ -73,7 +73,7 @@ class StickerCard extends StatelessWidget {
                   children: [
                     Text(
                       "Today's sticker card",
-                      style: TextStyle(color: pal.ink, fontSize: 19, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                      style: TextStyle(color: pal.ink, fontSize: 19, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 4),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -117,7 +117,7 @@ class StickerCard extends StatelessWidget {
                             ? '🎉 Chest opened · +$chestAura Aura'
                             : '🎁 Chest ready: +$chestAura Aura',
                         key: const Key('arcade-quest-next'),
-                        style: TextStyle(color: pal.ink, fontSize: 14.5, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                        style: TextStyle(color: pal.ink, fontSize: 14.5, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 3),
                       ),
                       const SizedBox(height: 1),
                       Text(
@@ -187,7 +187,7 @@ class _OneLeft extends StatelessWidget {
       ),
       child: const Text(
         '1 left!',
-        style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+        style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 2.5),
       ),
     ),
   );

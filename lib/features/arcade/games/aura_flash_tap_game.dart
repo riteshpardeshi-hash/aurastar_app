@@ -170,7 +170,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 1.4,
                         fontFamily: 'SpaceGrotesk',
                       ),
@@ -183,7 +183,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                     style: const TextStyle(
                       color: _violet,
                       fontSize: 11,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 1.5,
                       fontFamily: 'SpaceGrotesk',
                     ),
@@ -193,7 +193,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                     style: const TextStyle(
                       color: _textMuted,
                       fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontFamily: 'SpaceGrotesk',
                     ),
                   ),
@@ -210,8 +210,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                       style: TextStyle(
                         color: _text,
                         fontSize: 31,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.8,
+                        fontWeight: FontWeight.w700,
                         fontFamily: 'ClashDisplay',
                         wordSpacing: 7,
                       ),
@@ -296,7 +295,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                             style: TextStyle(
                               color: _cyan,
                               fontSize: 11,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               letterSpacing: 1.6,
                               fontFamily: 'SpaceGrotesk',
                             ),
@@ -334,7 +333,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                               style: TextStyle(
                                 color: _cyan,
                                 fontSize: 11,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: 1.7,
                                 fontFamily: 'SpaceGrotesk',
                               ),
@@ -345,7 +344,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                               style: const TextStyle(
                                 color: _text,
                                 fontSize: 44,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 fontFamily: 'ClashDisplay',
                                 wordSpacing: 9.5,
                               ),
@@ -383,7 +382,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                         style: const TextStyle(
                           color: _text,
                           fontSize: 14,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 1.4,
                           fontFamily: 'SpaceGrotesk',
                         ),

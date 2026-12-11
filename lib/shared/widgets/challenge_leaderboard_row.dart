@@ -119,7 +119,7 @@ class ChallengeLeaderboardRow extends StatelessWidget {
             style: TextStyle(
               color: medalColor ??
                   (isCurrentUser ? const Color(0xFFD4A8FF) : Colors.white),
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               fontSize: 20,
               fontFamily: 'SpaceGrotesk',
             ),

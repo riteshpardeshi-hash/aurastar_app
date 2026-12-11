@@ -25,7 +25,6 @@ class AppTextStyles {
     wordSpacing: 5.5,
     fontSize: 26,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.4,
     height: 1.2,
     color: AppColors.textPrimary,
   );
@@ -37,7 +36,6 @@ class AppTextStyles {
     wordSpacing: 5.5,
     fontSize: 24,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.3,
     color: AppColors.textPrimary,
   );
 
@@ -49,7 +47,6 @@ class AppTextStyles {
     wordSpacing: 4.5,
     fontSize: 20,
     fontWeight: FontWeight.w600,
-    letterSpacing: -0.2,
     color: AppColors.textPrimary,
   );
 

@@ -242,7 +242,8 @@ class _BrandChallengesScreenState extends State<BrandChallengesScreen> {
 
   Widget _buildCategoryChips() {
     return SizedBox(
-      height: 36,
+      // Grows with the phone's text size, or bigger text gets cut off (Jiggy, 11 Dec 2026).
+      height: MediaQuery.textScalerOf(context).scale(36),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),

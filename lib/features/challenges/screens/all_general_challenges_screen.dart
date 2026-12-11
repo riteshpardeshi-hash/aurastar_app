@@ -307,7 +307,8 @@ class _AllGeneralChallengesScreenState
     }
 
     return SizedBox(
-      height: 52,
+      // Grows with the phone's text size, or bigger text gets cut off (Jiggy, 11 Dec 2026).
+      height: MediaQuery.textScalerOf(context).scale(52),
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(14, 14, 6, 4),

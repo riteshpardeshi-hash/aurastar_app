@@ -76,7 +76,7 @@ const kArcadeGames = [
     accent: Color(0xFFFFCE67),
     available: true,
     category: 'Aura Arcade',
-    icon: Icons.adjust_rounded,
+    icon: Icons.pause_circle_outline_rounded,
   ),
   GameCardData(
     id: 'odd-shade',
@@ -307,7 +307,7 @@ const kArcadeGames = [
     accent: Color(0xFF06B6D4),
     available: true,
     category: 'Sports',
-    icon: Icons.sports_soccer_rounded,
+    icon: Icons.flag_rounded,
   ),
   GameCardData(
     id: 'car-racing',
@@ -328,7 +328,7 @@ const kArcadeGames = [
     accent: Color(0xFF84CC16),
     available: true,
     category: 'Sports',
-    icon: Icons.sports_tennis_rounded,
+    icon: Icons.change_history_rounded,
   ),
   GameCardData(
     id: 'javelin',
@@ -338,7 +338,7 @@ const kArcadeGames = [
     accent: Color(0xFFF97316),
     available: true,
     category: 'Sports',
-    icon: Icons.sports_handball_rounded,
+    icon: Icons.north_east_rounded,
   ),
   GameCardData(
     id: 'long-jump',
@@ -348,7 +348,7 @@ const kArcadeGames = [
     accent: Color(0xFFEAB308),
     available: true,
     category: 'Sports',
-    icon: Icons.directions_run_rounded,
+    icon: Icons.sports_gymnastics_rounded,
   ),
   GameCardData(
     id: 'golf-putt',
@@ -388,7 +388,7 @@ const kArcadeGames = [
     accent: Color(0xFF14B8A6),
     available: true,
     category: 'Sports',
-    icon: Icons.sports_cricket_rounded,
+    icon: Icons.sports_baseball_rounded,
   ),
   // Brand games: WeMe chips (9 Dec 2026), in WeMe's own colours.
   GameCardData(
@@ -419,7 +419,7 @@ const kArcadeGames = [
     accent: Color(0xFF2E9E4F),
     available: true,
     category: 'WeMe',
-    icon: Icons.adjust_rounded,
+    icon: Icons.inventory_2_rounded,
   ),
   GameCardData(
     id: 'weme-half-half',
@@ -487,6 +487,9 @@ class GameCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool dailyPick;
 
+  /// Played at least once, even if every run scored 0 (then it isn't "Not tried yet").
+  final bool tried;
+
   const GameCard({
     super.key,
     required this.game,
@@ -494,6 +497,7 @@ class GameCard extends StatelessWidget {
     required this.completed,
     required this.onTap,
     this.dailyPick = false,
+    this.tried = false,
   });
 
   /// The card colour, handed out in catalogue order so neighbours differ. Brand games keep the
@@ -553,11 +557,15 @@ class GameCard extends StatelessWidget {
                       game.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 15.5, height: 1.1, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                      style: const TextStyle(color: Colors.white, fontSize: 15.5, height: 1.1, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 3.5),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      bestScore >= 100 ? 'Best 100 · maxed out 🐐' : bestScore > 0 ? 'Best $bestScore · +${100 - bestScore} to farm' : 'Not tried yet',
+                      bestScore >= 100
+                          ? 'Best 100 · maxed out 🐐'
+                          : bestScore > 0 || tried || completed
+                          ? 'Best $bestScore · +${100 - bestScore} to farm'
+                          : 'Not tried yet',
                       key: Key('arcade-best-${game.id}'),
                       style: TextStyle(color: Colors.white.withValues(alpha: .88), fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
                     ),
@@ -578,7 +586,7 @@ class GameCard extends StatelessWidget {
                     ),
                     child: Text(
                       tag.$1,
-                      style: TextStyle(color: tag.$3, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                      style: TextStyle(color: tag.$3, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 2.5),
                     ),
                   ),
                 ),

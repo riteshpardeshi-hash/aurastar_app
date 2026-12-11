@@ -56,7 +56,7 @@ class _PopButtonState extends State<PopButton> {
           boxShadow: [BoxShadow(color: widget.edge, offset: Offset(0, 5 - drop + lift))],
         ),
         child: DefaultTextStyle.merge(
-          style: const TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.w700, fontSize: 15),
+          style: const TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.w700, fontSize: 15, wordSpacing: 3.5),
           child: Center(widthFactor: 1, heightFactor: 1, child: widget.child),
         ),
       );
@@ -115,7 +115,7 @@ class PopChip extends StatelessWidget {
               color: on ? pal.page : pal.ink,
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              fontFamily: 'ClashDisplay',
+              fontFamily: 'ClashDisplay', wordSpacing: 3,
             ),
           ),
         ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -103,7 +104,10 @@ class ArcadeProgress {
         firstPlaysToday: firstPlaysToday,
         chestOpenedToday: chestOpenedToday,
         bestScores: {
-          ...server,
+          // The server lists every game, 0 for one never scored: only real bests come in, so a
+          // game played here (even for 0) stays "tried" and an unplayed one stays new.
+          for (final e in server.entries)
+            if (e.value > 0) e.key: e.value,
           for (final e in bestScores.entries)
             if (e.value > (server[e.key] ?? 0)) e.key: e.value,
         },
@@ -152,10 +156,15 @@ class ArcadeProgressService {
     }
   }
 
+  /// Bumped after every save, so screens showing arcade progress (Home's "n / 40 today") stay
+  /// current wherever the game was played from (a brand page, the arcade, …).
+  static final ValueNotifier<int> saved = ValueNotifier(0);
+
   static Future<void> save(ArcadeProgress progress) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kStorageKey, jsonEncode(progress.toJson()));
     } catch (_) {}
+    saved.value++;
   }
 }
