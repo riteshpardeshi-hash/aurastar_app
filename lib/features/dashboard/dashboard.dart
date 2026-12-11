@@ -38,6 +38,7 @@ import '../arcade/widgets/game_card.dart';
 import 'widgets/home_jump_index.dart';
 import 'package:aura_app/shared/widgets/see_all_link.dart';
 import '../../shared/widgets/app_network_image.dart';
+import 'widgets/home_arcade_grid.dart';
 
 int profileAutoRetryDelaySeconds(int attemptNumber) {
   return (8 * (1 << (attemptNumber - 1))).clamp(0, 60);
@@ -313,13 +314,32 @@ class _DashboardState extends State<Dashboard> {
 
   void _loadProfile(String userId) {
     if (!mounted) return;
+    if (userId != _profileUserId) _lastProfile = null;
     setState(() {
       _profileUserId = userId;
       _profileFuture = _fetchDashboardProfile(userId);
     });
   }
 
+  /// The last profile that loaded. The 20 s poll and pull-to-refresh fetch it again; when one
+  /// of those fails (often right after coming back to the app, before the network wakes up),
+  /// Home keeps showing this instead of swapping to "Couldn't reach Aura's servers" (Ritesh,
+  /// 11 Dec 2026). The error screen is only for a first load that fails.
+  Map<String, dynamic>? _lastProfile;
+
   Future<Map<String, dynamic>> _fetchDashboardProfile(String userId) async {
+    try {
+      final profile = await _fetchProfileWithRetry(userId);
+      if (userId == _profileUserId) _lastProfile = profile;
+      return profile;
+    } catch (e) {
+      final last = _lastProfile;
+      if (last != null && userId == _profileUserId) return last;
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> _fetchProfileWithRetry(String userId) async {
     try {
       return await _fetchDashboardProfileOnce(userId);
     } catch (e) {
@@ -1621,21 +1641,31 @@ class _DashboardState extends State<Dashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final g in games)
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: g.accent,
-                              borderRadius: BorderRadius.circular(11),
-                            ),
-                            child: Icon(g.icon, size: 17, color: const Color(0xFF120C22)),
-                          ),
-                      ],
+                    // Full rows that fill the card's width: a fixed 32 px icon left a ragged last
+                    // row and an empty strip on the right on narrower phones (Ritesh, 11 Dec 2026).
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final cols = homeArcadeColumns(box.maxWidth, games.length);
+                        const gap = 6.0;
+                        final tile = (box.maxWidth - gap * (cols - 1)) / cols;
+                        return Wrap(
+                          key: const Key('home-arcade-icons'),
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: [
+                            for (final g in games)
+                              Container(
+                                width: tile,
+                                height: tile,
+                                decoration: BoxDecoration(
+                                  color: g.accent,
+                                  borderRadius: BorderRadius.circular(tile * 0.34),
+                                ),
+                                child: Icon(g.icon, size: tile * 0.53, color: const Color(0xFF120C22)),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 12),
                     Row(
