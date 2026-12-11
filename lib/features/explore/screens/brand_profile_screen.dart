@@ -191,8 +191,13 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
         SliverToBoxAdapter(child: _header(brand, top)),
         SliverPersistentHeader(
           pinned: true,
-          // The tabs' height follows the phone's text size, so bigger text isn't cut off.
-          delegate: _TabsDelegate(height: 44 + MediaQuery.textScalerOf(context).scale(30), child: _tabs(), topInset: 0),
+          // The tabs' height follows how much the phone enlarges their 12 px labels (Android 14
+          // scales small text more than big), so bigger text isn't cut off.
+          delegate: _TabsDelegate(
+            height: 58 + 18 * MediaQuery.textScalerOf(context).scale(12) / 12,
+            child: _tabs(),
+            topInset: 0,
+          ),
         ),
         SliverToBoxAdapter(child: _searchRow()),
         ..._pane(),

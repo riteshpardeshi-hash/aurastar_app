@@ -306,14 +306,12 @@ class _AllGeneralChallengesScreenState
       );
     }
 
-    return SizedBox(
-      // Grows with the phone's text size, or bigger text gets cut off (Jiggy, 11 Dec 2026).
-      height: MediaQuery.textScalerOf(context).scale(52),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(14, 14, 6, 4),
-        children: [chip(null), ...ChallengeType.values.map(chip)],
-      ),
+    return SingleChildScrollView(
+      // No fixed height: the row is as tall as its chips, so bigger phone text (iOS larger
+      // text, Android 14's non-linear scaling) is never cut off (Jiggy, 11 Dec 2026).
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(14, 14, 6, 4),
+      child: Row(children: [chip(null), ...ChallengeType.values.map(chip)]),
     );
   }
 
