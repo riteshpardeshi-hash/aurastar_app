@@ -666,6 +666,33 @@ void main() {
       expect(find.byType(BrandProfileScreen), findsOneWidget);
     });
 
+    testWidgets("opened from a brand's page, the game's sheet waits for the server and names the brand", (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // A real network takes a while: the sheet must not open before the server's answer.
+      final fast = ApiClient.httpClient;
+      ApiClient.httpClient = MockClient((req) async {
+        if (req.url.path.endsWith('/arcade/scores')) await Future<void>.delayed(const Duration(milliseconds: 400));
+        final copy = http.Request(req.method, req.url)..headers.addAll(req.headers);
+        if (req is http.Request) copy.bodyBytes = req.bodyBytes;
+        return http.Response.fromStream(await fast.send(copy));
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(disableAnimations: true), child: child!),
+          home: const ArcadeScreen(initialGameId: 'weme-half-half'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byKey(const Key('arcade-insert-coin')), findsNothing, reason: 'still waiting for the server');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('arcade-insert-coin')), findsOneWidget);
+      expect(find.text('by Fizz Co › more from them'), findsOneWidget);
+    });
+
     testWidgets('a full sticker card: OPEN +50 asks the server, which pays the chest once', (tester) async {
       final now = DateTime.now();
       final today = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
