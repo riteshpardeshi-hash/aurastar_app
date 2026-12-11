@@ -24,6 +24,7 @@ import 'package:aura_app/features/arcade/games/target_sum_game.dart';
 import 'package:aura_app/features/arcade/games/true_or_false_game.dart';
 import 'package:aura_app/features/arcade/games/unscramble_game.dart';
 import 'package:aura_app/features/arcade/screens/arcade_screen.dart';
+import 'package:aura_app/features/explore/screens/brand_profile_screen.dart';
 import 'package:aura_app/features/arcade/services/arcade_progress_service.dart';
 import 'package:aura_app/features/arcade/widgets/game_card.dart';
 
@@ -488,7 +489,13 @@ void main() {
               'status': 'success',
               'data': {
                 'games': [
-                  for (final g in kArcadeGames) {'gameId': g.id, 'bestScore': serverBests[g.id] ?? 0},
+                  for (final g in kArcadeGames)
+                    {
+                      'gameId': g.id,
+                      'bestScore': serverBests[g.id] ?? 0,
+                      // Set in the admin panel (backend ADR 175); the rest belong to nobody.
+                      'brand': g.id == 'weme-half-half' ? {'id': 'b1', 'displayName': 'Fizz Co', 'avatar': null} : null,
+                    },
                 ],
               },
             }),
@@ -635,6 +642,28 @@ void main() {
       expect(find.byKey(const Key('arcade-quest-3-done')), findsOneWidget);
       expect(find.byKey(const Key('arcade-quest-1')), findsOneWidget, reason: 'play 3 games: 1/3');
       expect(find.textContaining('2/4 stickers · new card in'), findsOneWidget);
+    });
+
+    testWidgets("a brand game's sheet names its brand and links to the brand's page", (tester) async {
+      await pumpArcade(tester);
+      await tester.pumpAndSettle();
+      final card = find.byKey(const Key('arcade-game-glow-hunt'));
+      await tester.ensureVisible(card);
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('arcade-sheet-brand')), findsNothing, reason: 'not a brand game');
+      Navigator.of(tester.element(find.byKey(const Key('arcade-insert-coin')))).pop();
+      await tester.pumpAndSettle();
+
+      final weme = find.byKey(const Key('arcade-game-weme-half-half'));
+      await tester.ensureVisible(weme);
+      await tester.tap(weme);
+      await tester.pumpAndSettle();
+      expect(find.text('by Fizz Co › more from them'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('arcade-sheet-brand')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(BrandProfileScreen), findsOneWidget);
     });
 
     testWidgets('a full sticker card: OPEN +50 asks the server, which pays the chest once', (tester) async {

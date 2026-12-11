@@ -49,6 +49,22 @@ class ArcadeToday {
   );
 }
 
+/// The brand an arcade game belongs to (backend ADR 175): set in the admin panel, shown on the
+/// game's sheet with a link to the brand's page.
+class ArcadeGameBrand {
+  final String id;
+  final String name;
+  final String? avatar;
+  const ArcadeGameBrand({required this.id, required this.name, this.avatar});
+
+  static ArcadeGameBrand? fromJson(Object? d) {
+    if (d is! Map<String, dynamic>) return null;
+    final id = d['id'] as String?;
+    if (id == null || id.isEmpty) return null;
+    return ArcadeGameBrand(id: id, name: (d['displayName'] as String?) ?? '', avatar: d['avatar'] as String?);
+  }
+}
+
 /// What opening the daily chest did. [opened] is false when the server refused ([message] says
 /// why) or couldn't be reached ([message] is null then).
 class ArcadeChestResult {
@@ -70,9 +86,9 @@ class ArcadeScoreApi {
   /// My best score in every game, from the server; null when it can't be reached.
   static Future<Map<String, int>?> fetchBests() async => (await fetchStanding())?.bests;
 
-  /// My best score in every game, and today's quests and chest; null when the server can't be
-  /// reached.
-  static Future<({Map<String, int> bests, ArcadeToday today})?> fetchStanding() async {
+  /// My best score in every game, today's quests and chest, and the brand each brand game
+  /// belongs to; null when the server can't be reached.
+  static Future<({Map<String, int> bests, ArcadeToday today, Map<String, ArcadeGameBrand> brands})?> fetchStanding() async {
     try {
       final res = await ApiClient().get('/arcade/scores', auth: true);
       if (res['status'] != 'success') return null;
@@ -86,6 +102,10 @@ class ArcadeScoreApi {
         today: data['today'] is Map<String, dynamic>
             ? ArcadeToday.fromJson(data['today'] as Map<String, dynamic>)
             : const ArcadeToday(),
+        brands: {
+          for (final g in games.cast<Map<String, dynamic>>())
+            if (ArcadeGameBrand.fromJson(g['brand']) case final b?) g['gameId'] as String: b,
+        },
       );
     } catch (e) {
       debugPrint('[Arcade] scores not loaded: $e');
