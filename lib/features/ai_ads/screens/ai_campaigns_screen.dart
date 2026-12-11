@@ -218,12 +218,11 @@ class _AiCampaignsScreenState extends State<AiCampaignsScreen> {
 
   Widget _filters() {
     final joined = _campaigns.where((c) => AiCampaignBits.isJoined(c.myStatus)).length;
-    return SizedBox(
-      // Grows with the phone's text size: at a fixed 34 the chips were cut off on an iPhone
-      // with larger text (Jiggy, 11 Dec 2026).
-      height: MediaQuery.textScalerOf(context).scale(34),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
+    return SingleChildScrollView(
+      // No fixed height: the row is as tall as its chips, so bigger phone text (iOS larger
+      // text, Android 14's non-linear scaling) is never cut off (Jiggy, 11 Dec 2026).
+      scrollDirection: Axis.horizontal,
+      child: Row(
         children: [
           _chip(
             key: const Key('ai-campaigns-sort'),

@@ -241,14 +241,13 @@ class _BrandChallengesScreenState extends State<BrandChallengesScreen> {
   // ── Category chips ────────────────────────────────────────────────────────
 
   Widget _buildCategoryChips() {
-    return SizedBox(
-      // Grows with the phone's text size, or bigger text gets cut off (Jiggy, 11 Dec 2026).
-      height: MediaQuery.textScalerOf(context).scale(36),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: _categories.length,
-        itemBuilder: (_, i) {
+    return SingleChildScrollView(
+      // No fixed height: the row is as tall as its chips, so bigger phone text (iOS larger
+      // text, Android 14's non-linear scaling) is never cut off (Jiggy, 11 Dec 2026).
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: List.generate(_categories.length, (i) {
           final active = i == _selectedCat;
           return GestureDetector(
             onTap: () => setState(() => _selectedCat = i),
@@ -271,7 +270,7 @@ class _BrandChallengesScreenState extends State<BrandChallengesScreen> {
               ),
             ),
           );
-        },
+        }),
       ),
     );
   }

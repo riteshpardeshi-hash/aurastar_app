@@ -692,10 +692,10 @@ class _CreateAiVideosScreenState extends State<CreateAiVideosScreen> {
                 ..._newScriptPanel(first: true, scriptQuote: scriptQuote)
               else ...[
                 if (scripts.length > 1) ...[
-                  SizedBox(
-                    height: MediaQuery.textScalerOf(context).scale(36),
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
+                  // As tall as its chips, so bigger phone text is never cut off.
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
                       children: [
                         for (final s in scripts.reversed)
                           Padding(

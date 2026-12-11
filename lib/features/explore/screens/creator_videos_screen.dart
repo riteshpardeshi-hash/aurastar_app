@@ -232,21 +232,20 @@ class _CreatorVideosScreenState extends State<CreatorVideosScreen> {
   // ── Category filter ───────────────────────────────────────────────────────
 
   Widget _buildCategoryFilter() {
-    return SizedBox(
-      // Grows with the phone's text size, or bigger text gets cut off (Jiggy, 11 Dec 2026).
-      height: MediaQuery.textScalerOf(context).scale(44),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        itemCount: _allCategories.length,
-        itemBuilder: (_, i) {
+    return SingleChildScrollView(
+      // No fixed height: the row is as tall as its chips, so bigger phone text (iOS larger
+      // text, Android 14's non-linear scaling) is never cut off (Jiggy, 11 Dec 2026).
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: List.generate(_allCategories.length, (i) {
           final active = i == _activeCat;
           return GestureDetector(
             onTap: () => _selectCategory(i),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 color:
                     active
@@ -273,7 +272,7 @@ class _CreatorVideosScreenState extends State<CreatorVideosScreen> {
               ),
             ),
           );
-        },
+        }),
       ),
     );
   }
