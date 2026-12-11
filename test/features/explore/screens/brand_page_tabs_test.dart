@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aura_app/features/ai_ads/screens/ai_campaign_screen.dart';
 import 'package:aura_app/features/arcade/screens/arcade_screen.dart';
@@ -122,14 +123,17 @@ void main() {
 
   testWidgets("games show as tiles with my best, and a tile opens that game's sheet in the arcade", (tester) async {
     serveBrand(role: 'player', withChallenges: false);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('aura_arcade_daily_progress', '{"scale":100,"bestScores":{"weme-half-half":31,"weme-flavour-catch":5}}');
     await pumpAiScreen(tester, const BrandProfileScreen(brandId: 'b1'));
 
     // No challenges: the page opens on the first tab with something in it.
+    // (Half for You's best of 31 is on the phone only; the page shows the higher, like the arcade.)
     expect(find.text('Snack Dragon'), findsOneWidget);
     await tester.tap(find.byKey(const Key('brand-tab-games')));
     await settle(tester);
     expect(tester.widget<Text>(find.byKey(const Key('brand-game-weme-flavour-catch-best'))).data, 'Best 72');
-    expect(tester.widget<Text>(find.byKey(const Key('brand-game-weme-half-half-best'))).data, 'New ✦');
+    expect(tester.widget<Text>(find.byKey(const Key('brand-game-weme-half-half-best'))).data, 'Best 31');
 
     await tester.tap(find.byKey(const Key('brand-game-weme-half-half')));
     await settle(tester);

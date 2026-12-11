@@ -19,6 +19,7 @@ import '../../ai_ads/widgets/ai_campaign_bits.dart';
 import '../../arcade/pop/arcade_clock.dart';
 import '../../arcade/pop/pop_widgets.dart';
 import '../../arcade/screens/arcade_screen.dart';
+import '../../arcade/services/arcade_progress_service.dart';
 import '../../arcade/widgets/game_card.dart';
 import '../../challenges/screens/challenge_detail.dart';
 import '../../../core/utils/share_origin.dart';
@@ -111,6 +112,7 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
       _service.fetchBrandFollowerCount(widget.brandId),
       _loadAi(),
       _service.fetchBrandGames(widget.brandId),
+      ArcadeProgressService.load(),
     ]);
     if (!mounted) return;
     setState(() {
@@ -120,9 +122,13 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
       _followerCount = results[2] as int;
       _ai = results[3] as List<AiCampaignSummary>;
       final byId = {for (final g in kArcadeGames) g.id: g};
+      // The same best the arcade shows: the higher of the server's and the phone's (a run
+      // played offline waits on the phone until it can be sent).
+      final local = (results[5] as ArcadeProgress).bestScores;
       _games = [
         for (final g in results[4] as List<({String gameId, int bestScore})>)
-          if (byId[g.gameId] case final game?) (game: game, bestScore: g.bestScore),
+          if (byId[g.gameId] case final game?)
+            (game: game, bestScore: math.max(g.bestScore, local[g.gameId] ?? 0)),
       ];
       // Open on the first tab that has something in it.
       _tab = _challenges.isNotEmpty
@@ -209,14 +215,28 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
     return Stack(
       children: [
         // The Aura glow behind the brand: the app logo's violet rising from below.
-        Container(
-          height: cover + top,
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0, 1.4),
-              radius: 1.25,
-              colors: [_violet, Color(0xFF5A189A), Color(0xFF1A0533), _bg],
-              stops: [0, .35, .65, 1],
+        // The glow fades into the page at its bottom edge, so it never ends in a line.
+        SizedBox(
+          height: cover + top + 70,
+          width: double.infinity,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, .35),
+                radius: .95,
+                colors: [Color(0xCC9B30FF), Color(0x805A189A), Color(0x331A0533), Color(0x00080810)],
+                stops: [0, .3, .62, 1],
+              ),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00080810), Color(0x00080810), _bg],
+                  stops: [0, .55, 1],
+                ),
+              ),
             ),
           ),
         ),
@@ -717,8 +737,12 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
         );
         // A new best while away: show it here too.
         final fresh = await _service.fetchBrandGames(widget.brandId);
-        if (!mounted || fresh.isEmpty) return;
-        final best = {for (final f in fresh) f.gameId: f.bestScore};
+        final local = (await ArcadeProgressService.load()).bestScores;
+        if (!mounted) return;
+        final best = {
+          for (final f in fresh) f.gameId: f.bestScore,
+          for (final e in local.entries) e.key: math.max(e.value, fresh.where((f) => f.gameId == e.key).firstOrNull?.bestScore ?? 0),
+        };
         setState(() => _games = [for (final x in _games) (game: x.game, bestScore: best[x.game.id] ?? x.bestScore)]);
       },
       child: Container(
