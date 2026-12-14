@@ -40,6 +40,19 @@ void main() {
     expect(find.text('ROUND 2 / 5'), findsOneWidget);
   });
 
+  // Phone test, 14 Dec 2026: a tap near the screen's edge still did nothing. The tap area was
+  // only as wide as its column (the orb, ~300 px), so the test above, which taps inside that
+  // area, passed while most of the screen was dead.
+  testWidgets('a tap near the edge of the screen counts', (tester) async {
+    await open(tester);
+    await untilFlash(tester);
+    final area = tester.getRect(find.byKey(const Key('flash-area')));
+    expect(area.width, greaterThan(1000), reason: 'the tap area spans the screen');
+    await tester.tapAt(Offset(40, area.center.dy));
+    await tester.pump();
+    expect(find.textContaining(' ms'), findsOneWidget, reason: 'the reaction was timed');
+  });
+
   testWidgets('a missed flash counts as 1 s, not as long as you wait', (tester) async {
     final scores = await open(tester);
     for (var round = 0; round < 5; round++) {
