@@ -9,6 +9,7 @@ import '../config/api_config.dart';
 import 'analytics_service.dart';
 import 'screen_cache.dart';
 import 'creator_page_service.dart';
+import '../../features/arcade/services/arcade_progress_service.dart';
 
 class ApiClient {
   static final ApiClient _instance = ApiClient._();
@@ -110,7 +111,11 @@ class ApiClient {
     AnalyticsService().setUserId(userId);
   }
 
-  Future<void> clearSession() {
+  Future<void> clearSession() async {
+    await _clearSession();
+  }
+
+  Future<List<void>> _clearSession() {
     // Any session teardown — explicit logout, logout-all, or a forced 401
     // sign-out — must also drop cached per-user screen data so the next
     // account to sign in never briefly sees the previous user's profile,
@@ -118,7 +123,12 @@ class ApiClient {
     ScreenCache.clear();
     CreatorPageService.invalidateCreatorCache();
     AnalyticsService().setUserId(null);
-    return _storage.deleteAll();
+    return Future.wait([
+      _storage.deleteAll(),
+      // Arcade bests, streak and unsent runs are saved on the phone: the next account must
+      // not inherit them.
+      ArcadeProgressService.clearForSignOut(),
+    ]);
   }
 
   static const _kInstallMarker = 'install_marker_v1';
