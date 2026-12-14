@@ -18,6 +18,7 @@ import 'package:aura_app/features/leaderboard/leaderboard_screen.dart';
 void main() {
   late List<Uri> requests;
   late bool failPlayers;
+  late bool noPlayers;
 
   Map<String, dynamic> players() => {
     'dateRange': '7d',
@@ -29,10 +30,12 @@ void main() {
       'auraFromPlayers': 292,
       'newFollowers': 46,
     },
-    'series': [
-      {'date': '2026-11-28', 'players': 10},
-      {'date': '2026-11-29', 'players': 38},
-    ],
+    'series': noPlayers
+        ? []
+        : [
+            {'date': '2026-11-28', 'players': 10},
+            {'date': '2026-11-29', 'players': 38},
+          ],
     'bestDay': {'date': '2026-11-29', 'players': 38},
     'challenges': [
       {
@@ -61,6 +64,7 @@ void main() {
   setUp(() {
     requests = [];
     failPlayers = false;
+    noPlayers = false;
     AppConfigService.instance.creatorLeaderboard.value = true;
     AppConfigService.instance.founderCreators.value = true;
     FlutterSecureStorage.setMockInitialValues({
@@ -316,6 +320,14 @@ void main() {
       tester.widget<LeaderboardScreen>(find.byType(LeaderboardScreen)).initialTab,
       2,
     );
+  });
+
+  // Suhani, 14 Dec 2026: with no players yet the card kept an empty 150 px chart box.
+  testWidgets('with nothing to chart the Players card stays compact', (tester) async {
+    noPlayers = true;
+    await open(tester);
+    expect(find.byKey(const Key('insights-chart-empty')), findsOneWidget);
+    expect(tester.getSize(find.byKey(const Key('insights-hero'))).height, lessThan(260));
   });
 
   testWidgets('a failed load offers a retry', (tester) async {
