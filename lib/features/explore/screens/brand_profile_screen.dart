@@ -29,6 +29,9 @@ import '../brand_page_lists.dart';
 /// A brand's page (ADR 046, "Aura glow"): the brand on top, then sticky tabs for its
 /// Challenges, AI contests and arcade Games, each with search and sort. Games use the Arcade's
 /// tiles and open the game's play sheet in the arcade.
+/// The link a shared brand page carries (an App Link / Universal Link on the app's site).
+String brandShareUrl(String brandId) => 'https://aura-app-efae1.web.app/brand/$brandId';
+
 class BrandProfileScreen extends StatefulWidget {
   final String brandId;
 
@@ -164,6 +167,9 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
     ];
     if (stats.isNotEmpty) msg.write('\n\n${stats.join(' · ')}');
     if (website.isNotEmpty) msg.write('\n\n👉 $website');
+    // A tappable link to this page: opens the app where it's installed, the store page
+    // otherwise (Suhani, 14 Dec 2026: the share was text only).
+    msg.write('\n\n${brandShareUrl(widget.brandId)}');
 
     Share.share(msg.toString(), sharePositionOrigin: shareOrigin(context));
   }

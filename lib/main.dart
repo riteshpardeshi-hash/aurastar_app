@@ -19,6 +19,7 @@ import 'core/services/challenges_service.dart';
 import 'core/utils/deep_link_validation.dart';
 import 'core/utils/push_message_text.dart';
 import 'firebase_options.dart';
+import 'features/explore/screens/brand_profile_screen.dart';
 import 'features/auth/screens/phone_auth_screen.dart';
 import 'features/auth/screens/profile_setup_screen.dart';
 import 'features/challenges/screens/challenge_detail.dart';
@@ -214,6 +215,13 @@ class _MyAppState extends State<MyApp> {
           instructions: data['instructions'] as String,
           videoUrl: data['videoUrl'] as String,
         ),
+      ));
+    } else if (segments[0] == 'brand') {
+      final brandId = segments[1].trim();
+      await BootGate.done.timeout(const Duration(seconds: 20), onTimeout: () {});
+      if (!mounted) return;
+      _navigatorKey.currentState?.push(MaterialPageRoute(
+        builder: (_) => BrandProfileScreen(brandId: brandId, source: 'deep_link'),
       ));
     } else if (segments[0] == 'ref') {
       final code = segments[1].trim().toUpperCase();
