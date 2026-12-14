@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'arcade_progress_service.dart';
+
 import '../../../core/services/api_client.dart';
 
 /// What the server said about one finished run (backend ADR 170).
@@ -81,7 +83,7 @@ class ArcadeChestResult {
 /// and goes with the next one; only the best waiting score per game is kept, since only the
 /// best can earn anything.
 class ArcadeScoreApi {
-  static const _pendingKey = 'aura_arcade_pending_scores';
+  static const _pendingKey = kArcadePendingScoresKey;
 
   /// My best score in every game, from the server; null when it can't be reached.
   static Future<Map<String, int>?> fetchBests() async => (await fetchStanding())?.bests;

@@ -4,6 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _kStorageKey = 'aura_arcade_daily_progress';
 
+/// Arcade runs played offline, waiting to be sent (see ArcadeScoreApi).
+const kArcadePendingScoresKey = 'aura_arcade_pending_scores';
+
 class ArcadeProgress {
   final String? lastPlayedDate;
   final int streak;
@@ -159,6 +162,19 @@ class ArcadeProgressService {
   /// Bumped after every save, so screens showing arcade progress (Home's "n / 40 today") stay
   /// current wherever the game was played from (a brand page, the arcade, …).
   static final ValueNotifier<int> saved = ValueNotifier(0);
+
+  /// Forgets this phone's arcade progress and unsent runs when a session ends. They were kept
+  /// per phone, not per account, so the next account to sign in saw the last one's bests,
+  /// streak and stickers, and its unsent runs would have been credited to the new account
+  /// (phone test, 14 Dec 2026). The server keeps each account's real bests.
+  static Future<void> clearForSignOut() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_kStorageKey);
+      await prefs.remove(kArcadePendingScoresKey);
+    } catch (_) {}
+    saved.value++;
+  }
 
   static Future<void> save(ArcadeProgress progress) async {
     try {
