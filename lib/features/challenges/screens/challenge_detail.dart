@@ -25,6 +25,7 @@ import 'listen_first_screen.dart';
 import '../../../core/services/safety_service.dart';
 import '../../../shared/widgets/safety_sheets.dart';
 import '../../../shared/widgets/app_network_image.dart';
+import '../../../shared/widgets/profile_photo_prompt.dart';
 
 class ChallengeDetail extends StatefulWidget {
   final String title;
@@ -633,7 +634,9 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
     );
   }
 
-  void _showCameraRulesModal() {
+  Future<void> _showCameraRulesModal() async {
+    // A challenge needs the player's own photo (backend ADR 176): ask for it first.
+    if (!await ensureProfilePhoto(context) || !mounted) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
