@@ -201,7 +201,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 1.4,
                         fontFamily: 'SpaceGrotesk',
                       ),
@@ -212,7 +212,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                     style: TextStyle(
                       color: _cyan,
                       fontSize: 11,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 1.5,
                       fontFamily: 'SpaceGrotesk',
                     ),
@@ -222,7 +222,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                     style: const TextStyle(
                       color: _textMuted,
                       fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontFamily: 'SpaceGrotesk',
                     ),
                   ),
@@ -243,8 +243,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                           style: TextStyle(
                             color: _text,
                             fontSize: 30,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.8,
+                            fontWeight: FontWeight.w700,
                             fontFamily: 'ClashDisplay',
                             wordSpacing: 6.5,
                           ),
@@ -277,7 +276,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                           style: const TextStyle(
                             color: _text,
                             fontSize: 22,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             fontFamily: 'ClashDisplay',
                             wordSpacing: 5,
                           ),
@@ -287,7 +286,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                           style: TextStyle(
                             color: _textMuted,
                             fontSize: 8,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             letterSpacing: 1,
                             fontFamily: 'SpaceGrotesk',
                           ),
@@ -304,7 +303,10 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _stat('SCORE', '${arcadeAura('catch-the-aura', _score)}', _text),
-                  _stat('COMBO', 'x$_combo', _cyan, align: CrossAxisAlignment.end),
+                  // Once the run is over the combo has ended; show the best one (Suhani, 11 Dec).
+                  _phase == _Phase.result
+                      ? _stat('BEST COMBO', 'x$_bestCombo', _cyan, align: CrossAxisAlignment.end)
+                      : _stat('COMBO', 'x$_combo', _cyan, align: CrossAxisAlignment.end),
                 ],
               ),
 
@@ -387,7 +389,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                                   style: TextStyle(
                                     color: _cyan,
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                     letterSpacing: 1.8,
                                     fontFamily: 'SpaceGrotesk',
                                   ),
@@ -398,7 +400,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                                   style: TextStyle(
                                     color: _text,
                                     fontSize: 27,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                     fontFamily: 'ClashDisplay',
                                     wordSpacing: 6,
                                   ),
@@ -431,7 +433,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                                   style: TextStyle(
                                     color: _cyan,
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                     letterSpacing: 1.8,
                                     fontFamily: 'SpaceGrotesk',
                                   ),
@@ -442,7 +444,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                                   style: const TextStyle(
                                     color: _text,
                                     fontSize: 54,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                     fontFamily: 'ClashDisplay',
                                     wordSpacing: 12,
                                   ),
@@ -486,7 +488,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                         style: const TextStyle(
                           color: _bg,
                           fontSize: 14,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 1.4,
                           fontFamily: 'SpaceGrotesk',
                         ),
@@ -512,7 +514,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
           style: const TextStyle(
             color: _textMuted,
             fontSize: 10,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 1.5,
             fontFamily: 'SpaceGrotesk',
           ),
@@ -523,7 +525,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
           style: TextStyle(
             color: valueColor,
             fontSize: 24,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
             fontFamily: 'ClashDisplay',
             wordSpacing: 5.5,
           ),

@@ -577,7 +577,7 @@ class _CreateOfferSheetState extends State<_CreateOfferSheet> {
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'ClashDisplay',
                     wordSpacing: 4)),
             const SizedBox(height: 20),
@@ -934,7 +934,7 @@ class _AddCodesSheetState extends State<_AddCodesSheet> {
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'ClashDisplay',
                     wordSpacing: 3.5)),
             const SizedBox(height: 6),

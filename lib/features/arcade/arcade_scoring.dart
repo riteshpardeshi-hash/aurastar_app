@@ -38,6 +38,20 @@ const _scales = <String, _Scale>{
   'penalty-shootout': _Scale(10), // goals from 10 kicks
   'basketball': _Scale(60), // 2 a basket, 3 a swish, doubled on fire
   'goalkeeper': _Scale(110), // +5 a save, −3 a goal
+  'carrom': _Scale(10), // 1 a coin, 3 the queen, in 10 strikes
+  'kite-fight': _Scale(60), // +5 a kite cut, −8 when you're cut
+  'bowling': _Scale(90), // 6 frames: pins + 5 a strike, 2 a spare
+  'darts': _Scale(300), // 9 darts
+  'table-tennis': _Scale(70), // +1 a return, +5 a winner
+  'free-kick': _Scale(100), // 10 a goal, 15 a top corner, 8 kicks
+  'car-racing': _Scale(1400), // a metre each, 20 a boost
+  'badminton': _Scale(60), // 1 a return, 3 a smash, 5 a winner
+  'javelin': _Scale(210), // metres over 3 throws (about 70 each)
+  'long-jump': _Scale(220), // tenths of a metre over 3 jumps (about 7.3 m each)
+  'golf-putt': _Scale(45), // 6 greens: 10 a hole in one, 6 two putts, 3 three, 1 four
+  'boxing': _Scale(90), // 3 a punch while he's open, 1 a jab
+  'kabaddi-raid': _Scale(18), // 5 raids: a touch 1, the bonus line 1
+  'gully-catch': _Scale(150), // 10 a catch + 2 a catch in a row
   // WeMe brand games
   'weme-flavour-catch': _Scale(160), // +5 a right catch, −6 a wrong one
   'weme-pass-the-packet': _Scale(100), // 4–10 a grab, −5 an early tap
@@ -45,12 +59,32 @@ const _scales = <String, _Scale>{
   'weme-half-half': _Scale(100), // ten cuts, up to 10 each
 };
 
-/// [points] from game [gameId] as a score out of 100 (also the Aura it is worth).
+/// The lowest score (and Aura) a run shows or earns: never 0 (Ritesh, 11 Dec 2026: "Score should
+/// not be 0"; the user, 14 Dec 2026: every game gives at least 1 Aura).
+const kArcadeMinScore = 1;
+
+/// [points] from game [gameId] as a score out of 100 (also the Aura it is worth), at least
+/// [kArcadeMinScore].
 int arcadeAura(String gameId, int points) {
   final s = _scales[gameId];
-  if (s == null) return points.clamp(0, kArcadeMaxScore);
+  if (s == null) return points.clamp(kArcadeMinScore, kArcadeMaxScore);
   final v = (points - s.floor) * kArcadeMaxScore / (s.par - s.floor);
-  return v.round().clamp(0, kArcadeMaxScore);
+  return v.round().clamp(kArcadeMinScore, kArcadeMaxScore);
+}
+
+/// What a move did to the score the player sees (out of 100), for a game's message: "+3",
+/// "−5", or "" when the shown score didn't move (a 0 can't drop, small gains can round away).
+/// Games count raw points while you play, so "−15" raw points may move the shown score by 5
+/// (Suhani's report, 11 Dec 2026): messages show this instead.
+String arcadeChange(String gameId, int before, int after) {
+  final d = arcadeAura(gameId, after) - arcadeAura(gameId, before);
+  return d > 0 ? '+$d' : d < 0 ? '−${-d}' : '';
+}
+
+/// [label] and the shown change, e.g. "Red! −5", or just [label] when nothing moved.
+String arcadeChangeLabel(String label, String gameId, int before, int after) {
+  final c = arcadeChange(gameId, before, after);
+  return c.isEmpty ? label : '$label  $c';
 }
 
 /// The games that have a scale (all of them); a test checks it matches the catalogue.

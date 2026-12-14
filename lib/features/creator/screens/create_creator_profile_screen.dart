@@ -498,7 +498,7 @@ class _CreateCreatorProfileScreenState
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontFamily: 'ClashDisplay',
                 wordSpacing: 5,
               ),
@@ -606,7 +606,7 @@ class _CreateCreatorProfileScreenState
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'ClashDisplay',
                     wordSpacing: 4,
                   ),

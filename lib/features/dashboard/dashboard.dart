@@ -19,6 +19,8 @@ import '../challenges/screens/all_general_challenges_screen.dart';
 import '../challenges/screens/challenge_detail.dart';
 import '../challenges/screens/trending_screen.dart';
 import '../explore/screens/brands_list_screen.dart';
+import '../explore/screens/brand_profile_screen.dart';
+import '../../core/services/brands_service.dart';
 import '../explore/screens/creator_profile_screen.dart';
 import '../explore/screens/creator_videos_screen.dart';
 import '../../shared/widgets/notification_bell_button.dart';
@@ -38,6 +40,7 @@ import '../arcade/widgets/game_card.dart';
 import 'widgets/home_jump_index.dart';
 import 'package:aura_app/shared/widgets/see_all_link.dart';
 import '../../shared/widgets/app_network_image.dart';
+import 'widgets/home_arcade_grid.dart';
 
 int profileAutoRetryDelaySeconds(int attemptNumber) {
   return (8 * (1 << (attemptNumber - 1))).clamp(0, 60);
@@ -89,6 +92,12 @@ class _DashboardState extends State<Dashboard> {
   // Creator-page-tagged pages for the "Creator Videos" shelf.
   late Future<List<Map<String, dynamic>>> _trendingCreatorsFuture =
       HomeService().fetchTrendingCreators(limit: _topCreatorsCount);
+
+  // Home's "Brands": the newest brands, like Top Creators but no ranking or follower counts
+  // (client, 14 Dec 2026). The API lists brands newest first.
+  static const _homeBrandsCount = 5;
+  late Future<List<Map<String, dynamic>>> _homeBrandsFuture =
+      BrandsService().fetchBrands(limit: _homeBrandsCount);
 
   // Bumped by [_refresh]. The Featured carousel is keyed on it, so a pull
   // disposes + recreates it → its initState re-fetches the admin-curated list.
@@ -260,6 +269,7 @@ class _DashboardState extends State<Dashboard> {
       _morePage = 1;
       _moreHasMore = true;
       _trendingCreatorsFuture = creators;
+      _homeBrandsFuture = BrandsService().fetchBrands(limit: _homeBrandsCount);
       _refreshTick++;
       final uid = _profileUserId;
       if (uid != null) _profileFuture = _fetchDashboardProfile(uid);
@@ -291,12 +301,19 @@ class _DashboardState extends State<Dashboard> {
     PushNotificationService().initialize();
     // Blocking / unblocking someone elsewhere reloads this (kept-alive) screen at once.
     _safetySub = SafetyService.changes.listen((_) => _refresh());
+    // A game played anywhere (a brand page, the arcade) updates Home's "n / 40 today".
+    ArcadeProgressService.saved.addListener(_reloadArcade);
+  }
+
+  void _reloadArcade() {
+    if (mounted) setState(() => _arcadeProgress = ArcadeProgressService.load());
   }
 
   StreamSubscription<void>? _safetySub;
 
   @override
   void dispose() {
+    ArcadeProgressService.saved.removeListener(_reloadArcade);
     _safetySub?.cancel();
     _homeScroll.dispose();
     _profilePollTimer?.cancel();
@@ -306,13 +323,32 @@ class _DashboardState extends State<Dashboard> {
 
   void _loadProfile(String userId) {
     if (!mounted) return;
+    if (userId != _profileUserId) _lastProfile = null;
     setState(() {
       _profileUserId = userId;
       _profileFuture = _fetchDashboardProfile(userId);
     });
   }
 
+  /// The last profile that loaded. The 20 s poll and pull-to-refresh fetch it again; when one
+  /// of those fails (often right after coming back to the app, before the network wakes up),
+  /// Home keeps showing this instead of swapping to "Couldn't reach Aura's servers" (Ritesh,
+  /// 11 Dec 2026). The error screen is only for a first load that fails.
+  Map<String, dynamic>? _lastProfile;
+
   Future<Map<String, dynamic>> _fetchDashboardProfile(String userId) async {
+    try {
+      final profile = await _fetchProfileWithRetry(userId);
+      if (userId == _profileUserId) _lastProfile = profile;
+      return profile;
+    } catch (e) {
+      final last = _lastProfile;
+      if (last != null && userId == _profileUserId) return last;
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> _fetchProfileWithRetry(String userId) async {
     try {
       return await _fetchDashboardProfileOnce(userId);
     } catch (e) {
@@ -669,6 +705,7 @@ class _DashboardState extends State<Dashboard> {
                   SliverToBoxAdapter(child: _anchor('challenges', _buildBrandVideosSection(context))),
                   SliverToBoxAdapter(child: _anchor('arcade', _buildArcadeSection(context))),
                   SliverToBoxAdapter(child: _anchor('creators', _buildCreatorVideosSection(context))),
+                  SliverToBoxAdapter(child: _buildBrandsSection(context)),
                   SliverToBoxAdapter(child: _buildBannersSection(context)),
                   SliverToBoxAdapter(child: _anchor('trending', _buildTrendingSection(context))),
                   if (isAdmin)
@@ -1554,6 +1591,116 @@ class _DashboardState extends State<Dashboard> {
     );
   }
 
+  // ── Brands ─────────────────────────────────────────────────────────────────
+  // The newest brands in one row, the same size as Top Creators: logo and name, nothing else.
+  Widget _buildBrandsSection(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _homeBrandsFuture,
+      builder: (context, snap) {
+        final brands = (snap.data ?? const []).take(_homeBrandsCount).toList();
+        if (brands.isEmpty) return const SizedBox.shrink();
+        return Column(
+          key: const Key('home-brands'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Brands', style: AppTextStyles.sectionHeader),
+                  SeeAllLink(
+                    onTap: () {
+                      AnalyticsService().logExploreBrandsClick();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const BrandsListScreen()),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final b in brands) Expanded(child: _homeBrand(context, b)),
+                  for (var i = brands.length; i < _homeBrandsCount; i++)
+                    const Expanded(child: SizedBox.shrink()),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _homeBrand(BuildContext context, Map<String, dynamic> b) {
+    final id = b['_id'] as String? ?? b['id'] as String? ?? '';
+    final name =
+        (b['displayName'] as String?)?.trim().isNotEmpty == true
+            ? (b['displayName'] as String).trim()
+            : 'Brand';
+    final logo = b['avatar'] as String? ?? '';
+    return GestureDetector(
+      key: Key('home-brand-$id'),
+      onTap:
+          id.isEmpty
+              ? null
+              : () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => BrandProfileScreen(brandId: id, source: 'home')),
+              ),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 3),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF1C1C2E),
+                border: Border.all(color: _accent.withValues(alpha: 0.6), width: 2),
+              ),
+              child:
+                  logo.isNotEmpty
+                      ? ClipOval(child: AppNetworkImage(logo, fit: BoxFit.cover))
+                      : Center(
+                        child: Text(
+                          name[0].toUpperCase(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'SpaceGrotesk',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ── Banners ────────────────────────────────────────────────────────────────
   // Static promo banner (decorative, no tap action) — was previously faking
   // a "banner" by rendering the challenges list with a diamond/aura-points
@@ -1563,6 +1710,7 @@ class _DashboardState extends State<Dashboard> {
   // opens them (client, 7 Dec 2026).
   Widget _buildArcadeSection(BuildContext context) {
     final games = kArcadeGames.where((g) => g.available).toList();
+    final shown = homeArcadeGames(kArcadeGames);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1614,21 +1762,31 @@ class _DashboardState extends State<Dashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final g in games)
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: g.accent,
-                              borderRadius: BorderRadius.circular(11),
-                            ),
-                            child: Icon(g.icon, size: 17, color: const Color(0xFF120C22)),
-                          ),
-                      ],
+                    // The newest few games in two full rows, newest first; the Arcade has the
+                    // rest (Ritesh, 11 Dec 2026: all 40 tiny icons looked off; the user, 14 Dec).
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        const cols = kHomeArcadeColumns;
+                        const gap = 8.0;
+                        final tile = (box.maxWidth - gap * (cols - 1)) / cols;
+                        return Wrap(
+                          key: const Key('home-arcade-icons'),
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: [
+                            for (final g in shown)
+                              Container(
+                                width: tile,
+                                height: tile,
+                                decoration: BoxDecoration(
+                                  color: g.accent,
+                                  borderRadius: BorderRadius.circular(tile * 0.34),
+                                ),
+                                child: Icon(g.icon, size: tile * 0.53, color: const Color(0xFF120C22)),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 12),
                     Row(

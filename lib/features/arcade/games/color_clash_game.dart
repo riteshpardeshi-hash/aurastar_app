@@ -70,13 +70,15 @@ class _ColorClashGameState extends State<ColorClashGame> with ArcadeClock {
         _right++;
         _streak++;
         final bonus = min(_streak ~/ 3, 5);
+        final before = _score;
         _score += 10 + bonus;
-        _message = bonus > 0 ? 'Streak $_streak  +${10 + bonus}' : 'Right';
+        _message = arcadeChangeLabel(bonus > 0 ? 'Streak $_streak' : 'Right', 'color-clash', before, _score);
       } else {
         _wrong++;
         _streak = 0;
+        final before = _score;
         _score -= 20;
-        _message = 'Wrong  −20';
+        _message = arcadeChangeLabel('Wrong', 'color-clash', before, _score);
       }
       _next();
     });
@@ -116,7 +118,7 @@ class _ColorClashGameState extends State<ColorClashGame> with ArcadeClock {
             style: TextStyle(
               color: playing ? _colours[_ink] : _colours['RED'],
               fontSize: 56,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               letterSpacing: 2,
               fontFamily: 'ClashDisplay', wordSpacing: 12.3,
             ),

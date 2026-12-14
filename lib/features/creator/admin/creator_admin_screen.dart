@@ -27,7 +27,7 @@ class CreatorAdminScreen extends StatelessWidget {
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text('Analytics',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800,
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700,
                 fontFamily: 'ClashDisplay',
                 wordSpacing: 3.5)),
       ),

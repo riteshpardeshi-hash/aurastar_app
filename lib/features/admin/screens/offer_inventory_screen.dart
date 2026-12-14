@@ -96,7 +96,7 @@ class _OfferInventoryScreenState extends State<OfferInventoryScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w800,
+                        fontSize: 15, fontWeight: FontWeight.w700,
                         fontFamily: 'ClashDisplay',
                         wordSpacing: 3.5)),
                 if (brand.isNotEmpty)
@@ -1267,7 +1267,7 @@ class _EditOfferSheetState extends State<_EditOfferSheet> {
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'ClashDisplay',
                     wordSpacing: 3.5)),
             const SizedBox(height: 18),

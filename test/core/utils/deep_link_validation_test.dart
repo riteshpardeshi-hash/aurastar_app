@@ -37,4 +37,13 @@ void main() {
     expect(deepLinkValidationError(Uri.parse('https://aura.app/unknown/xyz')),
         isNotNull);
   });
+
+  // Shared brand pages carry /brand/{id} (Suhani, 14 Dec 2026: the share had no link).
+  test('a brand link is valid; one without an id is not', () {
+    expect(
+        deepLinkValidationError(Uri.parse('https://aura-app-efae1.web.app/brand/abc123')),
+        isNull);
+    expect(deepLinkValidationError(Uri.parse('https://aura-app-efae1.web.app/brand/')),
+        isNotNull);
+  });
 }

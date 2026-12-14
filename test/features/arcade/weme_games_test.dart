@@ -38,7 +38,7 @@ void main() {
     for (final id in ['weme-flavour-catch', 'weme-pass-the-packet', 'weme-pack-the-crunch', 'weme-half-half']) {
       expect(arcadeScaledGames, contains(id));
       expect(arcadeAura(id, 99999), 100);
-      expect(arcadeAura(id, 0), 0);
+      expect(arcadeAura(id, 0), kArcadeMinScore);
     }
   });
 

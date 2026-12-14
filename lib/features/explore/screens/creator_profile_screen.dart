@@ -406,7 +406,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                   style: const TextStyle(
                       color: Colors.white,
                       fontSize: 22,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontFamily: 'SpaceGrotesk'),
                 ),
               ),
@@ -494,7 +494,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
             style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontFamily: 'SpaceGrotesk')),
         const SizedBox(height: 3),
         Text(label.toUpperCase(),

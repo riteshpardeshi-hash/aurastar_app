@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../weme/weme_common.dart';
@@ -120,4 +122,77 @@ abstract class VBoardPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter old) => true;
+}
+
+/// A round body for the table games (carrom coins, bowling pins and balls): it slides, slows
+/// with friction and bounces off the others.
+class Body {
+  double x, y, vx = 0, vy = 0;
+  final double r, m;
+
+  /// Its own friction, when it differs from the table's (a bowling ball barely slows).
+  final double? friction;
+  final Color colour;
+  final int kind;
+  bool gone = false, down = false, cleared = false;
+
+  Body(this.x, this.y, this.r, {this.m = 1, this.friction, this.colour = Colors.white, this.kind = 0});
+
+  bool get moving => vx != 0 || vy != 0;
+  Offset get at => Offset(x, y);
+}
+
+bool anyMoving(Iterable<Body> bodies) => bodies.any((b) => !b.gone && b.moving);
+
+/// Moves [bodies] on by [dt]: friction, the walls of [bounds] (if any), and elastic hits
+/// between bodies. A body slower than 6 units a second stops.
+void stepBodies(List<Body> bodies, double dt, double friction, {Rect? bounds}) {
+  for (final b in bodies) {
+    if (b.gone) continue;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    final f = max(0.0, 1 - (b.friction ?? friction) * dt);
+    b.vx *= f;
+    b.vy *= f;
+    if (b.vx * b.vx + b.vy * b.vy < 36) b.vx = b.vy = 0;
+    if (bounds != null) {
+      if (b.x < bounds.left + b.r) {
+        b.x = bounds.left + b.r;
+        b.vx = b.vx.abs() * .8;
+      }
+      if (b.x > bounds.right - b.r) {
+        b.x = bounds.right - b.r;
+        b.vx = -b.vx.abs() * .8;
+      }
+      if (b.y < bounds.top + b.r) {
+        b.y = bounds.top + b.r;
+        b.vy = b.vy.abs() * .8;
+      }
+      if (b.y > bounds.bottom - b.r) {
+        b.y = bounds.bottom - b.r;
+        b.vy = -b.vy.abs() * .8;
+      }
+    }
+  }
+  for (var i = 0; i < bodies.length; i++) {
+    for (var j = i + 1; j < bodies.length; j++) {
+      final a = bodies[i], c = bodies[j];
+      if (a.gone || c.gone) continue;
+      final dx = c.x - a.x, dy = c.y - a.y, d = sqrt(dx * dx + dy * dy), reach = a.r + c.r;
+      if (d <= 0 || d >= reach) continue;
+      final nx = dx / d, ny = dy / d, overlap = (reach - d) / 2;
+      a.x -= nx * overlap;
+      a.y -= ny * overlap;
+      c.x += nx * overlap;
+      c.y += ny * overlap;
+      final closing = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
+      if (closing < 0) {
+        final impulse = -1.9 * closing / (1 / a.m + 1 / c.m);
+        a.vx -= impulse * nx / a.m;
+        a.vy -= impulse * ny / a.m;
+        c.vx += impulse * nx / c.m;
+        c.vy += impulse * ny / c.m;
+      }
+    }
+  }
 }

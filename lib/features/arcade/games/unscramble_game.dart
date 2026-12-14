@@ -127,8 +127,9 @@ class _UnscrambleGameState extends State<UnscrambleGame> with ArcadeClock {
       final guess = _picked.map((p) => _tiles[p]).join();
       if (guess == _word) {
         _solved++;
+        final before = _score;
         _score += _word.length * 5;
-        _message = '$_word!  +${_word.length * 5}';
+        _message = arcadeChangeLabel('$_word!', 'unscramble', before, _score);
         _next();
       } else {
         _message = 'Not quite, try again';
@@ -193,7 +194,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> with ArcadeClock {
               style: const TextStyle(
                 color: ArcadeColors.text,
                 fontSize: 26,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontFamily: 'SpaceGrotesk',
               ),
             ),
@@ -225,7 +226,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> with ArcadeClock {
                         style: const TextStyle(
                           color: ArcadeColors.text,
                           fontSize: 22,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontFamily: 'SpaceGrotesk',
                         ),
                       ),

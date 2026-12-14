@@ -78,13 +78,16 @@ class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
       if (_numbers[_first!] + _numbers[i] == _target) {
         _pairs++;
         _level++;
+        final before = _score;
         _score += 15;
-        _message = 'Yes!  +15';
+        _message = arcadeChangeLabel('Yes!', 'target-sum', before, _score);
         _next();
       } else {
         _wrong++;
+        final before = _score;
         _score = max(0, _score - 5);
-        _message = '${_numbers[_first!]} + ${_numbers[i]} = ${_numbers[_first!] + _numbers[i]}  −5';
+        _message = arcadeChangeLabel(
+            '${_numbers[_first!]} + ${_numbers[i]} = ${_numbers[_first!] + _numbers[i]}', 'target-sum', before, _score);
         _first = null;
       }
     });
@@ -122,7 +125,7 @@ class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
             style: TextStyle(
               color: ArcadeColors.muted,
               fontSize: 11,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               letterSpacing: 1.6,
               fontFamily: 'SpaceGrotesk',
             ),
@@ -133,7 +136,7 @@ class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
             style: const TextStyle(
               color: _accent,
               fontSize: 56,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               fontFamily: 'ClashDisplay', wordSpacing: 12.3,
             ),
           ),
@@ -163,7 +166,7 @@ class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
                       style: TextStyle(
                         color: _first == i ? ArcadeColors.bg : ArcadeColors.text,
                         fontSize: 26,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontFamily: 'SpaceGrotesk',
                       ),
                     ),

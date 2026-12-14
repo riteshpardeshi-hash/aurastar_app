@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "com.onadsgroup.auraapp",
       "sha256_cert_fingerprints": [
-        "C1:ED:65:90:2E:5C:17:A5:1A:89:E7:FF:05:63:63:EC:77:69:87:06:A1:A9:C1:DB:35:4F:66:C7:0D:58:FE:70"
+        "C1:ED:65:90:2E:5C:17:A5:1A:89:E7:FF:05:63:63:EC:77:69:87:06:A1:A9:C1:DB:35:4F:66:C7:0D:58:FE:70",
+        "9D:9A:77:9E:98:72:5D:9D:CC:9D:7B:CD:20:E7:61:0B:37:46:9F:69:7C:49:84:9D:47:CE:AE:D0:44:9E:3C:61"
       ]
     }
   }

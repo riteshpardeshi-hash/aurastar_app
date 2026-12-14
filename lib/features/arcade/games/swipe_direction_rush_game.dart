@@ -206,12 +206,12 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
     children: [
       GestureDetector(
         onTap: widget.onBack,
-        child: const Text('‹ ARCADE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
+        child: const Text('‹ ARCADE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
       ),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(border: Border.all(color: _borderBright), borderRadius: BorderRadius.circular(13)),
-        child: Text('BEST ${widget.bestScore}', style: const TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w800, fontFamily: 'SpaceGrotesk')),
+        child: Text('BEST ${widget.bestScore}', style: const TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk')),
       ),
     ],
   );
@@ -223,9 +223,9 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('FOCUS', style: TextStyle(color: _pink, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+            const Text('FOCUS', style: TextStyle(color: _pink, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 6),
-            const Text('Swipe Direction Rush', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.8, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+            const Text('Swipe Direction Rush', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
             const SizedBox(height: 5),
             const Text('Read it. Swipe it. Keep moving.', style: TextStyle(color: _textMuted, fontSize: 13, fontFamily: 'SpaceGrotesk')),
           ],
@@ -238,8 +238,8 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
         decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(17), border: Border.all(color: _borderBright)),
         child: Column(
           children: [
-            Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 5)),
-            const Text('SEC', style: TextStyle(color: _textMuted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
+            Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5)),
+            const Text('SEC', style: TextStyle(color: _textMuted, fontSize: 8, fontWeight: FontWeight.w700, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
           ],
         ),
       ),
@@ -255,8 +255,8 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-              Text('${arcadeAura('swipe-direction-rush', _score)}', style: const TextStyle(color: _text, fontSize: 36, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 8)),
+              const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+              Text('${arcadeAura('swipe-direction-rush', _score)}', style: const TextStyle(color: _text, fontSize: 36, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 8)),
             ],
           ),
         ),
@@ -269,8 +269,8 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-              Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 31, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+              Text(_phase == _Phase.result ? 'BEST COMBO' : 'COMBO', style: const TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+              Text('x${_phase == _Phase.result ? _bestCombo : _combo}', style: const TextStyle(color: _violet, fontSize: 31, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
             ],
           ),
         ),
@@ -284,6 +284,9 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
     onPanUpdate: (d) => _panDelta += d.delta,
     onPanEnd: (_) => _handleSwipe(_panDelta),
     child: Container(
+      // Full width: sized to its text, the panel was only as wide as "Swipe anywhere in this
+      // panel", which then touched its border (Suhani, 11 Dec 2026).
+      width: double.infinity,
       decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(28), border: Border.all(color: _borderBright)),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
@@ -311,7 +314,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(feedbackText, style: TextStyle(color: feedbackColor, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 2.5, fontFamily: 'SpaceGrotesk')),
+        Text(feedbackText, style: TextStyle(color: feedbackColor, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 2.5, fontFamily: 'SpaceGrotesk')),
         const SizedBox(height: 18),
         AnimatedBuilder(
           animation: _arrowAnim,
@@ -327,9 +330,12 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
           ),
         ),
         const SizedBox(height: 16),
-        Text(_labelFor(_direction), style: const TextStyle(color: _text, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 3, fontFamily: 'SpaceGrotesk')),
+        Text(_labelFor(_direction), style: const TextStyle(color: _text, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: 3, fontFamily: 'SpaceGrotesk')),
         const SizedBox(height: 8),
-        const Text('Swipe anywhere in this panel', style: TextStyle(color: _textMuted, fontSize: 12, fontFamily: 'SpaceGrotesk')),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20),
+          child: Text('Swipe anywhere in this panel', textAlign: TextAlign.center, style: TextStyle(color: _textMuted, fontSize: 12, fontFamily: 'SpaceGrotesk')),
+        ),
       ],
     );
   }
@@ -339,9 +345,9 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Text('HOW TO PLAY', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
+        const Text('HOW TO PLAY', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
         const SizedBox(height: 12),
-        const Text('Follow the signal', style: TextStyle(color: _text, fontSize: 27, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 6)),
+        const Text('Follow the signal', style: TextStyle(color: _text, fontSize: 27, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 6)),
         const SizedBox(height: 10),
         const Text(
           'Swipe in the direction shown. Correct swipes build your combo, and each new signal gives you less time to react.',
@@ -365,9 +371,9 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Text('RUSH COMPLETE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
+        const Text('RUSH COMPLETE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
         const SizedBox(height: 7),
-        Text('${arcadeAura('swipe-direction-rush', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w900, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+        Text('${arcadeAura('swipe-direction-rush', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 12)),
         const SizedBox(height: 10),
         Text('$_correct clean swipes · $accuracy% accuracy · best combo x$_bestCombo',
           textAlign: TextAlign.center,
@@ -385,7 +391,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
       child: Text(
         _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUSH',
         textAlign: TextAlign.center,
-        style: const TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk'),
+        style: const TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk'),
       ),
     ),
   );

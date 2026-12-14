@@ -65,6 +65,22 @@ class BrandsService {
     }
   }
 
+  /// The arcade games that belong to this brand (backend ADR 175), in arcade order, with my
+  /// best in each. Empty when it has none or the server can't be reached.
+  Future<List<({String gameId, int bestScore})>> fetchBrandGames(String id) async {
+    try {
+      final res = await _client.get('/brands/$id/games', auth: true);
+      if (res['status'] != 'success') return [];
+      final games = (res['data'] as Map<String, dynamic>)['games'] as List? ?? const [];
+      return [
+        for (final g in games.cast<Map<String, dynamic>>())
+          (gameId: g['gameId'] as String, bestScore: (g['bestScore'] as num?)?.toInt() ?? 0),
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
   /// Backend only exposes follower *ids* (paginated list), not a count, so we
   /// read the pagination total from a 1-item page instead of a dedicated
   /// count endpoint — same trick as `CreatorsService.fetchCreatorFollowerCount`.

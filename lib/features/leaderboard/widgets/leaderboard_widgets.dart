@@ -482,7 +482,10 @@ class LbPlayerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final username = entry['username'] as String? ?? '';
-    final medal = switch (rank) {
+    // No Aura yet = no place: a column of players all "tied at #4" with 0 read as broken
+    // ranking (Suhani, 14 Dec 2026). They show "–" until they earn something.
+    final unranked = (entry['score'] as num? ?? 0) <= 0;
+    final medal = unranked ? null : switch (rank) {
       1 => lbGold,
       2 => lbSilver,
       3 => lbBronze,
@@ -503,7 +506,8 @@ class LbPlayerRow extends StatelessWidget {
           SizedBox(
             width: 30,
             child: Text(
-              '$rank',
+              unranked ? '–' : '$rank',
+              key: Key('lb-rank-${entry['id'] ?? entry['_id'] ?? ''}'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: medal ?? (isMe ? Colors.white : AppColors.textMuted),

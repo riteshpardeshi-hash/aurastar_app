@@ -271,7 +271,7 @@ class _SpotlightCard extends StatelessWidget {
                         color: Colors.white,
                         fontSize: 22,
                         height: 1.15,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontFamily: 'ClashDisplay',
                         wordSpacing: 5,
                         shadows: [Shadow(color: Colors.black54, blurRadius: 12)],

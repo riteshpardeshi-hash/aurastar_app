@@ -101,12 +101,14 @@ class _TrueOrFalseGameState extends State<TrueOrFalseGame> with ArcadeClock {
     setState(() {
       if (saysTrue == _isTrue) {
         _right++;
+        final before = _score;
         _score += 10;
-        _message = 'Right  +10';
+        _message = arcadeChangeLabel('Right', 'true-or-false', before, _score);
       } else {
         _wrong++;
+        final before = _score;
         _score -= 20;
-        _message = 'Wrong  −20';
+        _message = arcadeChangeLabel('Wrong', 'true-or-false', before, _score);
       }
       _next();
     });
@@ -147,7 +149,7 @@ class _TrueOrFalseGameState extends State<TrueOrFalseGame> with ArcadeClock {
               style: const TextStyle(
                 color: ArcadeColors.text,
                 fontSize: 48,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 fontFamily: 'ClashDisplay', wordSpacing: 10.6,
               ),
             ),

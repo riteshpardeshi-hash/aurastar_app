@@ -181,7 +181,7 @@ class _RubricBuilderScreenState extends State<RubricBuilderScreen> {
             const Text('Rubric Builder',
                 style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'ClashDisplay',
                     wordSpacing: 3.5)),
             Text(widget.challengeTitle,

@@ -61,7 +61,7 @@ class ArcadeGameShell extends StatelessWidget {
   static const _label = TextStyle(
     color: ArcadeColors.muted,
     fontSize: 11,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w700,
     letterSpacing: 1.4,
     fontFamily: 'SpaceGrotesk',
   );
@@ -102,7 +102,7 @@ class ArcadeGameShell extends StatelessWidget {
                 style: const TextStyle(
                   color: ArcadeColors.text,
                   fontSize: 28,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   fontFamily: 'ClashDisplay',
                   wordSpacing: 6,
                 ),
@@ -129,7 +129,7 @@ class ArcadeGameShell extends StatelessWidget {
                   style: TextStyle(
                     color: ArcadeColors.cyan,
                     fontSize: 11,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 1.6,
                     fontFamily: 'SpaceGrotesk',
                   ),
@@ -162,7 +162,7 @@ class ArcadeGameShell extends StatelessWidget {
                         style: TextStyle(
                           color: ArcadeColors.cyan,
                           fontSize: 11,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 1.7,
                           fontFamily: 'SpaceGrotesk',
                         ),
@@ -173,7 +173,7 @@ class ArcadeGameShell extends StatelessWidget {
                         style: const TextStyle(
                           color: ArcadeColors.text,
                           fontSize: 40,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           fontFamily: 'ClashDisplay', wordSpacing: 8.8,
                         ),
                       ),
@@ -203,7 +203,7 @@ class ArcadeGameShell extends StatelessWidget {
                           style: const TextStyle(
                             color: Color(0xFF0B0718),
                             fontSize: 14,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             letterSpacing: 1.4,
                             fontFamily: 'SpaceGrotesk',
                           ),
@@ -283,7 +283,7 @@ class ArcadeChoiceButton extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontSize: 18,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               letterSpacing: 1,
               fontFamily: 'SpaceGrotesk',
             ),

@@ -64,7 +64,7 @@ class AdminScreen extends StatelessWidget {
               title: const Text('Admin Panel',
                   style: TextStyle(
                       fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontFamily: 'ClashDisplay',
                       wordSpacing: 3.5)),
               bottom: TabBar(
@@ -560,7 +560,7 @@ class _AuraEditSheetState extends State<_AuraEditSheet> {
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'ClashDisplay',
                     wordSpacing: 4)),
             const SizedBox(height: 4),

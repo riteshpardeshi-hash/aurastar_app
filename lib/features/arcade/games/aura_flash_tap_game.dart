@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+
 import '../arcade_scoring.dart';
 
-enum _Phase { intro, waiting, ready, result }
+enum _Phase { intro, waiting, ready, rest, result }
 
 class AuraFlashTapGame extends StatefulWidget {
   final int bestScore;
@@ -22,8 +24,7 @@ class AuraFlashTapGame extends StatefulWidget {
   State<AuraFlashTapGame> createState() => _AuraFlashTapGameState();
 }
 
-class _AuraFlashTapGameState extends State<AuraFlashTapGame>
-    with SingleTickerProviderStateMixin {
+class _AuraFlashTapGameState extends State<AuraFlashTapGame> with SingleTickerProviderStateMixin {
   static const _totalRounds = 5;
   static const _violet = Color(0xFF8C6CFF);
   static const _cyan = Color(0xFF48D7FF);
@@ -44,12 +45,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
   @override
   void initState() {
     super.initState();
-    _pulse = AnimationController(
-      vsync: this,
-      lowerBound: 0.5,
-      upperBound: 1.5,
-      value: 0.82,
-    );
+    _pulse = AnimationController(vsync: this, lowerBound: 0.5, upperBound: 1.5, value: 0.82);
   }
 
   @override
@@ -61,12 +57,9 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
 
   void _animateAura() {
     _pulse.value = 0.78;
-    _pulse.animateWith(SpringSimulation(
-      const SpringDescription(mass: 1, stiffness: 90, damping: 6),
-      0.78,
-      1.0,
-      0,
-    ));
+    _pulse.animateWith(
+      SpringSimulation(const SpringDescription(mass: 1, stiffness: 90, damping: 6), 0.78, 1.0, 0),
+    );
   }
 
   void _scheduleRound() {
@@ -84,8 +77,16 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
         _message = 'TAP!';
       });
       _animateAura();
+      // A missed flash counts as [_slowMs], so one look away can't drag the average out to
+      // seconds (Ritesh, 11 Dec 2026: "9802 ms average reaction").
+      _timer = Timer(const Duration(milliseconds: _slowMs), () {
+        if (mounted && _phase == _Phase.ready) _finishRound(_slowMs, label: 'Too slow');
+      });
     });
   }
+
+  /// The slowest a flash counts as: missed, or tapped later than this.
+  static const _slowMs = 1000;
 
   void _start() {
     _timer?.cancel();
@@ -96,12 +97,12 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
     _scheduleRound();
   }
 
-  void _finishRound(int reactionMs) {
+  void _finishRound(int reactionMs, {String? label}) {
+    _timer?.cancel();
     _reactionTimes.add(reactionMs);
 
     if (_round == _totalRounds) {
-      final avg =
-          _reactionTimes.reduce((a, b) => a + b) ~/ _reactionTimes.length;
+      final avg = _reactionTimes.reduce((a, b) => a + b) ~/ _reactionTimes.length;
       final score = (1200 - avg).clamp(100, 9999);
       setState(() {
         _phase = _Phase.result;
@@ -111,7 +112,11 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
       return;
     }
 
-    setState(() => _message = '$reactionMs ms');
+    // Between flashes nothing counts: a second tap on the same flash used to be timed again.
+    setState(() {
+      _phase = _Phase.rest;
+      _message = label ?? '$reactionMs ms';
+    });
     _timer = Timer(const Duration(milliseconds: 700), () {
       if (!mounted) return;
       setState(() => _round++);
@@ -135,8 +140,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
 
   int get _finalScore {
     if (_reactionTimes.isEmpty) return 0;
-    final avg =
-        _reactionTimes.reduce((a, b) => a + b) ~/ _reactionTimes.length;
+    final avg = _reactionTimes.reduce((a, b) => a + b) ~/ _reactionTimes.length;
     return (1200 - avg).clamp(100, 9999);
   }
 
@@ -147,10 +151,8 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
 
   @override
   Widget build(BuildContext context) {
-    final isPlaying =
-        _phase == _Phase.waiting || _phase == _Phase.ready;
-    final canStart =
-        _phase == _Phase.intro || _phase == _Phase.result;
+    final isPlaying = _phase == _Phase.waiting || _phase == _Phase.ready;
+    final canStart = _phase == _Phase.intro || _phase == _Phase.result;
 
     return Scaffold(
       backgroundColor: _bg,
@@ -170,20 +172,18 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 1.4,
                         fontFamily: 'SpaceGrotesk',
                       ),
                     ),
                   ),
                   Text(
-                    _phase == _Phase.intro
-                        ? 'REACTION'
-                        : 'ROUND $_round / $_totalRounds',
+                    _phase == _Phase.intro ? 'REACTION' : 'ROUND $_round / $_totalRounds',
                     style: const TextStyle(
                       color: _violet,
                       fontSize: 11,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 1.5,
                       fontFamily: 'SpaceGrotesk',
                     ),
@@ -193,7 +193,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                     style: const TextStyle(
                       color: _textMuted,
                       fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontFamily: 'SpaceGrotesk',
                     ),
                   ),
@@ -201,167 +201,171 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
               ),
 
               // ── Centre ───────────────────────────────────────────────────────
+              // The whole middle of the screen takes the tap, not just the orb: a tap beside it
+              // used to do nothing while the clock ran on (Ritesh, 11 Dec 2026: 9.8 s average).
+              // Full width too: the column alone is only as wide as the orb, so a tap near the
+              // screen's edge still missed (phone test, 14 Dec 2026).
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Aura Flash Tap',
-                      style: TextStyle(
-                        color: _text,
-                        fontSize: 31,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.8,
-                        fontFamily: 'ClashDisplay',
-                        wordSpacing: 7,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _message,
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'SpaceGrotesk',
-                      ),
-                    ),
-                    const SizedBox(height: 30),
+                child: GestureDetector(
+                  key: const Key('flash-area'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: isPlaying ? _handleTap : null,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text(
+                          'Aura Flash Tap',
+                          style: TextStyle(
+                            color: _text,
+                            fontSize: 31,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'ClashDisplay',
+                            wordSpacing: 7,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _message,
+                          style: const TextStyle(
+                            color: _textMuted,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'SpaceGrotesk',
+                          ),
+                        ),
+                        const SizedBox(height: 30),
 
-                    // Orb tap target
-                    GestureDetector(
-                      onTap: isPlaying ? _handleTap : null,
-                      child: SizedBox(
-                        width: 270,
-                        height: 270,
-                        child: Center(
-                          child: ScaleTransition(
-                            scale: _pulse,
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 120),
-                              width: 210,
-                              height: 210,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: _phase == _Phase.ready
-                                    ? const Color(0xFF6F4EFF)
-                                    : const Color(0xFF202647),
-                                border: Border.all(
-                                  color: _phase == _Phase.ready
-                                      ? const Color(0xFFB7A7FF)
-                                      : _border,
-                                  width: 2,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: _violet.withValues(
-                                      alpha: _phase == _Phase.ready
-                                          ? 0.95
-                                          : 0.2,
+                        // Orb tap target
+                        SizedBox(
+                          width: 270,
+                          height: 270,
+                          child: Center(
+                            child: ScaleTransition(
+                              scale: _pulse,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 120),
+                                width: 210,
+                                height: 210,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color:
+                                      _phase == _Phase.ready
+                                          ? const Color(0xFF6F4EFF)
+                                          : const Color(0xFF202647),
+                                  border: Border.all(
+                                    color:
+                                        _phase == _Phase.ready ? const Color(0xFFB7A7FF) : _border,
+                                    width: 2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: _violet.withValues(
+                                        alpha: _phase == _Phase.ready ? 0.95 : 0.2,
+                                      ),
+                                      blurRadius: _phase == _Phase.ready ? 34 : 24,
+                                      spreadRadius: _phase == _Phase.ready ? 4 : 0,
                                     ),
-                                    blurRadius: _phase == _Phase.ready
-                                        ? 34
-                                        : 24,
-                                    spreadRadius:
-                                        _phase == _Phase.ready ? 4 : 0,
-                                  ),
-                                ],
-                              ),
-                              child: Center(
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 120),
-                                  width: 92,
-                                  height: 92,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: _phase == _Phase.ready
-                                        ? Colors.white
-                                        : const Color(0xFF333B68),
+                                  ],
+                                ),
+                                child: Center(
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 120),
+                                    width: 92,
+                                    height: 92,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color:
+                                          _phase == _Phase.ready
+                                              ? Colors.white
+                                              : const Color(0xFF333B68),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
+
+                        const SizedBox(height: 24),
+
+                        if (_phase == _Phase.intro)
+                          Column(
+                            children: const [
+                              Text(
+                                'HOW TO PLAY',
+                                style: TextStyle(
+                                  color: _cyan,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.6,
+                                  fontFamily: 'SpaceGrotesk',
+                                ),
+                              ),
+                              SizedBox(height: 8),
+                              SizedBox(
+                                width: 300,
+                                child: Text(
+                                  'Tap only when the aura turns bright. Five flashes. Fastest average wins.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 14,
+                                    height: 1.5,
+                                    fontFamily: 'SpaceGrotesk',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                        if (_phase == _Phase.result)
+                          Container(
+                            constraints: const BoxConstraints(minWidth: 250),
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              color: _surface,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: _border),
+                            ),
+                            child: Column(
+                              children: [
+                                const Text(
+                                  'AURA SCORE',
+                                  style: TextStyle(
+                                    color: _cyan,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.7,
+                                    fontFamily: 'SpaceGrotesk',
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${arcadeAura('aura-flash-tap', _finalScore)} / 100',
+                                  style: const TextStyle(
+                                    color: _text,
+                                    fontSize: 44,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'ClashDisplay',
+                                    wordSpacing: 9.5,
+                                  ),
+                                ),
+                                Text(
+                                  '$_avgMs ms average reaction',
+                                  style: const TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 13,
+                                    fontFamily: 'SpaceGrotesk',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
-
-                    const SizedBox(height: 24),
-
-                    if (_phase == _Phase.intro)
-                      Column(
-                        children: const [
-                          Text(
-                            'HOW TO PLAY',
-                            style: TextStyle(
-                              color: _cyan,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.6,
-                              fontFamily: 'SpaceGrotesk',
-                            ),
-                          ),
-                          SizedBox(height: 8),
-                          SizedBox(
-                            width: 300,
-                            child: Text(
-                              'Tap only when the aura turns bright. Five flashes. Fastest average wins.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: _textMuted,
-                                fontSize: 14,
-                                height: 1.5,
-                                fontFamily: 'SpaceGrotesk',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                    if (_phase == _Phase.result)
-                      Container(
-                        constraints: const BoxConstraints(minWidth: 250),
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: _surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: _border),
-                        ),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'AURA SCORE',
-                              style: TextStyle(
-                                color: _cyan,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.7,
-                                fontFamily: 'SpaceGrotesk',
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${arcadeAura('aura-flash-tap', _finalScore)} / 100',
-                              style: const TextStyle(
-                                color: _text,
-                                fontSize: 44,
-                                fontWeight: FontWeight.w900,
-                                fontFamily: 'ClashDisplay',
-                                wordSpacing: 9.5,
-                              ),
-                            ),
-                            Text(
-                              '$_avgMs ms average reaction',
-                              style: const TextStyle(
-                                color: _textMuted,
-                                fontSize: 13,
-                                fontFamily: 'SpaceGrotesk',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
               ),
 
@@ -383,7 +387,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame>
                         style: const TextStyle(
                           color: _text,
                           fontSize: 14,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 1.4,
                           fontFamily: 'SpaceGrotesk',
                         ),

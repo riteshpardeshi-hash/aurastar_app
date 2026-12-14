@@ -89,20 +89,21 @@ class _GlowHuntGameState extends State<GlowHuntGame> with ArcadeClock {
   void _tap(int cell) {
     if (_phase != ArcadePhase.playing) return;
     final glow = _glows.remove(cell);
+    final before = _score;
     setState(() {
       if (glow == null) {
         // An empty cell: tapping everything at once must not pay (it would catch every glow).
         _empty++;
         _score -= 5;
-        _message = 'Empty  −5';
+        _message = arcadeChangeLabel('Empty', 'glow-hunt', before, _score);
       } else if (glow.trap) {
         _traps++;
         _score -= 15;
-        _message = 'Red! −15';
+        _message = arcadeChangeLabel('Red!', 'glow-hunt', before, _score);
       } else {
         _hits++;
         _score += 10;
-        _message = '+10';
+        _message = arcadeChangeLabel('Nice', 'glow-hunt', before, _score);
       }
     });
   }

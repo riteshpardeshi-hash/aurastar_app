@@ -94,12 +94,14 @@ class _DotCountGameState extends State<DotCountGame> {
       if (right) {
         _right++;
         final bonus = max(0, 50 - _answerWatch.elapsedMilliseconds ~/ 60);
+        final before = _score;
         _score += 50 + bonus;
-        _message = 'Right  +${50 + bonus}';
+        _message = arcadeChangeLabel('Right', 'dot-count', before, _score);
       } else {
         // Four choices: a wrong pick costs more than a lucky one earns, so guessing loses.
+        final before = _score;
         _score -= 50;
-        _message = 'It was ${_dots.length}  −50';
+        _message = arcadeChangeLabel('It was ${_dots.length}', 'dot-count', before, _score);
       }
       _visible = true; // show the dots again while the result sinks in
       _options = [];

@@ -466,18 +466,22 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            height: 150,
-            child:
-                _chart.isEmpty
-                    ? const Center(
-                      child: Text(
-                        'Nothing to chart yet — drop a challenge ✦',
-                        style: TextStyle(color: _muted, fontSize: 12),
-                      ),
-                    )
-                    : CreatorInsightsChart(points: _chart, color: _lilac),
-          ),
+          // Nothing to chart: one line, not an empty 150 px chart box (Suhani, 14 Dec 2026:
+          // "why is there so much space in the player card").
+          if (_chart.every((e) => e.value == 0))
+            const Padding(
+              key: Key('insights-chart-empty'),
+              padding: EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                'Nothing to chart yet — drop a challenge ✦',
+                style: TextStyle(color: _muted, fontSize: 12),
+              ),
+            )
+          else
+            SizedBox(
+              height: 150,
+              child: CreatorInsightsChart(points: _chart, color: _lilac),
+            ),
           if (_metric == 'players' && best != null && best.players > 0)
             Padding(
               padding: const EdgeInsets.only(top: 6),

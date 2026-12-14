@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../retro/arcade_clock.dart';
-import '../retro/mini_screens.dart';
-import '../retro/pixel_font.dart';
-import '../retro/retro_palette.dart';
+import '../pop/arcade_clock.dart';
+import '../pop/pop_palette.dart';
+import '../pop/pop_widgets.dart';
 
 class GameCardData {
   final String id;
@@ -27,7 +26,7 @@ class GameCardData {
   });
 }
 
-/// Every game: Aura Arcade (reflex), Aura IQ (brain), Sports, then brand games (26 on 9 Dec 2026).
+/// Every game: Aura Arcade (reflex), Aura IQ (brain), Sports, then brand games (40 on 10 Dec 2026).
 const kArcadeGames = [
   GameCardData(
     id: 'aura-flash-tap',
@@ -77,7 +76,7 @@ const kArcadeGames = [
     accent: Color(0xFFFFCE67),
     available: true,
     category: 'Aura Arcade',
-    icon: Icons.adjust_rounded,
+    icon: Icons.pause_circle_outline_rounded,
   ),
   GameCardData(
     id: 'odd-shade',
@@ -250,6 +249,147 @@ const kArcadeGames = [
     category: 'Sports',
     icon: Icons.sports_handball_rounded,
   ),
+  GameCardData(
+    id: 'carrom',
+    title: 'Carrom',
+    eyebrow: 'FLICK',
+    description: 'Slide, aim, flick. Pocket the queen for 3.',
+    accent: Color(0xFFC98B4A),
+    available: true,
+    category: 'Sports',
+    icon: Icons.album_rounded,
+  ),
+  GameCardData(
+    id: 'kite-fight',
+    title: 'Kite Fight',
+    eyebrow: 'PATANG',
+    description: 'Cut their strings, guard yours. Kai Po Che!',
+    accent: Color(0xFFFF9A3C),
+    available: true,
+    category: 'Sports',
+    icon: Icons.air_rounded,
+  ),
+  GameCardData(
+    id: 'bowling',
+    title: 'Bowling',
+    eyebrow: 'SWIPE',
+    description: 'Swipe to roll, flick to hook. Strike!',
+    accent: Color(0xFFB46CFF),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_rounded,
+  ),
+  GameCardData(
+    id: 'darts',
+    title: 'Darts',
+    eyebrow: 'TIMING',
+    description: 'Tap when the shaky aim is on the treble 20.',
+    accent: Color(0xFF22C55E),
+    available: true,
+    category: 'Sports',
+    icon: Icons.track_changes_rounded,
+  ),
+  GameCardData(
+    id: 'table-tennis',
+    title: 'Table Tennis',
+    eyebrow: 'REFLEX',
+    description: 'Keep the rally going. Angle it past them.',
+    accent: Color(0xFF48D7FF),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_tennis_rounded,
+  ),
+  GameCardData(
+    id: 'free-kick',
+    title: 'Free Kick',
+    eyebrow: 'CURL',
+    description: 'Bend it round the wall into the top corner.',
+    accent: Color(0xFF06B6D4),
+    available: true,
+    category: 'Sports',
+    icon: Icons.flag_rounded,
+  ),
+  GameCardData(
+    id: 'car-racing',
+    title: 'Car Racing',
+    eyebrow: 'DODGE',
+    description: 'Switch lanes, dodge traffic, grab boosts.',
+    accent: Color(0xFFF107A3),
+    available: true,
+    category: 'Sports',
+    icon: Icons.directions_car_rounded,
+  ),
+  // Sports batch 3 (10 Dec 2026): the last seven to 40.
+  GameCardData(
+    id: 'badminton',
+    title: 'Badminton',
+    eyebrow: 'RALLY',
+    description: 'Get under the shuttle. Let it drop, then smash.',
+    accent: Color(0xFF84CC16),
+    available: true,
+    category: 'Sports',
+    icon: Icons.change_history_rounded,
+  ),
+  GameCardData(
+    id: 'javelin',
+    title: 'Javelin',
+    eyebrow: 'THROW',
+    description: 'Swipe at 45° just before the foul line.',
+    accent: Color(0xFFF97316),
+    available: true,
+    category: 'Sports',
+    icon: Icons.north_east_rounded,
+  ),
+  GameCardData(
+    id: 'long-jump',
+    title: 'Long Jump',
+    eyebrow: 'LEAP',
+    description: 'Tap to sprint, hold at the board, fly.',
+    accent: Color(0xFFEAB308),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_gymnastics_rounded,
+  ),
+  GameCardData(
+    id: 'golf-putt',
+    title: 'Golf Putt',
+    eyebrow: 'PUTT',
+    description: 'Read the slope. Sink it in one.',
+    accent: Color(0xFF22C55E),
+    available: true,
+    category: 'Sports',
+    icon: Icons.golf_course_rounded,
+  ),
+  GameCardData(
+    id: 'boxing',
+    title: 'Boxing',
+    eyebrow: 'SLIP & HIT',
+    description: 'Slip his punch, then let them fly.',
+    accent: Color(0xFFEF4444),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_mma_rounded,
+  ),
+  GameCardData(
+    id: 'kabaddi-raid',
+    title: 'Kabaddi Raid',
+    eyebrow: 'RAID',
+    description: 'Touch, bonus, get back. One breath.',
+    accent: Color(0xFFF59E0B),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_kabaddi_rounded,
+  ),
+  GameCardData(
+    id: 'gully-catch',
+    title: 'Gully Catch',
+    eyebrow: 'CATCH',
+    description: 'Run under the skier. Safe hands only.',
+    accent: Color(0xFF14B8A6),
+    available: true,
+    category: 'Sports',
+    icon: Icons.sports_baseball_rounded,
+  ),
   // Brand games: WeMe chips (9 Dec 2026), in WeMe's own colours.
   GameCardData(
     id: 'weme-flavour-catch',
@@ -279,7 +419,7 @@ const kArcadeGames = [
     accent: Color(0xFF2E9E4F),
     available: true,
     category: 'WeMe',
-    icon: Icons.adjust_rounded,
+    icon: Icons.inventory_2_rounded,
   ),
   GameCardData(
     id: 'weme-half-half',
@@ -316,6 +456,20 @@ const Map<String, String> kArcadeGameAdded = {
   'penalty-shootout': '2026-12-09',
   'basketball': '2026-12-09',
   'goalkeeper': '2026-12-09',
+  'carrom': '2026-12-09',
+  'kite-fight': '2026-12-09',
+  'bowling': '2026-12-09',
+  'darts': '2026-12-09',
+  'table-tennis': '2026-12-09',
+  'free-kick': '2026-12-09',
+  'car-racing': '2026-12-09',
+  'badminton': '2026-12-10',
+  'javelin': '2026-12-10',
+  'long-jump': '2026-12-10',
+  'golf-putt': '2026-12-10',
+  'boxing': '2026-12-10',
+  'kabaddi-raid': '2026-12-10',
+  'gully-catch': '2026-12-10',
 };
 
 bool isNewArcadeGame(String id, int bestScore, {DateTime? now}) {
@@ -324,14 +478,17 @@ bool isNewArcadeGame(String id, int bestScore, {DateTime? now}) {
   return (now ?? DateTime.now()).difference(DateTime.parse(added)).inDays < 21;
 }
 
-/// One game as a little arcade cabinet: a marquee band with its name, a live pixel screen of
-/// how it's played, and a control panel with the player's high score.
+/// One game as a chunky Pop card: its colour, its moving art, its name, and the player's best.
+/// A sticker on top says NEW, today's pick, a crown for 90+, or that it was played today.
 class GameCard extends StatelessWidget {
   final GameCardData game;
   final int bestScore;
   final bool completed;
   final VoidCallback onTap;
   final bool dailyPick;
+
+  /// Played at least once, even if every run scored 0 (then it isn't "Not tried yet").
+  final bool tried;
 
   const GameCard({
     super.key,
@@ -340,149 +497,100 @@ class GameCard extends StatelessWidget {
     required this.completed,
     required this.onTap,
     this.dailyPick = false,
+    this.tried = false,
   });
 
-  /// The cabinet colour: the Synthwave accents, handed out in catalogue order.
-  /// Brand games keep the brand's own colour.
-  static Color accentOf(GameCardData game) =>
-      game.category == 'WeMe' ? game.accent : SynthPalette.accentFor(kArcadeGames.indexOf(game));
-
-  /// The short name on the cabinet band (the long one doesn't fit at pixel size).
-  static String bandName(GameCardData game) =>
-      switch (game.id) {
-        'swipe-direction-rush' => 'Swipe Rush',
-        'weme-half-half' => 'Half + Half',
-        'weme-pack-the-crunch' => 'Pack The Crunch',
-        'cricket-super-over' => 'Super Over',
-        'penalty-shootout' => 'Penalties',
-        _ => game.title,
-      }.toUpperCase();
+  /// The card colour, handed out in catalogue order so neighbours differ. Brand games keep the
+  /// brand's own colour, deepened so white text stays readable on it.
+  static Color accentOf(GameCardData game) => _accents[game.id] ??= game.category == 'WeMe'
+      ? PopPalette.readable(game.accent)
+      : PopPalette.cards[kArcadeGames.indexOf(game) % PopPalette.cards.length];
+  static final _accents = <String, Color>{};
 
   @override
   Widget build(BuildContext context) {
     final ac = accentOf(game);
     final time = ArcadeClock.of(context);
-    final (tagText, tagColor, tagInk) =
-        dailyPick
-            ? ('★ PICK', SynthPalette.magenta, Colors.white)
-            : isNewArcadeGame(game.id, bestScore)
-            ? ('✦ NEW', const Color(0xFFB8FF3A), const Color(0xFF112000))
-            : bestScore == 0
-            ? ('NOT TRIED', SynthPalette.cyan, const Color(0xFF00222A))
-            : bestScore >= 90
-            ? ('👑 MASTER', SynthPalette.amber, const Color(0xFF2A1600))
-            : ('+${100 - bestScore}', SynthPalette.purple, Colors.white);
+    final tag = completed
+        ? ('✓ Played', PopPalette.green, Colors.white, PopPalette.greenEdge)
+        : dailyPick
+        ? ('★ Pick', Colors.white, PopPalette.purple, const Color(0xFFC4B5FD))
+        : isNewArcadeGame(game.id, bestScore)
+        ? ('NEW', PopPalette.yellow, PopPalette.yellowInk, PopPalette.yellowEdge)
+        : bestScore >= 90
+        ? ('👑', PopPalette.yellow, PopPalette.yellowInk, PopPalette.yellowEdge)
+        : null;
     return Semantics(
       button: true,
       label:
-          '${game.title}. ${bestScore > 0 ? 'High score $bestScore of 100' : 'Not played yet'}'
+          '${game.title}. ${bestScore > 0 ? 'Best $bestScore of 100' : 'Not played yet'}'
           '${completed ? ', played today' : ''}',
       excludeSemantics: true,
-      child: GestureDetector(
+      child: _Squish(
         onTap: game.available ? onTap : null,
         child: Opacity(
           opacity: game.available ? 1 : .5,
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFF0B0620),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.black, width: 3),
-              boxShadow: [
-                BoxShadow(color: ac, spreadRadius: 2),
-                const BoxShadow(color: Colors.black, offset: Offset(0, 6), spreadRadius: 2),
-                BoxShadow(color: ac.withValues(alpha: .45), offset: const Offset(0, 8), blurRadius: 18, spreadRadius: -6),
-              ],
-            ),
-            child: Stack(
-              children: [
-                Column(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: ac,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [BoxShadow(color: PopPalette.edgeOf(ac), offset: const Offset(0, 6))],
+                ),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      height: 26,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: ac,
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                        border: const Border(bottom: BorderSide(color: Colors.black, width: 3)),
-                      ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: PixelText(bandName(game), scale: 2, color: const Color(0xFF0B0620)),
-                        ),
+                    AspectRatio(
+                      aspectRatio: 1.45,
+                      child: PopGameArt(
+                        game: game,
+                        color: Color.lerp(ac, Colors.white, .16)!,
+                        time: time,
+                        radius: BorderRadius.circular(16),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: AspectRatio(
-                        aspectRatio: 64 / 40,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.black, width: 2),
-                          ),
-                          child: GameScreen(
-                            gameId: game.id,
-                            accent: ac,
-                            time: time,
-                            offset: kArcadeGames.indexOf(game) * .37,
-                          ),
-                        ),
-                      ),
+                    const SizedBox(height: 8),
+                    Text(
+                      game.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 15.5, height: 1.1, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 3.5),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 9),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                PixelText(
-                                  'HI ${bestScore > 0 ? bestScore.toString().padLeft(3, '0') : '---'}',
-                                  scale: 2,
-                                  color: bestScore > 0 ? SynthPalette.amber : SynthPalette.dim,
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  game.eyebrow.toLowerCase(),
-                                  style: const TextStyle(color: SynthPalette.mute, fontSize: 10.5, fontFamily: 'SpaceGrotesk'),
-                                ),
-                              ],
-                            ),
-                          ),
-                          _Joystick(color: ac),
-                          const SizedBox(width: 6),
-                          const _Buttons(),
-                        ],
-                      ),
+                    const SizedBox(height: 3),
+                    Text(
+                      bestScore >= 100
+                          ? 'Best 100 · maxed out 🐐'
+                          : bestScore > 0 || tried || completed
+                          ? 'Best $bestScore · +${100 - bestScore} to farm'
+                          : 'Not tried yet',
+                      key: Key('arcade-best-${game.id}'),
+                      style: TextStyle(color: Colors.white.withValues(alpha: .88), fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
                     ),
                   ],
                 ),
-                if (!completed)
-                  Positioned(left: 11, top: 35, child: _Sticker(tagText, tagColor, tagInk))
-                else
-                  Positioned(
-                    right: 8,
-                    top: 38,
-                    child: Transform.rotate(
-                      angle: .2,
-                      child: Container(
-                        key: Key('arcade-played-${game.id}'),
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: .6),
-                          border: Border.all(color: SynthPalette.green, width: 2),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const PixelText('PLAYED', scale: 1.5, color: SynthPalette.green),
-                      ),
+              ),
+              if (tag != null)
+                Positioned(
+                  top: -8,
+                  right: 10,
+                  child: Container(
+                    key: completed ? Key('arcade-played-${game.id}') : null,
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: tag.$2,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: [BoxShadow(color: tag.$4, offset: const Offset(0, 3))],
+                    ),
+                    child: Text(
+                      tag.$1,
+                      style: TextStyle(color: tag.$3, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 2.5),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),
@@ -490,57 +598,75 @@ class GameCard extends StatelessWidget {
   }
 }
 
-class _Sticker extends StatelessWidget {
-  final String text;
-  final Color color;
-  final Color ink;
-  const _Sticker(this.text, this.color, this.ink);
+/// Squashes a little when pressed and springs back, like a soft button.
+class _Squish extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  const _Squish({required this.child, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: Colors.black, width: 1.5),
-    ),
-    child: Text(
-      text,
-      style: TextStyle(color: ink, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: .8, fontFamily: 'SpaceGrotesk'),
-    ),
-  );
+  State<_Squish> createState() => _SquishState();
 }
 
-class _Joystick extends StatelessWidget {
-  final Color color;
-  const _Joystick({required this.color});
+class _SquishState extends State<_Squish> {
+  bool _down = false;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 16,
-    height: 18,
-    child: Stack(
-      alignment: Alignment.bottomCenter,
-      children: [
-        Container(width: 4, height: 10, decoration: BoxDecoration(color: const Color(0xFFBBBBBB), borderRadius: BorderRadius.circular(2))),
-        Positioned(
-          top: 0,
-          child: Container(width: 11, height: 11, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-        ),
-      ],
+  Widget build(BuildContext context) => GestureDetector(
+    onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
+    onTapCancel: () => setState(() => _down = false),
+    onTapUp: (_) => setState(() => _down = false),
+    onTap: widget.onTap,
+    child: AnimatedScale(
+      scale: _down ? .95 : 1,
+      duration: Duration(milliseconds: _down ? 70 : 260),
+      curve: _down ? Curves.easeOut : Curves.elasticOut,
+      child: widget.child,
     ),
   );
 }
 
-class _Buttons extends StatelessWidget {
-  const _Buttons();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Container(width: 8, height: 8, decoration: const BoxDecoration(color: SynthPalette.magenta, shape: BoxShape.circle)),
-      const SizedBox(width: 3),
-      Container(width: 8, height: 8, decoration: const BoxDecoration(color: SynthPalette.cyan, shape: BoxShape.circle)),
-    ],
-  );
-}
+/// When each game came to the Arcade (from git history), so Home can show the newest first.
+/// A new game gets its date here; a test checks every game has one.
+const kArcadeAddedOn = <String, String>{
+  'aura-flash-tap': '2026-06-16T11:41',
+  'catch-the-aura': '2026-06-16T11:41',
+  'swipe-direction-rush': '2026-06-16T11:41',
+  'glow-hunt': '2026-12-07T18:09',
+  'perfect-stop': '2026-12-07T18:09',
+  'odd-shade': '2026-12-07T18:09',
+  'number-hunt': '2026-12-07T18:09',
+  'color-clash': '2026-12-07T18:09',
+  'pattern-rush': '2026-06-16T18:13',
+  'blink-memory': '2026-06-16T18:13',
+  'rule-breaker': '2026-06-16T18:13',
+  'true-or-false': '2026-12-07T18:09',
+  'echo-sequence': '2026-12-07T18:09',
+  'unscramble': '2026-12-07T18:09',
+  'dot-count': '2026-12-07T18:09',
+  'target-sum': '2026-12-07T18:09',
+  'rooftop-runner': '2026-12-09T19:53',
+  'cricket-super-over': '2026-12-09T19:53',
+  'archery': '2026-12-09T19:53',
+  'penalty-shootout': '2026-12-09T19:53',
+  'basketball': '2026-12-09T19:53',
+  'goalkeeper': '2026-12-09T19:53',
+  'carrom': '2026-12-09T21:03',
+  'kite-fight': '2026-12-09T21:03',
+  'bowling': '2026-12-09T21:03',
+  'darts': '2026-12-09T21:03',
+  'table-tennis': '2026-12-09T21:03',
+  'free-kick': '2026-12-09T21:03',
+  'car-racing': '2026-12-09T21:03',
+  'badminton': '2026-12-10T10:11',
+  'javelin': '2026-12-10T10:11',
+  'long-jump': '2026-12-10T10:11',
+  'golf-putt': '2026-12-10T10:11',
+  'boxing': '2026-12-10T10:11',
+  'kabaddi-raid': '2026-12-10T10:11',
+  'gully-catch': '2026-12-10T10:11',
+  'weme-flavour-catch': '2026-12-09T19:26',
+  'weme-pass-the-packet': '2026-12-09T19:26',
+  'weme-pack-the-crunch': '2026-12-09T19:26',
+  'weme-half-half': '2026-12-09T19:26',
+};

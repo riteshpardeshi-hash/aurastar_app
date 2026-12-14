@@ -209,7 +209,7 @@ class _CreatorReviewScreenState extends State<CreatorReviewScreen> {
           'Review Challenge',
           style: TextStyle(
               fontSize: 17,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontFamily: 'ClashDisplay',
               wordSpacing: 3.5),
         ),
@@ -239,7 +239,7 @@ class _CreatorReviewScreenState extends State<CreatorReviewScreen> {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 20,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontFamily: 'ClashDisplay',
                       wordSpacing: 4.5,
                     ),

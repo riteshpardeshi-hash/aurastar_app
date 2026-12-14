@@ -57,6 +57,16 @@
                     android:host="aura-app-efae1.web.app"
                     android:pathPrefix="/challenge/"/>
             </intent-filter>
+            <!-- App Links: brand page deep links -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="aura-app-efae1.web.app"
+                    android:pathPrefix="/brand/"/>
+            </intent-filter>
             <!-- App Links: referral deep links -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
