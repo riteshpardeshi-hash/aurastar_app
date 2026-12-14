@@ -59,12 +59,17 @@ const _scales = <String, _Scale>{
   'weme-half-half': _Scale(100), // ten cuts, up to 10 each
 };
 
-/// [points] from game [gameId] as a score out of 100 (also the Aura it is worth).
+/// The lowest score (and Aura) a run shows or earns: never 0 (Ritesh, 11 Dec 2026: "Score should
+/// not be 0"; the user, 14 Dec 2026: every game gives at least 1 Aura).
+const kArcadeMinScore = 1;
+
+/// [points] from game [gameId] as a score out of 100 (also the Aura it is worth), at least
+/// [kArcadeMinScore].
 int arcadeAura(String gameId, int points) {
   final s = _scales[gameId];
-  if (s == null) return points.clamp(0, kArcadeMaxScore);
+  if (s == null) return points.clamp(kArcadeMinScore, kArcadeMaxScore);
   final v = (points - s.floor) * kArcadeMaxScore / (s.par - s.floor);
-  return v.round().clamp(0, kArcadeMaxScore);
+  return v.round().clamp(kArcadeMinScore, kArcadeMaxScore);
 }
 
 /// What a move did to the score the player sees (out of 100), for a game's message: "+3",

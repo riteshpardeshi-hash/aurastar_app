@@ -25,7 +25,7 @@ void main() {
     test('raw points become the change out of 100', () {
       // Glow Hunt: 300 raw points = 100. A red glow is −15 raw = −5 shown.
       expect(arcadeChange('glow-hunt', 30, 15), '−5');
-      expect(arcadeChange('glow-hunt', 0, 30), '+10');
+      expect(arcadeChange('glow-hunt', 0, 30), '+9'); // the shown score floors at 1, so 1 → 10
       // Already at 0: nothing to lose, so no number.
       expect(arcadeChange('glow-hunt', 0, -15), '');
       expect(arcadeChangeLabel('Red!', 'glow-hunt', 0, -15), 'Red!');

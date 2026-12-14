@@ -62,9 +62,15 @@ class _OddShadeGameState extends State<OddShadeGame> with ArcadeClock {
   void _tap(int i) {
     if (_phase != ArcadePhase.playing) return;
     if (i != _odd) {
-      _misses++;
-      _message = 'Not that one, −3s';
-      loseSeconds(3);
+      // A wrong tap costs points, like every other game (it cost 3 seconds and the score never
+      // moved, so it looked like nothing happened: Suhani, 11 Dec 2026). setState so the
+      // message shows at once, not at the next clock tick.
+      final before = _score;
+      setState(() {
+        _misses++;
+        _score = max(0, _score - 15);
+        _message = arcadeChangeLabel('Not that one', 'odd-shade', before, _score);
+      });
       return;
     }
     setState(() {
@@ -89,7 +95,7 @@ class _OddShadeGameState extends State<OddShadeGame> with ArcadeClock {
     return ArcadeGameShell(
       title: 'Odd Shade',
       eyebrow: 'PERCEPTION',
-      howTo: 'One tile is a shade off. Tap it. The grid grows, the difference shrinks. Wrong taps cost 3 seconds.',
+      howTo: 'One tile is a shade off. Tap it. The grid grows, the difference shrinks. Wrong taps cost points.',
       accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,

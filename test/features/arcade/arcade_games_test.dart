@@ -179,8 +179,7 @@ void main() {
     ]) {
       testWidgets('$id: tapping along until the clock runs out', (tester) async {
         final scores = await open(tester, id);
-        // Odd Shade takes 3 s per wrong tap; ten of them would use up the whole clock.
-        for (var t = 0; t < (id == 'odd-shade' ? 3 : 10); t++) {
+        for (var t = 0; t < 10; t++) {
           await tester.tap(find.byKey(Key(tapKey)), warnIfMissed: false);
           await tester.pump(const Duration(milliseconds: 200));
         }
@@ -194,20 +193,33 @@ void main() {
       });
     }
 
-    testWidgets('odd-shade: wrong taps cost 3 seconds each', (tester) async {
-      final scores = await open(tester, 'odd-shade');
-      // Tap a tile until one is wrong (the odd one moves after a right tap).
-      for (var i = 0; i < 20; i++) {
-        final before = find.textContaining('Not that one').evaluate().length;
-        await tester.tap(find.byKey(const Key('odd-shade-0')));
-        await tester.pump();
-        if (find.textContaining('Not that one').evaluate().length > before) break;
+    testWidgets('odd-shade: a wrong tap costs points, shown at once (Suhani, 11 Dec 2026)', (tester) async {
+      await open(tester, 'odd-shade');
+      int shown() => int.parse(
+        tester.widgetList<Text>(find.textContaining('0:')).map((t) => t.data!).first.split('·').last.trim(),
+      );
+      Color colourOf(int i) => ((tester.widget<DecoratedBox>(
+        find.descendant(of: find.byKey(Key('odd-shade-$i')), matching: find.byType(DecoratedBox)),
+      ).decoration) as BoxDecoration).color!;
+      // The odd tile is the one whose colour differs from the rest.
+      int tiles() => find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('odd-shade-')).evaluate().length;
+      int odd() {
+        final n = tiles();
+        final colours = [for (var i = 0; i < n; i++) colourOf(i)];
+        return [for (var i = 0; i < n; i++) i].firstWhere((i) => colours.where((c) => c == colours[i]).length == 1);
       }
-      final status = tester.widgetList<Text>(find.textContaining('0:2')).map((t) => t.data).first!;
-      expect(status, startsWith('0:27'));
-      expect(scores, isEmpty);
-      await tester.pump(const Duration(seconds: 28));
-      expect(scores, hasLength(1));
+      // Score a few right taps, then tap a wrong tile.
+      for (var r = 0; r < 3; r++) {
+        await tester.tap(find.byKey(Key('odd-shade-${odd()}')));
+        await tester.pump();
+      }
+      final before = shown();
+      expect(before, greaterThan(0));
+      await tester.tap(find.byKey(Key('odd-shade-${(odd() + 1) % tiles()}')));
+      await tester.pump();
+      expect(shown(), lessThan(before));
+      expect(find.textContaining('Not that one  −'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 31));
     });
 
     testWidgets('number-hunt: three boards of 1 to 16', (tester) async {
@@ -300,7 +312,7 @@ void main() {
           ['true-false-true'],
           seconds: 31,
         );
-        expect(s, 0);
+        expect(s, kArcadeMinScore);
       });
 
       testWidgets('Colour Clash: holding MATCH (seed $seed)', (tester) async {
@@ -310,7 +322,7 @@ void main() {
           ['color-clash-match'],
           seconds: 31,
         );
-        expect(s, 0);
+        expect(s, kArcadeMinScore);
       });
 
       testWidgets('Glow Hunt: tapping every cell (seed $seed)', (tester) async {
@@ -321,7 +333,7 @@ void main() {
           seconds: 31,
           every: const Duration(milliseconds: 150),
         );
-        expect(s, 0);
+        expect(s, kArcadeMinScore);
       });
     }
 
@@ -399,7 +411,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
       }
       await tester.pump(const Duration(seconds: 2));
-      expect(scores.single, 0);
+      expect(scores.single, kArcadeMinScore);
     });
 
     testWidgets('Catch The Aura: tapping the orb itself still scores', (tester) async {
@@ -748,13 +760,13 @@ void main() {
     test('every game has a scale, and each maps into 0–100', () {
       expect(arcadeScaledGames.toSet(), kArcadeGames.map((g) => g.id).toSet());
       for (final id in arcadeScaledGames) {
-        expect(arcadeAura(id, 0), 0, reason: id);
+        expect(arcadeAura(id, 0), kArcadeMinScore, reason: id);
         expect(arcadeAura(id, 999999), 100, reason: id);
-        expect(arcadeAura(id, -50), 0, reason: id);
+        expect(arcadeAura(id, -50), kArcadeMinScore, reason: id);
       }
       expect(arcadeAura('perfect-stop', 400), 50);
       expect(arcadeAura('aura-flash-tap', 1200 - 450), 50, reason: '450 ms average reaction');
-      expect(arcadeAura('aura-flash-tap', 1200 - 700), 0);
+      expect(arcadeAura('aura-flash-tap', 1200 - 700), kArcadeMinScore, reason: 'slow, but never 0');
     });
 
     test('the message after a run says what it earned', () {
