@@ -19,6 +19,8 @@ import '../challenges/screens/all_general_challenges_screen.dart';
 import '../challenges/screens/challenge_detail.dart';
 import '../challenges/screens/trending_screen.dart';
 import '../explore/screens/brands_list_screen.dart';
+import '../explore/screens/brand_profile_screen.dart';
+import '../../core/services/brands_service.dart';
 import '../explore/screens/creator_profile_screen.dart';
 import '../explore/screens/creator_videos_screen.dart';
 import '../../shared/widgets/notification_bell_button.dart';
@@ -90,6 +92,12 @@ class _DashboardState extends State<Dashboard> {
   // Creator-page-tagged pages for the "Creator Videos" shelf.
   late Future<List<Map<String, dynamic>>> _trendingCreatorsFuture =
       HomeService().fetchTrendingCreators(limit: _topCreatorsCount);
+
+  // Home's "Brands": the newest brands, like Top Creators but no ranking or follower counts
+  // (client, 14 Dec 2026). The API lists brands newest first.
+  static const _homeBrandsCount = 5;
+  late Future<List<Map<String, dynamic>>> _homeBrandsFuture =
+      BrandsService().fetchBrands(limit: _homeBrandsCount);
 
   // Bumped by [_refresh]. The Featured carousel is keyed on it, so a pull
   // disposes + recreates it → its initState re-fetches the admin-curated list.
@@ -261,6 +269,7 @@ class _DashboardState extends State<Dashboard> {
       _morePage = 1;
       _moreHasMore = true;
       _trendingCreatorsFuture = creators;
+      _homeBrandsFuture = BrandsService().fetchBrands(limit: _homeBrandsCount);
       _refreshTick++;
       final uid = _profileUserId;
       if (uid != null) _profileFuture = _fetchDashboardProfile(uid);
@@ -696,6 +705,7 @@ class _DashboardState extends State<Dashboard> {
                   SliverToBoxAdapter(child: _anchor('challenges', _buildBrandVideosSection(context))),
                   SliverToBoxAdapter(child: _anchor('arcade', _buildArcadeSection(context))),
                   SliverToBoxAdapter(child: _anchor('creators', _buildCreatorVideosSection(context))),
+                  SliverToBoxAdapter(child: _buildBrandsSection(context)),
                   SliverToBoxAdapter(child: _buildBannersSection(context)),
                   SliverToBoxAdapter(child: _anchor('trending', _buildTrendingSection(context))),
                   if (isAdmin)
@@ -1578,6 +1588,116 @@ class _DashboardState extends State<Dashboard> {
           ],
         );
       },
+    );
+  }
+
+  // ── Brands ─────────────────────────────────────────────────────────────────
+  // The newest brands in one row, the same size as Top Creators: logo and name, nothing else.
+  Widget _buildBrandsSection(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _homeBrandsFuture,
+      builder: (context, snap) {
+        final brands = (snap.data ?? const []).take(_homeBrandsCount).toList();
+        if (brands.isEmpty) return const SizedBox.shrink();
+        return Column(
+          key: const Key('home-brands'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Brands', style: AppTextStyles.sectionHeader),
+                  SeeAllLink(
+                    onTap: () {
+                      AnalyticsService().logExploreBrandsClick();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const BrandsListScreen()),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final b in brands) Expanded(child: _homeBrand(context, b)),
+                  for (var i = brands.length; i < _homeBrandsCount; i++)
+                    const Expanded(child: SizedBox.shrink()),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _homeBrand(BuildContext context, Map<String, dynamic> b) {
+    final id = b['_id'] as String? ?? b['id'] as String? ?? '';
+    final name =
+        (b['displayName'] as String?)?.trim().isNotEmpty == true
+            ? (b['displayName'] as String).trim()
+            : 'Brand';
+    final logo = b['avatar'] as String? ?? '';
+    return GestureDetector(
+      key: Key('home-brand-$id'),
+      onTap:
+          id.isEmpty
+              ? null
+              : () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => BrandProfileScreen(brandId: id, source: 'home')),
+              ),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 3),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF1C1C2E),
+                border: Border.all(color: _accent.withValues(alpha: 0.6), width: 2),
+              ),
+              child:
+                  logo.isNotEmpty
+                      ? ClipOval(child: AppNetworkImage(logo, fit: BoxFit.cover))
+                      : Center(
+                        child: Text(
+                          name[0].toUpperCase(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'SpaceGrotesk',
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
