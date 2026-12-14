@@ -35,6 +35,9 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(
         home: CreatorFollowListScreen(mode: FollowListMode.followers)));
+    // A 403 "Requires one of" first tries one token refresh + retry (ADR 132), so the
+    // error lands a few async hops later than two frames.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pump();
     await tester.pump();
 
