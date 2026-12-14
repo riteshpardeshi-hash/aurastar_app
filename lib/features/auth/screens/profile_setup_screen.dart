@@ -8,6 +8,7 @@ import '../../../core/services/auth_api_service.dart';
 import '../../../core/utils/error_message.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_text_styles.dart';
+import '../../../shared/widgets/profile_photo_prompt.dart';
 import 'city_interests_screen.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
@@ -133,12 +134,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   Future<void> _save() async {
-    if (_pickedImage == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please add a profile photo.')),
-      );
-      return;
-    }
     if (_nameCtrl.text.trim().isEmpty || _usernameCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please fill in your name and username.')),
@@ -162,6 +157,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         const SnackBar(content: Text('Please select your gender.')),
       );
       return;
+    }
+    // The photo is optional (backend ADR 176), but challenges need it: say so, and let the
+    // player add one now or continue anyway (the client, 12 Dec 2026).
+    if (_pickedImage == null) {
+      if (await askAddPhotoBeforeContinuing(context)) {
+        if (mounted) await _pickPhoto();
+        return;
+      }
+      if (!mounted) return;
     }
     setState(() => _saving = true);
 
@@ -318,6 +322,20 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+                    // Why the photo matters, and that it must be theirs (Jiggy, 12 Dec 2026).
+                    const Center(
+                      child: SizedBox(
+                        width: 290,
+                        child: Text(
+                          'Profile photo (needed for challenges). $kProfilePhotoWhy',
+                          key: Key('profile-photo-why'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.45),
                         ),
                       ),
                     ),
