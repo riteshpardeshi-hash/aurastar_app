@@ -1,13 +1,25 @@
-/// How many arcade icons per row on Home's Arcade card: the most of 10, 8, 5 or 4 that still
-/// leaves each icon at least [minTile] wide, so the 40 games make full rows that fill the card
-/// (Ritesh, 11 Dec 2026: a fixed 32 px icon gave 7 a row, a short last row and an empty strip).
-int homeArcadeColumns(double width, int count, {double minTile = 30, double gap = 6}) {
-  for (final cols in const [10, 8, 5, 4]) {
-    final tile = (width - gap * (cols - 1)) / cols;
-    if (tile >= minTile && count % cols == 0) return cols;
-  }
-  for (final cols in const [10, 8, 5, 4]) {
-    if ((width - gap * (cols - 1)) / cols >= minTile) return cols;
-  }
-  return 4;
+import '../../arcade/widgets/game_card.dart';
+
+/// How many games Home's Arcade card shows: the newest few, the rest are one tap away in the
+/// Arcade (the user, 14 Dec 2026: "just show few games sorted descending, new games first").
+const kHomeArcadeCount = 10;
+
+/// Icons per row on Home's Arcade card, so the [kHomeArcadeCount] games make two full rows.
+const kHomeArcadeColumns = 5;
+
+/// [games] newest first, by [kArcadeAddedOn]; games added together keep the catalogue's order
+/// reversed (the later entry is the newer one). A game with no date counts as oldest.
+List<GameCardData> arcadeNewestFirst(List<GameCardData> games) {
+  final indexed = [for (var i = 0; i < games.length; i++) (i, games[i])];
+  indexed.sort((a, b) {
+    final da = kArcadeAddedOn[a.$2.id] ?? '';
+    final db = kArcadeAddedOn[b.$2.id] ?? '';
+    final byDate = db.compareTo(da);
+    return byDate != 0 ? byDate : b.$1.compareTo(a.$1);
+  });
+  return [for (final e in indexed) e.$2];
 }
+
+/// The games Home shows: the [kHomeArcadeCount] newest available ones.
+List<GameCardData> homeArcadeGames(List<GameCardData> games) =>
+    arcadeNewestFirst(games.where((g) => g.available).toList()).take(kHomeArcadeCount).toList();

@@ -1590,6 +1590,7 @@ class _DashboardState extends State<Dashboard> {
   // opens them (client, 7 Dec 2026).
   Widget _buildArcadeSection(BuildContext context) {
     final games = kArcadeGames.where((g) => g.available).toList();
+    final shown = homeArcadeGames(kArcadeGames);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1641,19 +1642,19 @@ class _DashboardState extends State<Dashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Full rows that fill the card's width: a fixed 32 px icon left a ragged last
-                    // row and an empty strip on the right on narrower phones (Ritesh, 11 Dec 2026).
+                    // The newest few games in two full rows, newest first; the Arcade has the
+                    // rest (Ritesh, 11 Dec 2026: all 40 tiny icons looked off; the user, 14 Dec).
                     LayoutBuilder(
                       builder: (context, box) {
-                        final cols = homeArcadeColumns(box.maxWidth, games.length);
-                        const gap = 6.0;
+                        const cols = kHomeArcadeColumns;
+                        const gap = 8.0;
                         final tile = (box.maxWidth - gap * (cols - 1)) / cols;
                         return Wrap(
                           key: const Key('home-arcade-icons'),
                           spacing: gap,
                           runSpacing: gap,
                           children: [
-                            for (final g in games)
+                            for (final g in shown)
                               Container(
                                 width: tile,
                                 height: tile,

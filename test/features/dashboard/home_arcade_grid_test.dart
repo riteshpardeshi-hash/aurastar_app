@@ -1,17 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:aura_app/features/arcade/widgets/game_card.dart';
 import 'package:aura_app/features/dashboard/widgets/home_arcade_grid.dart';
 
-// Ritesh, 11 Dec 2026: Home's arcade icons came 7 a row on his phone with a short last row and
-// an empty strip on the right. The count per row now divides the games and fills the width.
+// Ritesh, 11 Dec 2026: Home's 40 tiny arcade icons looked off. The user, 14 Dec 2026: show just
+// a few games, newest first.
 void main() {
-  test('full rows of 40 games on narrow and wide phones', () {
-    for (final width in [260.0, 296.0, 330.0, 360.0, 420.0, 560.0]) {
-      final cols = homeArcadeColumns(width, 40);
-      expect(40 % cols, 0, reason: 'at $width px: $cols a row leaves a short last row');
-      expect((width - 6 * (cols - 1)) / cols, greaterThanOrEqualTo(30));
+  test('every game has the date it was added', () {
+    for (final g in kArcadeGames) {
+      expect(kArcadeAddedOn[g.id], isNotNull, reason: '${g.id} needs a date in kArcadeAddedOn');
     }
-    expect(homeArcadeColumns(400, 40), 10);
-    expect(homeArcadeColumns(296, 40), 8);
+  });
+
+  test('Home shows the newest few games, newest first', () {
+    final shown = homeArcadeGames(kArcadeGames);
+    expect(shown.length, kHomeArcadeCount);
+    expect(shown.length % kHomeArcadeColumns, 0, reason: 'full rows only');
+    final dates = [for (final g in shown) kArcadeAddedOn[g.id]!];
+    for (var i = 1; i < dates.length; i++) {
+      expect(dates[i].compareTo(dates[i - 1]) <= 0, isTrue, reason: 'sorted newest first');
+    }
+    // The 10 Dec sports batch is the newest; the June originals never make Home's row.
+    expect(shown.first.category, 'Sports');
+    expect(shown.map((g) => g.id), isNot(contains('aura-flash-tap')));
+    final newest = kArcadeAddedOn.values.reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
+    expect(kArcadeAddedOn[shown.first.id], newest);
   });
 }

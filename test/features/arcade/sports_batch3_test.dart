@@ -38,7 +38,7 @@ void main() {
     for (final id in ids) {
       expect(arcadeScaledGames, contains(id));
       expect(arcadeAura(id, 99999), 100);
-      expect(arcadeAura(id, 0), 0);
+      expect(arcadeAura(id, 0), kArcadeMinScore);
     }
   });
 
@@ -93,7 +93,7 @@ void main() {
   testWidgets('Badminton: never swinging, three drops end the match with nothing', (tester) async {
     final scores = await open(tester, 'badminton');
     await run(tester, 30, scores);
-    expect(scores, [0]);
+    expect(scores, [kArcadeMinScore]);
   });
 
   testWidgets('Javelin: three throws end the round, and a swipe throws a distance', (tester) async {
@@ -147,13 +147,13 @@ void main() {
   testWidgets('Boxing: standing still, he knocks you out', (tester) async {
     final scores = await open(tester, 'boxing');
     await run(tester, 62, scores);
-    expect(scores, [0]);
+    expect(scores, [kArcadeMinScore]);
   });
 
   testWidgets('Kabaddi Raid: never raiding, five empty raids score nothing', (tester) async {
     final scores = await open(tester, 'kabaddi-raid');
     await run(tester, 45, scores);
-    expect(scores, [0]);
+    expect(scores, [kArcadeMinScore]);
   });
 
   // On the phone (10 Dec 2026) raids were almost always tackled: a straight run to the bonus line

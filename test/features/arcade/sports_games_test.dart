@@ -38,7 +38,7 @@ void main() {
     for (final id in ids) {
       expect(arcadeScaledGames, contains(id));
       expect(arcadeAura(id, 99999), 100);
-      expect(arcadeAura(id, 0), 0);
+      expect(arcadeAura(id, 0), kArcadeMinScore);
     }
   });
 
@@ -95,7 +95,7 @@ void main() {
     await run(tester, 40, until: scores, each: (i) async {
       await tester.tap(find.byKey(const Key('cricket-board')), warnIfMissed: false);
     });
-    expect(scores.single, 0, reason: 'a swing during the run-up or early in the flight is a dot');
+    expect(scores.single, kArcadeMinScore, reason: 'a swing during the run-up or early in the flight is a dot');
   });
 
   testWidgets('Archery: eight arrows end the round', (tester) async {
@@ -126,7 +126,7 @@ void main() {
     await run(tester, 46, until: scores, each: (i) async {
       await tester.tap(find.byKey(const Key('basketball-board')), warnIfMissed: false);
     });
-    expect(scores.single, 0);
+    expect(scores.single, kArcadeMinScore);
   });
 
   testWidgets('Goalkeeper: runs its 40 seconds and reports a score', (tester) async {

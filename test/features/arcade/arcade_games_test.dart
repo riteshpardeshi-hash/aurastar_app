@@ -312,7 +312,7 @@ void main() {
           ['true-false-true'],
           seconds: 31,
         );
-        expect(s, 0);
+        expect(s, kArcadeMinScore);
       });
 
       testWidgets('Colour Clash: holding MATCH (seed $seed)', (tester) async {
@@ -322,7 +322,7 @@ void main() {
           ['color-clash-match'],
           seconds: 31,
         );
-        expect(s, 0);
+        expect(s, kArcadeMinScore);
       });
 
       testWidgets('Glow Hunt: tapping every cell (seed $seed)', (tester) async {
@@ -333,7 +333,7 @@ void main() {
           seconds: 31,
           every: const Duration(milliseconds: 150),
         );
-        expect(s, 0);
+        expect(s, kArcadeMinScore);
       });
     }
 
@@ -411,7 +411,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
       }
       await tester.pump(const Duration(seconds: 2));
-      expect(scores.single, 0);
+      expect(scores.single, kArcadeMinScore);
     });
 
     testWidgets('Catch The Aura: tapping the orb itself still scores', (tester) async {
@@ -760,13 +760,13 @@ void main() {
     test('every game has a scale, and each maps into 0–100', () {
       expect(arcadeScaledGames.toSet(), kArcadeGames.map((g) => g.id).toSet());
       for (final id in arcadeScaledGames) {
-        expect(arcadeAura(id, 0), 0, reason: id);
+        expect(arcadeAura(id, 0), kArcadeMinScore, reason: id);
         expect(arcadeAura(id, 999999), 100, reason: id);
-        expect(arcadeAura(id, -50), 0, reason: id);
+        expect(arcadeAura(id, -50), kArcadeMinScore, reason: id);
       }
       expect(arcadeAura('perfect-stop', 400), 50);
       expect(arcadeAura('aura-flash-tap', 1200 - 450), 50, reason: '450 ms average reaction');
-      expect(arcadeAura('aura-flash-tap', 1200 - 700), 0);
+      expect(arcadeAura('aura-flash-tap', 1200 - 700), kArcadeMinScore, reason: 'slow, but never 0');
     });
 
     test('the message after a run says what it earned', () {
