@@ -23,6 +23,10 @@
         "destination": "/challenge/index.html"
       },
       {
+        "source": "/brand/**",
+        "destination": "/brand/index.html"
+      },
+      {
         "source": "/ref/**",
         "destination": "/ref/index.html"
       }
