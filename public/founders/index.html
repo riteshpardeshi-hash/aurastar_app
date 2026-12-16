@@ -6,8 +6,8 @@
   <title>Become a Founding Creator · Aura Arena</title>
   <meta name="description" content="Aura Arena is picking its Founding 1,000 creators: double Aura for a year, 3 Spotlights, first pick of brand briefs, early access and a numbered Founder badge.">
   <meta name="theme-color" content="#000000">
-  <style>
-@font-face { font-family: "Clash Display"; src: url("/founders/assets/ClashDisplay-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
+  <meta name="apple-itunes-app" content="app-id=6784201486, app-argument=https://aura-app-efae1.web.app/founders">
+  <style>@font-face { font-family: "Clash Display"; src: url("/founders/assets/ClashDisplay-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "Clash Display"; src: url("/founders/assets/ClashDisplay-Medium.otf") format("opentype"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Space Grotesk"; src: url("/founders/assets/SpaceGrotesk-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Space Grotesk"; src: url("/founders/assets/SpaceGrotesk-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
@@ -15,70 +15,45 @@
   --black: #000; --panel: #080810; --panel-2: #12101E; --ink: #F4EEFF; --lilac: #C4A6FF; --mist: #A79DBD;
   --magenta: #B62FD6; --purple: #7B2CBF; --blue: #2F7BFF; --gold: #F5C451;
   --aura: linear-gradient(90deg, #B62FD6, #7B2CBF 50%, #2F7BFF);
+  --gold-text: linear-gradient(180deg, #FFE7A3, #F5C451 55%, #C9922F);
   --line: rgba(196,166,255,.14);
   --display: "Clash Display", system-ui, sans-serif; --body: "Space Grotesk", system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
-body { background: var(--black); color: var(--ink); font: 400 17px/1.6 var(--body); min-height: 100vh;
+body { background: var(--black); color: var(--ink); font: 400 17px/1.55 var(--body); min-height: 100vh;
   padding-bottom: calc(84px + env(safe-area-inset-bottom)); overflow-x: hidden; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; border-radius: 12px; }
 .wrap { width: min(1100px, 100%); margin: 0 auto; padding: 0 22px; }
 .hidden { display: none !important; }
 
-/* brand row */
 .brandbar { display: flex; align-items: center; gap: 10px; padding: 18px 0 0; }
 .brandbar .mark { width: 30px; height: 30px; }
 .brandbar .wordmark { height: 11px; width: auto; }
 
 /* hero */
-.hero { position: relative; padding: 8px 0 40px;
-  background: radial-gradient(70% 38% at 50% 16%, rgba(123,44,191,.42), transparent 70%), var(--black); }
-.hero .grid { display: grid; gap: 18px; align-items: center; }
-.badge-stage { order: -1; position: relative; display: flex; justify-content: center; align-items: center; min-height: 340px; }
+.hero { position: relative; padding: 8px 0 56px;
+  background: radial-gradient(70% 40% at 50% 18%, rgba(123,44,191,.42), transparent 70%), var(--black); }
+.hero .grid { display: grid; gap: 22px; align-items: center; }
+.badge-stage { order: -1; position: relative; display: flex; justify-content: center; align-items: center; min-height: 330px; }
 .glow { position: absolute; left: 50%; top: 50%; width: 400px; height: 400px; margin: -200px 0 0 -200px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle at 32% 40%, rgba(182,47,214,.6), transparent 58%), radial-gradient(circle at 70% 62%, rgba(47,123,255,.55), transparent 58%);
   filter: blur(42px); opacity: .8; }
 .tilt { position: relative; z-index: 2; touch-action: pan-y; transform-style: preserve-3d;
   transform: perspective(900px) rotateX(var(--rx, 5deg)) rotateY(var(--ry, -9deg)); transition: transform .18s ease-out; }
 .badge-svg { display: block; height: auto; filter: drop-shadow(0 24px 40px rgba(47,123,255,.25)); }
-.medallion { width: min(250px, 66vw); }
-.crest { width: min(220px, 60vw); }
-.pin { width: min(240px, 64vw); }
+.medallion { width: min(260px, 68vw); }
 .rim-text { transform-origin: 120px 120px; }
-
-/* B: ID card */
-.idcard { position: relative; width: min(320px, 84vw); aspect-ratio: 1.586; border-radius: 24px; padding: 18px 20px; overflow: hidden;
-  display: flex; flex-direction: column; background: linear-gradient(150deg, #1b1230, #12101E 45%, #080810);
-  border: 1.5px solid transparent; background-clip: padding-box; box-shadow: 0 0 0 1.5px rgba(196,166,255,.28), 0 30px 70px -30px rgba(47,123,255,.6); }
-.idcard::before { content: ""; position: absolute; inset: -45%; pointer-events: none; mix-blend-mode: screen; opacity: .5; filter: blur(18px);
-  background: conic-gradient(from var(--angle, 20deg) at var(--mx, 30%) var(--my, 30%), #B62FD6, #7B2CBF, #2F7BFF, #B62FD6); }
-.idcard::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 2px, transparent 2px 7px); }
-.idcard > * { position: relative; z-index: 1; }
-.idcard-top { display: flex; justify-content: space-between; align-items: center; }
-.idcard .wordmark { height: 10px; width: auto; }
-.idcard .mark { width: 34px; height: 34px; }
-.idcard-num { margin-top: auto; font: 600 60px/1 var(--display); color: var(--gold); letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 8px; }
-.idcard-num small { font: 500 15px var(--display); color: var(--lilac); letter-spacing: 0; }
-.idcard-title { font: 600 21px/1.2 var(--display); margin-top: 6px; }
-
-/* stickers around the badge */
 .sticker { position: absolute; z-index: 3; padding: 7px 14px; border-radius: 999px; font: 600 13px var(--display); white-space: nowrap;
   box-shadow: 0 8px 20px -8px rgba(0,0,0,.7); }
 .sticker.s1 { top: 4%; left: 0; transform: rotate(-8deg); background: var(--gold); color: #1a1204; }
-.sticker.s2 { top: 72%; right: 0; transform: rotate(7deg); background: var(--aura); color: #fff; }
-.stage-d .sticker.s2 { top: 12%; right: 2%; transform: rotate(8deg); }
-.sticker.s3 { bottom: 2%; left: 3%; transform: rotate(5deg); background: var(--panel-2); color: var(--lilac); border: 1.5px solid rgba(196,166,255,.45); }
+.sticker.s2 { bottom: 8%; right: 0; transform: rotate(7deg); background: var(--aura); color: #fff; }
 
-h1 { font: 600 clamp(40px, 11.4vw, 80px)/0.98 var(--display); letter-spacing: -0.02em; }
-h1 .grad { background: var(--aura); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.lede { margin-top: 14px; max-width: 36ch; font-size: 18px; color: var(--mist); }
-.lede b { color: var(--ink); font-weight: 500; }
-.note { margin-top: 14px; font-size: 14px; color: var(--mist); }
+h1 { font: 600 clamp(42px, 12vw, 84px)/0.96 var(--display); letter-spacing: -0.025em; text-wrap: balance; }
+.lede { margin-top: 14px; font-size: 19px; color: var(--lilac); max-width: 30ch; }
 
-.cta { margin-top: 28px; display: none; flex-wrap: wrap; gap: 12px; }
+.cta { margin-top: 30px; display: none; flex-wrap: wrap; gap: 12px; }
 .store { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 24px; border-radius: 999px;
   font: 500 16px var(--body); text-decoration: none; transition: transform .15s ease; }
 .store:active { transform: scale(.97); }
@@ -93,43 +68,43 @@ h1 .grad { background: var(--aura); -webkit-background-clip: text; background-cl
 .copy { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(196,166,255,.35); background: transparent; color: var(--ink);
   font: 500 14px var(--body); cursor: pointer; }
 
-/* tape */
-.tape { overflow: hidden; transform: rotate(-2.5deg); margin: 6px -20px 10px; background: var(--aura); color: #fff; border-radius: 14px; padding: 11px 0; }
-.tape-track { display: flex; width: max-content; font: 600 15px var(--display); white-space: nowrap; letter-spacing: .02em; }
-.tape-track span { padding-right: 24px; }
-
 /* sections */
-section.block { padding: 48px 0; }
-section.block + section.block { border-top: 1px solid var(--line); }
-h2 { font: 600 clamp(30px, 8vw, 48px)/1.04 var(--display); letter-spacing: -0.015em; max-width: 22ch; text-wrap: balance; }
-.intro { margin-top: 12px; color: var(--mist); max-width: 56ch; }
+section.block { padding: 52px 0; }
+h2 { font: 600 clamp(30px, 8.4vw, 52px)/1.02 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
 
-.benefits { margin-top: 26px; display: grid; gap: 14px; list-style: none; }
-.benefit { background: var(--panel); border: 1px solid var(--line); border-radius: 26px; padding: 22px 20px 20px; }
-.benefit-head { display: flex; align-items: center; gap: 14px; }
-.benefit .fig { flex: none; display: grid; place-items: center; min-width: 58px; height: 58px; padding: 0 10px; border-radius: 18px;
-  background: var(--panel-2); border: 1px solid rgba(245,196,81,.35); font: 600 24px/1 var(--display); color: var(--gold); }
-.benefit h3 { font: 600 21px/1.2 var(--display); }
-.benefit .what { margin-top: 2px; font-size: 15px; color: var(--lilac); }
-.benefit dl { margin-top: 16px; display: grid; gap: 10px; }
-.benefit dl div { background: var(--panel-2); border-radius: 16px; padding: 11px 14px; }
-.benefit dt { font: 500 13px var(--body); color: var(--lilac); }
-.benefit dd { font-size: 15px; color: var(--ink); line-height: 1.5; margin-top: 2px; }
+/* perks: premium tiles */
+.perks { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; list-style: none; }
+.perk { position: relative; overflow: hidden; border-radius: 26px; padding: 20px 18px 22px;
+  border: 1px solid transparent;
+  background: radial-gradient(120% 80% at 0% 0%, rgba(123,44,191,.28), transparent 60%) padding-box,
+              linear-gradient(160deg, #15122A, #080810) padding-box,
+              linear-gradient(140deg, rgba(182,47,214,.75), rgba(123,44,191,.25) 45%, rgba(47,123,255,.6)) border-box;
+  box-shadow: 0 20px 50px -30px rgba(123,44,191,.7); }
+.perk::after { content: ""; position: absolute; right: -30%; bottom: -40%; width: 80%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(47,123,255,.22), transparent 65%); }
+.perk .fig { display: block; font: 600 46px/1 var(--display); letter-spacing: -0.03em;
+  background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.perk h3 { margin-top: 16px; font: 600 18px/1.15 var(--display); }
+.perk p { margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--mist); }
+.perk.big { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-content: center; gap: 4px 18px; align-items: center; padding: 22px 20px; }
+.perk.big h3 { align-self: end; } .perk.big p { align-self: start; }
+.perk.big .fig { grid-row: span 2; font-size: 76px; }
+.perk.big h3 { margin-top: 0; font-size: 22px; }
+.perk.big p { margin-top: 0; font-size: 15px; }
 
-.steps { margin-top: 26px; display: grid; gap: 12px; counter-reset: step; list-style: none; }
-.step { counter-increment: step; display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 18px; }
-.step::before { content: counter(step); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
-  background: var(--aura); color: #fff; font: 600 18px var(--display); }
-.step h3 { font: 600 19px/1.25 var(--display); }
-.step p { font-size: 15px; color: var(--mist); margin-top: 4px; }
-.finish { margin-top: 14px; display: inline-flex; gap: 8px; align-items: center; padding: 10px 16px; border-radius: 999px;
-  background: rgba(245,196,81,.1); border: 1px solid rgba(245,196,81,.4); color: var(--gold); font: 500 15px var(--body); }
-.fine { margin-top: 28px; display: grid; gap: 8px; max-width: 70ch; color: var(--mist); font-size: 14px; list-style: none; }
-.fine li { padding-left: 20px; position: relative; }
-.fine li::before { content: ""; position: absolute; left: 4px; top: .65em; width: 6px; height: 6px; border-radius: 50%; background: var(--purple); }
+/* steps */
+.steps { margin-top: 28px; display: grid; gap: 10px; list-style: none; counter-reset: step; }
+.step { counter-increment: step; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 20px;
+  background: var(--panel); border: 1px solid var(--line); }
+.step::before { content: counter(step); flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--aura); color: #fff; font: 600 17px var(--display); }
+.step h3 { font: 600 17px/1.2 var(--display); }
+.step p { font-size: 14px; color: var(--mist); }
+.finish { margin-top: 18px; display: inline-flex; gap: 8px; align-items: center; padding: 11px 18px; border-radius: 999px;
+  background: rgba(245,196,81,.1); border: 1px solid rgba(245,196,81,.45); color: var(--gold); font: 600 15px var(--display); }
+.fine { margin-top: 18px; color: var(--mist); font-size: 12.5px; line-height: 1.6; opacity: .85; }
 
-.closing { padding: 52px 0 40px; text-align: center; border-top: 1px solid var(--line); }
+.closing { padding: 56px 0 44px; text-align: center; }
 .closing h2 { margin: 0 auto; }
 .closing .cta { justify-content: center; }
 footer { padding: 24px 0 36px; display: flex; justify-content: center; opacity: .6; }
@@ -138,39 +113,40 @@ footer img { height: 9px; }
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 10px; justify-content: center;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.84); backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; }
+.dock { flex-wrap: wrap; }
 .dock .store { flex: 1; max-width: 420px; }
+.dock .open-app { flex: 1 1 100%; min-height: 42px; font-size: 14px; color: var(--lilac); }
 
 @media (prefers-reduced-motion: no-preference) {
   .tilt { animation: drop 1s cubic-bezier(.2,.9,.25,1.15) both; }
   @keyframes drop { from { opacity: 0; transform: perspective(900px) translateY(-36px) scale(.72) rotate(-12deg); } }
   .sticker { animation: pop .45s cubic-bezier(.2,.9,.3,1.4) both; }
-  .sticker.s1 { animation-delay: .75s; } .sticker.s3 { animation-delay: .9s; } .sticker.s2 { animation-delay: 1.05s; }
+  .sticker.s1 { animation-delay: .75s; } .sticker.s2 { animation-delay: .95s; }
   @keyframes pop { from { opacity: 0; scale: .3; } }
   .rim-text { animation: spin 40s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .tape-track { animation: tape 30s linear infinite; }
-  @keyframes tape { to { transform: translateX(-50%); } }
 }
 
 @media (min-width: 880px) {
   body { padding-bottom: 0; }
   .dock { display: none; }
   .brandbar { padding-top: 28px; }
-  .hero { padding: 28px 0 90px; background: radial-gradient(55% 60% at 75% 40%, rgba(123,44,191,.4), transparent 70%), var(--black); }
+  .hero { padding: 28px 0 96px; background: radial-gradient(55% 60% at 75% 40%, rgba(123,44,191,.4), transparent 70%), var(--black); }
   .hero .grid { grid-template-columns: 1.05fr .95fr; gap: 40px; margin-top: 40px; }
   .badge-stage { order: 0; min-height: 470px; }
   .glow { width: 560px; height: 560px; margin: -280px 0 0 -280px; }
-  .medallion { width: 330px; } .crest { width: 290px; } .pin { width: 320px; } .idcard { width: 410px; padding: 24px 26px; }
-  .idcard-num { font-size: 84px; } .idcard-title { font-size: 26px; } .idcard .wordmark { height: 13px; } .idcard .mark { width: 44px; height: 44px; }
+  .medallion { width: 340px; }
   .sticker { font-size: 15px; padding: 9px 18px; }
   .cta { display: flex; }
-  section.block { padding: 76px 0; }
-  .benefits { grid-template-columns: repeat(6, 1fr); gap: 18px; margin-top: 40px; }
-  .benefit { grid-column: span 2; padding: 26px; }
-  .benefit:nth-child(4), .benefit:nth-child(5) { grid-column: span 3; }
-  .steps { grid-template-columns: repeat(3, 1fr); }
-  .step { grid-template-columns: 1fr; align-content: start; }
-  .closing { padding: 84px 0 96px; }
+  section.block { padding: 96px 0; }
+  .perks { grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 44px; }
+  .perk { padding: 26px 22px 28px; }
+  .perk.big { grid-column: span 4; padding: 28px 30px; }
+  .perk.big .fig { font-size: 96px; }
+  .perk.big h3 { font-size: 26px; }
+  .steps { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .step { padding: 18px; }
+  .closing { padding: 80px 0 96px; }
 }
 </style>
 </head>
@@ -182,7 +158,7 @@ footer img { height: 9px; }
     <div class="grid">
       <div>
         <h1>Become a Founding Creator</h1>
-        <p class="lede">Aura Arena is picking its <b>Founding 1,000</b> creators. Drop challenges people can't stop copying and get five perks nobody else will ever get.</p>
+        <p class="lede">The first 1,000 creators get perks nobody else ever will.</p>
 
         <div class="invite hidden" id="invite">
           <p>You were invited with the code</p>
@@ -195,10 +171,9 @@ footer img { height: 9px; }
           <a class="store store-primary" data-store="ios" href="https://apps.apple.com/app/id6784201486"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg> Get it on the App Store</a>
           <a class="store store-secondary" data-store="android" href="https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp&amp;referrer=utm_source%3Dfounders_link"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.6 2.3c-.3.3-.4.7-.4 1.3v16.8c0 .6.1 1 .4 1.3l9.3-9.7-9.3-9.7zm10.6 11 2.6 2.7-11 6.3 8.4-9zm3.9-4-2.9-1.7-2.9 3 2.9 3 2.9-1.7c.9-.5.9-2.1 0-2.6zM5.8 1.7l11 6.3-2.6 2.7-8.4-9z"/></svg> Get it on Google Play</a>
         </div>
-        <p class="note">Free to join. Founder spots go to the first 1,000 creators to finish.</p>
       </div>
 
-      <div class="badge-stage stage-a">
+      <div class="badge-stage">
         <div class="glow" aria-hidden="true"></div>
         <div class="tilt" data-tilt>
           <svg class="badge-svg medallion" viewBox="0 0 240 240" role="img" aria-label="Founding Creator medallion: Aura Arena logo, number 127">
@@ -213,56 +188,22 @@ footer img { height: 9px; }
       </svg>
         </div>
         <span class="sticker s1" aria-hidden="true">Only 1,000 spots 👑</span>
-        <span class="sticker s3" aria-hidden="true">Main character era</span>
         <span class="sticker s2" aria-hidden="true">2× Aura</span>
       </div>
     </div>
   </div>
 </header>
 
-<div class="tape" aria-hidden="true"><div class="tape-track"><span>FOUNDING 1,000 ✦ DOUBLE AURA FOR A YEAR ✦ 3 SPOTLIGHTS ✦ BRAND BRIEFS FIRST ✦ EARLY ACCESS ✦ YOUR NUMBER FOREVER ✦ LOCK IN ✦ FOUNDING 1,000 ✦ DOUBLE AURA FOR A YEAR ✦ 3 SPOTLIGHTS ✦ BRAND BRIEFS FIRST ✦ EARLY ACCESS ✦ YOUR NUMBER FOREVER ✦ LOCK IN ✦ FOUNDING 1,000 ✦ DOUBLE AURA FOR A YEAR ✦ 3 SPOTLIGHTS ✦ BRAND BRIEFS FIRST ✦ EARLY ACCESS ✦ YOUR NUMBER FOREVER ✦ LOCK IN ✦ </span><span>FOUNDING 1,000 ✦ DOUBLE AURA FOR A YEAR ✦ 3 SPOTLIGHTS ✦ BRAND BRIEFS FIRST ✦ EARLY ACCESS ✦ YOUR NUMBER FOREVER ✦ LOCK IN ✦ FOUNDING 1,000 ✦ DOUBLE AURA FOR A YEAR ✦ 3 SPOTLIGHTS ✦ BRAND BRIEFS FIRST ✦ EARLY ACCESS ✦ YOUR NUMBER FOREVER ✦ LOCK IN ✦ FOUNDING 1,000 ✦ DOUBLE AURA FOR A YEAR ✦ 3 SPOTLIGHTS ✦ BRAND BRIEFS FIRST ✦ EARLY ACCESS ✦ YOUR NUMBER FOREVER ✦ LOCK IN ✦ </span></div></div>
-
 <main>
   <section class="block">
     <div class="wrap">
-      <h2>Five perks, only for the first 1,000</h2>
-      <p class="intro">Here's exactly what you get as a Founding Creator, how each one works and when it kicks in. Only 1,000 spots, ever: once they're taken, there's no second round.</p>
-      <ul class="benefits">
-        <li class="benefit">
-          <div class="benefit-head"><span class="fig" aria-hidden="true">2×</span><div><h3>Double Aura for a year</h3><p class="what">Twice the Aura for every new player you bring.</p></div></div>
-          <dl>
-            <div><dt>How it works</dt><dd>Every new player who takes one of your challenges earns you Aura. As a Founder, each one counts double.</dd></div>
-            <div><dt>When you get it</dt><dd>For 12 months, starting the day you become a Founder.</dd></div>
-          </dl>
-        </li>
-        <li class="benefit">
-          <div class="benefit-head"><span class="fig" aria-hidden="true">3</span><div><h3>3 Spotlights</h3><p class="what">Your challenge on everyone's Home screen.</p></div></div>
-          <dl>
-            <div><dt>How it works</dt><dd>Pin one of your live challenges to the Founder Spotlight row on Home for 7 days. You choose which challenge and when.</dd></div>
-            <div><dt>When you get it</dt><dd>Three times, whenever you like, once you're a Founder.</dd></div>
-          </dl>
-        </li>
-        <li class="benefit">
-          <div class="benefit-head"><span class="fig" aria-hidden="true">1st</span><div><h3>First pick of brand briefs</h3><p class="what">First shot at brands' AI video contests.</p></div></div>
-          <dl>
-            <div><dt>How it works</dt><dd>When a brand opens a new AI video contest, Founders can apply for the first 48 hours before it opens to everyone. Brands see a Founder tag on your application.</dd></div>
-            <div><dt>When you get it</dt><dd>On every new contest, from the day you become a Founder.</dd></div>
-          </dl>
-        </li>
-        <li class="benefit">
-          <div class="benefit-head"><span class="fig" aria-hidden="true">New</span><div><h3>Early access</h3><p class="what">New creator tools before anyone else.</p></div></div>
-          <dl>
-            <div><dt>How it works</dt><dd>New creator tools are switched on for Founders first, before everyone else gets them.</dd></div>
-            <div><dt>When you get it</dt><dd>Each time a new creator tool launches.</dd></div>
-          </dl>
-        </li>
-        <li class="benefit">
-          <div class="benefit-head"><span class="fig" aria-hidden="true">№</span><div><h3>A numbered badge, yours forever</h3><p class="what">Your Founder number, from 1 to 1,000.</p></div></div>
-          <dl>
-            <div><dt>How it works</dt><dd>Numbers go in the order creators finish. Yours shows on your profile for everyone to see.</dd></div>
-            <div><dt>When you get it</dt><dd>The day you become a Founder. It stays, even after the double-Aura year.</dd></div>
-          </dl>
-        </li>
+      <h2>Five perks. Only 1,000 spots.</h2>
+      <ul class="perks">
+        <li class="perk big"><span class="fig" aria-hidden="true">2×</span><h3>Double Aura</h3><p>Every new player counts double for a year.</p></li>
+        <li class="perk"><span class="fig" aria-hidden="true">3</span><h3>3 Spotlights</h3><p>Your challenge on everyone's Home.</p></li>
+        <li class="perk"><span class="fig" aria-hidden="true">1st</span><h3>First pick</h3><p>Brand contests, 48h before everyone.</p></li>
+        <li class="perk"><span class="fig" aria-hidden="true">New</span><h3>Early access</h3><p>New creator tools, first.</p></li>
+        <li class="perk"><span class="fig" aria-hidden="true">№</span><h3>Numbered badge</h3><p>#1 to #1,000, yours forever.</p></li>
       </ul>
     </div>
   </section>
@@ -271,26 +212,22 @@ footer img { height: 9px; }
     <div class="wrap">
       <h2>How to become one</h2>
       <ol class="steps">
-        <li class="step"><div><h3>Join as a creator</h3><p>Install Aura Arena, sign up with your phone number and tap Become a Creator in your account. The team reviews it, usually within a day.</p></div></li>
-        <li class="step"><div><h3>Publish 5 challenges</h3><p>Film a move, a dance, a trick or a reaction for others to copy. The team checks each one before it goes live.</p></div></li>
-        <li class="step"><div><h3>Get 100 players on each</h3><p>Share them. When all five have 100 players each, you're in, if a spot is still free.</p></div></li>
+        <li class="step"><div><h3>Join as a creator</h3><p>Tap Become a Creator in-app.</p></div></li>
+        <li class="step"><div><h3>Publish 5 challenges</h3><p>Moves, dances, tricks, reactions.</p></div></li>
+        <li class="step"><div><h3>Hit 100 players</h3><p>On each of your five.</p></div></li>
       </ol>
-      <p class="finish">👑 The first 1,000 creators to finish become Founders.</p>
-      <ul class="fine">
-        <li>Spots go to the first 1,000 creators to complete all three steps, in the order they complete them.</li>
-        <li>Only challenges approved by the Aura Arena team count, and each player counts once per challenge.</li>
-        <li>Aura is Aura Arena's points system. It isn't cash.</li>
-      </ul>
+      <p class="finish">👑 First 1,000 to finish become Founders</p>
+      <p class="fine">Only approved challenges and unique players count.<br>Aura is points, not cash.</p>
     </div>
   </section>
 
   <section class="closing">
     <div class="wrap">
-      <h2>Lock in your spot before they're gone 🔥</h2>
+      <h2>Lock in your spot 🔥</h2>
       <div class="cta">
-        <a class="store store-primary" data-store="ios" href="https://apps.apple.com/app/id6784201486"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg> Get it on the App Store</a>
-        <a class="store store-secondary" data-store="android" href="https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp&amp;referrer=utm_source%3Dfounders_link"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.6 2.3c-.3.3-.4.7-.4 1.3v16.8c0 .6.1 1 .4 1.3l9.3-9.7-9.3-9.7zm10.6 11 2.6 2.7-11 6.3 8.4-9zm3.9-4-2.9-1.7-2.9 3 2.9 3 2.9-1.7c.9-.5.9-2.1 0-2.6zM5.8 1.7l11 6.3-2.6 2.7-8.4-9z"/></svg> Get it on Google Play</a>
-      </div>
+          <a class="store store-primary" data-store="ios" href="https://apps.apple.com/app/id6784201486"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg> Get it on the App Store</a>
+          <a class="store store-secondary" data-store="android" href="https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp&amp;referrer=utm_source%3Dfounders_link"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.6 2.3c-.3.3-.4.7-.4 1.3v16.8c0 .6.1 1 .4 1.3l9.3-9.7-9.3-9.7zm10.6 11 2.6 2.7-11 6.3 8.4-9zm3.9-4-2.9-1.7-2.9 3 2.9 3 2.9-1.7c.9-.5.9-2.1 0-2.6zM5.8 1.7l11 6.3-2.6 2.7-8.4-9z"/></svg> Get it on Google Play</a>
+        </div>
     </div>
   </section>
 </main>
@@ -300,6 +237,7 @@ footer img { height: 9px; }
 <nav class="dock" aria-label="Download Aura Arena">
   <a class="store store-primary" data-store="ios" href="https://apps.apple.com/app/id6784201486">Get it on the App Store</a>
   <a class="store store-secondary" data-store="android" href="https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp&amp;referrer=utm_source%3Dfounders_link">Get it on Google Play</a>
+  <a class="store store-secondary open-app hidden" data-open-app href="intent://aura-app-efae1.web.app/founders#Intent;scheme=https;package=com.onadsgroup.auraapp;end">Already have the app? Open it</a>
 </nav>
 
 <script>
@@ -324,11 +262,20 @@ footer img { height: 9px; }
         });
       });
     }
+    // Already have the app? Open it there: an Android intent link (Chrome opens the app if installed, else Play),
+    // and the iPhone Smart App Banner's deep link, both pointing at this page and its code.
+    var appPath = 'aura-app-efae1.web.app/founders' + (/^[A-Z0-9]{3,20}$/.test(code) ? '/' + code : '');
+    document.querySelectorAll('a[data-open-app]').forEach(function (a) {
+      a.href = 'intent://' + appPath + '#Intent;scheme=https;package=com.onadsgroup.auraapp;end';
+    });
+    var banner = document.querySelector('meta[name="apple-itunes-app"]');
+    if (banner) banner.setAttribute('content', 'app-id=6784201486, app-argument=https://' + appPath);
     // Put the phone's own store first; on a computer, show both.
     var ua = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(ua), isAndroid = /Android/.test(ua);
     if (isAndroid) {
       document.querySelectorAll('[data-store="ios"]').forEach(function (a) { a.classList.add('hidden'); });
       document.querySelectorAll('[data-store="android"]').forEach(function (a) { a.classList.remove('store-secondary'); a.classList.add('store-primary'); });
+      document.querySelectorAll('[data-open-app]').forEach(function (a) { a.classList.remove('hidden'); });
     } else if (isIOS) {
       document.querySelectorAll('[data-store="android"]').forEach(function (a) { a.classList.add('hidden'); });
     }
