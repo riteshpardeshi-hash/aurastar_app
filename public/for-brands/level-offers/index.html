@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Offers that unlock by level · Aura Arena for brands</title>
+  <meta name="description" content="Put your vouchers in front of players the moment they reach a level, without them spending any Aura.">
+  <meta name="theme-color" content="#000000">
+  <style>
+@font-face { font-family: "Clash Display"; src: url("../assets/ClashDisplay-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Clash Display"; src: url("../assets/ClashDisplay-Medium.otf") format("opentype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("../assets/SpaceGrotesk-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("../assets/SpaceGrotesk-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+:root {
+  --black: #000; --panel: #080810; --panel-2: #12101E; --ink: #F4EEFF; --lilac: #C4A6FF; --mist: #A79DBD;
+  --magenta: #B62FD6; --purple: #7B2CBF; --blue: #2F7BFF; --gold: #F5C451;
+  --aura: linear-gradient(90deg, #B62FD6, #7B2CBF 50%, #2F7BFF);
+  --line: rgba(196,166,255,.14);
+  --display: "Clash Display", system-ui, sans-serif; --body: "Space Grotesk", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { background: var(--black); color: var(--ink); font: 400 17px/1.6 var(--body); min-height: 100vh;
+  padding-bottom: calc(84px + env(safe-area-inset-bottom)); overflow-x: hidden; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; border-radius: 12px; }
+.wrap { width: min(1100px, 100%); margin: 0 auto; padding: 0 22px; }
+
+/* brand row */
+.brandbar { display: flex; align-items: center; gap: 10px; padding: 18px 0 0; }
+.brandbar .mark { width: 30px; height: 30px; }
+.brandbar .wordmark { height: 11px; width: auto; }
+.brandbar .for { margin-left: 4px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(196,166,255,.35); color: var(--lilac); font: 500 12px var(--body); }
+
+/* hero */
+.hero { position: relative; padding: 8px 0 40px;
+  background: radial-gradient(70% 38% at 50% 16%, rgba(123,44,191,.42), transparent 70%), var(--black); }
+.hero .grid { display: grid; gap: 18px; align-items: center; }
+.stage { order: -1; position: relative; display: flex; justify-content: center; align-items: center; min-height: 330px; }
+.glow { position: absolute; left: 50%; top: 50%; width: 400px; height: 400px; margin: -200px 0 0 -200px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 32% 40%, rgba(182,47,214,.6), transparent 58%), radial-gradient(circle at 70% 62%, rgba(47,123,255,.55), transparent 58%);
+  filter: blur(42px); opacity: .8; }
+.tilt { position: relative; z-index: 2; touch-action: pan-y; transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx, 5deg)) rotateY(var(--ry, -9deg)); transition: transform .18s ease-out; }
+.hero-mark { display: block; width: min(250px, 66vw); height: auto; filter: drop-shadow(0 24px 40px rgba(47,123,255,.3)); }
+
+/* feature chips around the mark */
+.sticker { position: absolute; z-index: 3; padding: 7px 14px; border-radius: 999px; font: 600 13px var(--display); white-space: nowrap;
+  box-shadow: 0 8px 20px -8px rgba(0,0,0,.7); }
+.sticker.s1 { top: 5%; left: 0; transform: rotate(-8deg); background: var(--gold); color: #1a1204; }
+.sticker.s2 { top: 40%; right: 0; transform: rotate(7deg); background: var(--aura); color: #fff; }
+.sticker.s3 { bottom: 4%; left: 4%; transform: rotate(5deg); background: var(--panel-2); color: var(--lilac); border: 1.5px solid rgba(196,166,255,.45); }
+
+h1 { font: 600 clamp(40px, 11.4vw, 80px)/0.98 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+.lede { margin-top: 14px; max-width: 40ch; font-size: 18px; color: var(--mist); }
+.lede b { color: var(--ink); font-weight: 500; }
+.note { margin-top: 14px; font-size: 14px; color: var(--mist); max-width: 46ch; }
+
+.cta { margin-top: 28px; display: none; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 24px; border-radius: 999px;
+  font: 500 16px var(--body); text-decoration: none; transition: transform .15s ease; }
+.btn:active { transform: scale(.97); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn-primary { background: var(--aura); color: #fff; box-shadow: 0 10px 30px -12px rgba(123,44,191,.9); }
+.btn-secondary { border: 1.5px solid rgba(196,166,255,.35); color: var(--ink); }
+
+/* tape */
+.tape { overflow: hidden; transform: rotate(-2.5deg); margin: 6px -20px 10px; background: var(--aura); color: #fff; border-radius: 14px; padding: 11px 0; }
+.tape-track { display: flex; width: max-content; font: 600 15px var(--display); white-space: nowrap; letter-spacing: .02em; }
+.tape-track span { padding-right: 24px; }
+
+/* sections */
+section.block { padding: 48px 0; scroll-margin-top: 12px; }
+section.block + section.block { border-top: 1px solid var(--line); }
+h2 { font: 600 clamp(30px, 8vw, 48px)/1.04 var(--display); letter-spacing: -0.015em; max-width: 22ch; text-wrap: balance; }
+.intro { margin-top: 12px; color: var(--mist); max-width: 58ch; }
+
+.features { margin-top: 26px; display: grid; gap: 14px; list-style: none; }
+.feature { background: var(--panel); border: 1px solid var(--line); border-radius: 26px; padding: 22px 20px 20px; }
+.feature-head { display: flex; align-items: center; gap: 14px; }
+.feature .icon { flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 18px;
+  background: var(--panel-2); border: 1px solid rgba(196,166,255,.3); }
+.feature .icon svg { width: 28px; height: 28px; }
+.feature h3 { font: 600 21px/1.2 var(--display); }
+.feature .what { margin-top: 2px; font-size: 15px; color: var(--lilac); }
+.feature dl { margin-top: 16px; display: grid; gap: 10px; }
+.feature dl div { background: var(--panel-2); border-radius: 16px; padding: 11px 14px; }
+.feature dt { font: 500 13px var(--body); color: var(--lilac); }
+.feature dd { font-size: 15px; color: var(--ink); line-height: 1.5; margin-top: 2px; }
+.feature dl div.pay { background: rgba(245,196,81,.07); border: 1px solid rgba(245,196,81,.28); }
+.feature dl div.pay dt { color: var(--gold); }
+
+.steps { margin-top: 26px; display: grid; gap: 12px; counter-reset: step; list-style: none; }
+.step { counter-increment: step; display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 18px; }
+.step::before { content: counter(step); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--aura); color: #fff; font: 600 18px var(--display); }
+.step h3 { font: 600 19px/1.25 var(--display); }
+.step p { font-size: 15px; color: var(--mist); margin-top: 4px; }
+.account-note { margin-top: 16px; display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; border-radius: 18px;
+  background: var(--panel-2); border: 1px solid rgba(196,166,255,.3); color: var(--ink); font-size: 15px; max-width: 70ch; }
+.account-note svg { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+
+.closing { padding: 52px 0 40px; text-align: center; border-top: 1px solid var(--line); }
+.closing h2 { margin: 0 auto; }
+.closing p { margin: 12px auto 0; color: var(--mist); max-width: 46ch; }
+.closing .cta { justify-content: center; }
+footer { padding: 24px 0 36px; display: flex; justify-content: center; opacity: .6; }
+footer img { height: 9px; }
+
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 10px; justify-content: center;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.84); backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; }
+.dock .btn { flex: 1; max-width: 420px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tilt { animation: drop 1s cubic-bezier(.2,.9,.25,1.15) both; }
+  @keyframes drop { from { opacity: 0; transform: perspective(900px) translateY(-36px) scale(.72) rotate(-12deg); } }
+  .sticker { animation: pop .45s cubic-bezier(.2,.9,.3,1.4) both; }
+  .sticker.s1 { animation-delay: .75s; } .sticker.s3 { animation-delay: .9s; } .sticker.s2 { animation-delay: 1.05s; }
+  @keyframes pop { from { opacity: 0; scale: .3; } }
+  .orbit { transform-origin: 150px 150px; animation: spin 50s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tape-track { animation: tape 34s linear infinite; }
+  @keyframes tape { to { transform: translateX(-50%); } }
+}
+
+@media (min-width: 880px) {
+  body { padding-bottom: 0; }
+  .dock { display: none; }
+  .brandbar { padding-top: 28px; }
+  .hero { padding: 28px 0 90px; background: radial-gradient(55% 60% at 75% 40%, rgba(123,44,191,.4), transparent 70%), var(--black); }
+  .hero .grid { grid-template-columns: 1.05fr .95fr; gap: 40px; margin-top: 40px; }
+  .stage { order: 0; min-height: 460px; }
+  .glow { width: 560px; height: 560px; margin: -280px 0 0 -280px; }
+  .hero-mark { width: 340px; }
+  .sticker { font-size: 15px; padding: 9px 18px; }
+  .cta { display: flex; }
+  section.block { padding: 76px 0; }
+  .features { grid-template-columns: repeat(6, 1fr); gap: 18px; margin-top: 40px; }
+  .feature { grid-column: span 2; padding: 26px; }
+  .feature:nth-child(1), .feature:nth-child(2) { grid-column: span 3; }
+  .feature:nth-child(3), .feature:nth-child(7) { grid-column: span 6; }
+  .feature:nth-child(3) dl { grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .steps { grid-template-columns: repeat(4, 1fr); }
+  .step { grid-template-columns: 1fr; align-content: start; }
+  .closing { padding: 84px 0 96px; }
+}
+  
+.brandbar a.home { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brandbar .for, .brandbar .back { white-space: nowrap; }
+.brandbar.sub .for { display: none; }
+.brandbar .back { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+  border: 1px solid rgba(196,166,255,.35); color: var(--lilac); font: 500 13px var(--body); text-decoration: none; }
+.brandbar .back svg { width: 14px; height: 14px; }
+.eyebrow-chip { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 6px 12px; border-radius: 999px;
+  background: var(--panel-2); border: 1px solid rgba(196,166,255,.3); color: var(--lilac); font: 500 13px var(--body); }
+.eyebrow-chip svg { width: 16px; height: 16px; }
+
+/* hub cards */
+.props { margin-top: 26px; display: grid; gap: 14px; list-style: none; }
+.prop a { display: flex; flex-direction: column; height: 100%; text-decoration: none; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 26px; padding: 22px 20px; transition: border-color .2s ease, transform .2s ease; }
+.prop a:hover { border-color: rgba(196,166,255,.45); transform: translateY(-2px); }
+.prop .icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 18px; background: var(--panel-2); border: 1px solid rgba(196,166,255,.3); }
+.prop .icon svg { width: 26px; height: 26px; }
+.prop h3 { margin-top: 16px; font: 600 21px/1.2 var(--display); }
+.prop p { margin-top: 6px; color: var(--mist); font-size: 15px; }
+.prop .go { margin-top: auto; padding-top: 16px; display: inline-flex; align-items: center; gap: 6px; color: var(--lilac); font: 500 14px var(--body); }
+.prop .go svg { width: 16px; height: 16px; }
+
+/* phone mock */
+.stage.mock { min-height: 0; padding: 10px 0 6px; }
+.phone { position: relative; width: min(206px, 54vw); aspect-ratio: 9 / 17.5; border-radius: 40px; padding: 11px; background: #12101E;
+  border: 1.5px solid rgba(196,166,255,.3); box-shadow: 0 30px 70px -30px rgba(47,123,255,.6); }
+.phone .scr { height: 100%; border-radius: 30px; background: #000; overflow: hidden; display: flex; flex-direction: column; padding: 14px 12px; gap: 10px; }
+.phone .bar { display: flex; justify-content: space-between; align-items: center; color: var(--lilac); font: 500 11px var(--body); }
+.phone .bar img { width: 18px; height: 18px; }
+.m-card { border-radius: 18px; background: var(--panel-2); border: 1px solid rgba(196,166,255,.18); padding: 10px; }
+.m-title { font: 600 14px/1.2 var(--display); color: var(--ink); }
+.m-sub { font: 400 11px/1.4 var(--body); color: var(--mist); margin-top: 3px; }
+.m-chip { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px; font: 600 10px var(--display); }
+.m-chip.grad { background: var(--aura); color: #fff; } .m-chip.gold { background: var(--gold); color: #1a1204; }
+.m-chip.ghost { border: 1px solid rgba(196,166,255,.4); color: var(--lilac); }
+.m-video { position: relative; border-radius: 14px; aspect-ratio: 4 / 5; overflow: hidden;
+  background: radial-gradient(circle at 30% 30%, rgba(182,47,214,.85), transparent 60%), radial-gradient(circle at 75% 70%, rgba(47,123,255,.8), transparent 60%), #12101E; display: grid; place-items: center; }
+.m-video svg { width: 56px; height: 56px; }
+.m-row { display: flex; align-items: center; gap: 8px; }
+.m-dot { width: 26px; height: 26px; border-radius: 50%; flex: none; background: var(--aura); }
+.m-dot.alt { background: linear-gradient(135deg, #2F7BFF, #7B2CBF); } .m-dot.gold { background: var(--gold); }
+.m-line { height: 7px; border-radius: 99px; background: rgba(196,166,255,.2); flex: 1; }
+.m-bars { display: flex; align-items: flex-end; gap: 6px; height: 90px; padding-top: 6px; }
+.m-bars span { flex: 1; border-radius: 8px 8px 4px 4px; background: var(--aura); opacity: .9; }
+.m-voucher { border-radius: 18px; padding: 14px; background: linear-gradient(135deg, rgba(245,196,81,.16), rgba(18,16,30,1) 60%);
+  border: 1.5px dashed rgba(245,196,81,.6); }
+.m-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.m-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.m-grid div { aspect-ratio: 1; border-radius: 12px; background: radial-gradient(circle at 30% 30%, rgba(182,47,214,.6), transparent 60%), radial-gradient(circle at 75% 75%, rgba(47,123,255,.55), transparent 60%), #12101E; }
+
+/* proposition sections */
+.pay-box { margin-top: 26px; border-radius: 26px; padding: 22px 20px; background: rgba(245,196,81,.06); border: 1px solid rgba(245,196,81,.35); max-width: 760px; }
+.pay-box h3 { font: 600 15px var(--body); color: var(--gold); }
+.pay-box p { margin-top: 6px; font-size: 17px; }
+.pay-box p + p { font-size: 15px; color: var(--mist); }
+.good { margin-top: 26px; display: grid; gap: 12px; list-style: none; }
+.good li { display: flex; gap: 12px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; font-size: 15px; }
+.good li svg { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+.good a { color: var(--lilac); }
+
+.more { padding: 44px 0; border-top: 1px solid var(--line); }
+.more h2 { font-size: clamp(24px, 6vw, 32px); }
+.more-row { margin-top: 18px; display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+.more-row::-webkit-scrollbar { display: none; }
+.more-row a { flex: none; display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px 12px 12px; border-radius: 999px; text-decoration: none;
+  background: var(--panel); border: 1px solid var(--line); font: 600 15px var(--display); white-space: nowrap; }
+.more-row a:hover { border-color: rgba(196,166,255,.45); }
+.more-row .mi { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: var(--panel-2); }
+.more-row .mi svg { width: 18px; height: 18px; }
+
+@media (min-width: 880px) {
+  .props { grid-template-columns: repeat(6, 1fr); gap: 18px; margin-top: 40px; }
+  .prop { grid-column: span 2; }
+  .prop:nth-child(1), .prop:nth-child(2) { grid-column: span 3; }
+  .prop:nth-child(6), .prop:nth-child(7) { grid-column: span 3; }
+  .phone { width: 290px; }
+  .stage.mock { min-height: 470px; padding: 0; }
+  .brandbar.sub .for { display: inline-block; }
+  .good { grid-template-columns: 1fr 1fr; }
+  .more-row { flex-wrap: wrap; overflow: visible; }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ic" x1="0" x2="1"><stop offset="0" stop-color="#B62FD6"/><stop offset="1" stop-color="#2F7BFF"/></linearGradient></defs></svg>
+<header class="hero">
+  <div class="wrap">
+    <div class="brandbar sub"><a class="home" href="../"><img class="mark" src="../assets/app_icon_foreground.png" alt=""><img class="wordmark" src="../assets/logo.png" alt="Aura Arena"></a><span class="for">for brands</span><a class="back" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> All tools</a></div>
+    <div class="grid">
+      <div>
+        <span class="eyebrow-chip"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2a2.5 2.5 0 0 0 0 5v2a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-2a2.5 2.5 0 0 0 0-5z" fill="none" stroke="url(#ic)" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 8v8" stroke="#C4A6FF" stroke-width="1.6" stroke-dasharray="2 2"/></svg>Offers that unlock by level</span>
+        <h1>Your offer, unlocked at the next level</h1>
+        <p class="lede">Put your vouchers in front of players the moment they reach a level, without them spending any Aura.</p>
+        <div class="cta"><a class="btn btn-primary" href="https://admin.auraarenaplay.com/login">Log in to the brand portal <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="btn btn-secondary" href="#how">See how it works</a></div>
+        <p class="note">For brands with an Aura Arena account, set up by the Aura Arena team.</p>
+      </div>
+      <div class="stage mock">
+        <div class="glow" aria-hidden="true"></div>
+        <div class="tilt" data-tilt><div class="phone" role="img" aria-label="Illustration of Offers that unlock by level in the Aura Arena app"><div class="scr"><div class="bar"><img src="../assets/app_icon_foreground.png" alt=""><span>Aura Arena</span><span>✦</span></div><div class="m-card" style="text-align:center"><div class="m-sub">Level up</div><div class="m-title" style="font-size:20px;margin-top:2px">Offer unlocked ✦</div></div>
+          <div class="m-voucher"><div class="m-title">Your offer here</div><div class="m-sub">Unlocked at the level you pick</div>
+          <div class="m-row" style="margin-top:10px"><span class="m-chip gold">Claim voucher</span></div></div>
+          <div class="m-row" style="justify-content:center"><span class="m-chip ghost">No Aura spent</span></div></div></div></div>
+        <span class="sticker s1" aria-hidden="true">Level up ✦</span>
+        <span class="sticker s3" aria-hidden="true">3 months free</span>
+        <span class="sticker s2" aria-hidden="true">Your vouchers</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="tape" aria-hidden="true"><div class="tape-track"><span>OFFERS THAT UNLOCK BY LEVEL ✦ MADE FOR GEN Z ✦ ONE BRAND PORTAL ✦ AURA ARENA ✦ OFFERS THAT UNLOCK BY LEVEL ✦ MADE FOR GEN Z ✦ ONE BRAND PORTAL ✦ AURA ARENA ✦ OFFERS THAT UNLOCK BY LEVEL ✦ MADE FOR GEN Z ✦ ONE BRAND PORTAL ✦ AURA ARENA ✦ </span><span>OFFERS THAT UNLOCK BY LEVEL ✦ MADE FOR GEN Z ✦ ONE BRAND PORTAL ✦ AURA ARENA ✦ OFFERS THAT UNLOCK BY LEVEL ✦ MADE FOR GEN Z ✦ ONE BRAND PORTAL ✦ AURA ARENA ✦ OFFERS THAT UNLOCK BY LEVEL ✦ MADE FOR GEN Z ✦ ONE BRAND PORTAL ✦ AURA ARENA ✦ </span></div></div>
+
+<main>
+  <section class="block" id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <ol class="steps"><li class="step"><div><h3>Create your offer</h3><p>Add your vouchers in the brand portal.</p></div></li><li class="step"><div><h3>Pick the level</h3><p>Choose the level at which players unlock it.</p></div></li><li class="step"><div><h3>Players unlock it</h3><p>When players reach that level, they see your offer, without spending Aura.</p></div></li><li class="step"><div><h3>Views are counted</h3><p>After your free months, views are billed from your balance.</p></div></li></ol>
+      <div class="pay-box"><h3>What you pay</h3><p>Nothing for your first 3 months, counted from your first live offer.</p><p>After that, you pay per 1,000 views. Paid views stop when your balance runs out.</p></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Good to know</h2>
+      <ul class="good"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="url(#ic)" stroke-width="1.8"/><path d="M8 12.3l2.7 2.7L16 9.6" fill="none" stroke="#C4A6FF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>A view is at least half the offer on screen for a second.</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="url(#ic)" stroke-width="1.8"/><path d="M8 12.3l2.7 2.7L16 9.6" fill="none" stroke="#C4A6FF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Each player counts once per offer per day.</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="url(#ic)" stroke-width="1.8"/><path d="M8 12.3l2.7 2.7L16 9.6" fill="none" stroke="#C4A6FF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Players never spend Aura to see or unlock your offer.</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="url(#ic)" stroke-width="1.8"/><path d="M8 12.3l2.7 2.7L16 9.6" fill="none" stroke="#C4A6FF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Paid views stop automatically when your balance runs out.</span></li></ul>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap">
+      <h2>Ready to launch? 🔥</h2>
+      <p>Log in to the brand portal to set it up. Brand accounts are created by the Aura Arena team.</p>
+      <div class="cta"><a class="btn btn-primary" href="https://admin.auraarenaplay.com/login">Log in to the brand portal <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+    </div>
+  </section>
+
+  <section class="more">
+    <div class="wrap">
+      <h2>More ways to reach Gen Z</h2>
+      <div class="more-row"><a href="../challenges/"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="5" fill="none" stroke="url(#ic)" stroke-width="1.8"/><path d="M10 9.2v5.6l4.6-2.8z" fill="#C4A6FF"/></svg></span>Brand challenges</a><a href="../ai-contests/"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l2 5.2 5.5.3-4.3 3.5 1.5 5.4L12 14.8l-4.7 3.1 1.5-5.4L4.5 9l5.5-.3z" fill="none" stroke="url(#ic)" stroke-width="1.8" stroke-linejoin="round"/></svg></span>AI video contests</a><a href="../leaderboard-prizes/"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="11" width="5" height="9" rx="1.8" fill="none" stroke="url(#ic)" stroke-width="1.8"/><rect x="9.5" y="6" width="5" height="14" rx="1.8" fill="none" stroke="url(#ic)" stroke-width="1.8"/><rect x="15.5" y="13.5" width="5" height="6.5" rx="1.8" fill="none" stroke="url(#ic)" stroke-width="1.8"/><circle cx="12" cy="3.3" r="1.3" fill="#F5C451"/></svg></span>Leaderboard prizes</a><a href="../impressions/"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" fill="none" stroke="url(#ic)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="#C4A6FF" stroke-width="1.8"/></svg></span>Impressions</a><a href="../analytics/"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5h16" stroke="#C4A6FF" stroke-width="1.8" stroke-linecap="round"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5" fill="none" stroke="url(#ic)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="7" r="1.6" fill="#F5C451"/></svg></span>Analytics</a><a href="../brand-page/"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="4" fill="none" stroke="url(#ic)" stroke-width="1.8"/><circle cx="12" cy="9" r="2.6" fill="none" stroke="#C4A6FF" stroke-width="1.6"/><path d="M8 16.5h8" stroke="#C4A6FF" stroke-width="1.6" stroke-linecap="round"/></svg></span>Your brand page</a></div>
+    </div>
+  </section>
+</main>
+
+<footer><img src="../assets/logo.png" alt="Aura Arena"></footer>
+
+<nav class="dock" aria-label="Brand portal">
+  <a class="btn btn-primary" href="https://admin.auraarenaplay.com/login">Log in to the brand portal</a>
+</nav>
+
+<script>
+  (function () {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var card = document.querySelector('[data-tilt]'), zone = document.querySelector('.hero');
+    if (!card || !zone) return;
+    function move(e) {
+      var r = card.getBoundingClientRect();
+      var x = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1), y = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1);
+      card.style.setProperty('--ry', ((x - .5) * 24) + 'deg'); card.style.setProperty('--rx', ((.5 - y) * 18) + 'deg');
+    }
+    function reset() { card.style.removeProperty('--ry'); card.style.removeProperty('--rx'); }
+    zone.addEventListener('pointermove', move);
+    zone.addEventListener('pointerleave', reset);
+    zone.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') setTimeout(reset, 900); });
+  })();</script>
+</body>
+</html>
