@@ -494,13 +494,14 @@ Future<List<Map<String, dynamic>>> fetchAuraHistory({
   /// backend rejected with 422 until then — no invite was ever applied).
   /// Never throws: the outcome says what happened, so onboarding can show
   /// the server's reason instead of silently dropping the code.
-  Future<ReferralApplyResult> applyReferralCode(String code) async {
+  Future<ReferralApplyResult> applyReferralCode(String code, {String? source}) async {
     final normalized = code.trim().toUpperCase();
     try {
       final res = await _client.send(
         'POST',
         '/referrals/apply',
-        body: {'code': normalized},
+        // `source`: the code came from a Founding Creator link (backend ADR 182).
+        body: {'code': normalized, if (source != null) 'source': source},
       );
       if (res.ok) return const ReferralApplyResult(ReferralApplyOutcome.applied);
       // 409: this account already used an invite code (or this one).

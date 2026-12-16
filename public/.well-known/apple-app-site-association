@@ -2,7 +2,9 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["RMATK329X8.com.onadsgroup.auraapp"],
+        "appIDs": [
+          "RMATK329X8.com.onadsgroup.auraapp"
+        ],
         "components": [
           {
             "/": "/challenge/*",
@@ -15,6 +17,14 @@
           {
             "/": "/ref/*",
             "comment": "Opens referral handler in the Aura app"
+          },
+          {
+            "/": "/founders",
+            "comment": "Opens the Founding Creator flow in the Aura app"
+          },
+          {
+            "/": "/founders/*",
+            "comment": "Founding Creator link with an invite code"
           }
         ]
       }

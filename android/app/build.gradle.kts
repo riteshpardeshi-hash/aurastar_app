@@ -68,3 +68,9 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Play install referrer (Founding Creator links, backend ADR 182): a fresh install from
+    // the /founders page carries the invite code and the source into sign-up.
+    implementation("com.android.installreferrer:installreferrer:2.2")
+}
