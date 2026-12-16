@@ -1,3 +1,4 @@
+import '../../../core/services/founders_link.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,6 +47,14 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _loadPendingInviteCode() async {
+    await _fillPendingInviteCode();
+    // A fresh Android install from the Founding Creator page carries its code in the Play
+    // install referrer (ADR 182); fill it in if nothing else did.
+    await FoundersLink.readInstallReferrerOnce();
+    await _fillPendingInviteCode();
+  }
+
+  Future<void> _fillPendingInviteCode() async {
     final prefs = await SharedPreferences.getInstance();
     final code = prefs.getString('pending_referral_code');
     if (!mounted || code == null || code.isEmpty) return;
@@ -64,8 +73,10 @@ class _SetupScreenState extends State<SetupScreen> {
     // The invite code is optional, but a code that doesn't go through is
     // shown, not dropped: the user fixes it, retries, or clears it to skip.
     final code = _inviteCtrl.text.trim();
+    // Came through a Founding Creator link (ADR 182): say so with the code, or on its own.
+    final source = await FoundersLink.pendingSource();
     if (code.isNotEmpty) {
-      final result = await AuthApiService().applyReferralCode(code);
+      final result = await AuthApiService().applyReferralCode(code, source: source);
       if (!result.done) {
         if (!mounted) return;
         setState(() {
@@ -76,6 +87,11 @@ class _SetupScreenState extends State<SetupScreen> {
         });
         return;
       }
+    }
+
+    if (source != null) {
+      if (code.isEmpty) await FoundersLink.recordSource(source);
+      await FoundersLink.clearPendingSource();
     }
 
     try {

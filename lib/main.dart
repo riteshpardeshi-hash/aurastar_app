@@ -16,6 +16,10 @@ import 'core/services/auth_api_service.dart';
 import 'core/services/boot_gate.dart';
 import 'core/services/crash_reporter.dart';
 import 'core/services/challenges_service.dart';
+import 'core/services/creator_page_service.dart';
+import 'core/services/founders_link.dart';
+import 'features/creator/screens/create_creator_profile_screen.dart';
+import 'features/creator/screens/founder_creator_screen.dart';
 import 'core/utils/deep_link_validation.dart';
 import 'core/utils/push_message_text.dart';
 import 'firebase_options.dart';
@@ -194,6 +198,10 @@ class _MyAppState extends State<MyApp> {
       _showLinkError();
       return;
     }
+    if (FoundersLink.isFoundersLink(uri)) {
+      await _openFoundersLink(uri);
+      return;
+    }
     final segments = uri.pathSegments;
     AnalyticsService().logDeepLinkOpen(target: segments[0], id: segments[1]);
 
@@ -231,6 +239,25 @@ class _MyAppState extends State<MyApp> {
         await prefs.setString('pending_referral_code', code);
       }
     }
+  }
+
+  /// A Founding Creator link (ADR 182). Not signed in: keep the code and the source for
+  /// sign-up. Signed in: a creator sees their Founding 1,000 progress, anyone else the
+  /// Become a Creator form.
+  Future<void> _openFoundersLink(Uri uri) async {
+    final code = FoundersLink.codeFrom(uri);
+    AnalyticsService().logDeepLinkOpen(target: 'founders', id: code ?? '');
+    if (!await ApiClient().isLoggedIn()) {
+      await FoundersLink.remember(code: code);
+      return;
+    }
+    await BootGate.done.timeout(const Duration(seconds: 20), onTimeout: () {});
+    if (!mounted) return;
+    final isCreator = await CreatorPageService().isCreatorCached();
+    if (!mounted) return;
+    _navigatorKey.currentState?.push(MaterialPageRoute(
+      builder: (_) => isCreator ? const FounderCreatorScreen() : const CreateCreatorProfileScreen(),
+    ));
   }
 
   void _showLinkError() {

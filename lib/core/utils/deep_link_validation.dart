@@ -3,7 +3,9 @@
 /// Otherwise returns a short reason, used to show the user a visible error
 /// instead of `_handleLink` silently doing nothing.
 String? deepLinkValidationError(Uri uri) {
-  final segments = uri.pathSegments;
+  final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+  // Founding Creator page (ADR 182): `/founders` or `/founders/CODE`.
+  if (segments.isNotEmpty && segments[0] == 'founders') return null;
   if (segments.length < 2) return 'unrecognized link';
   if (segments[0] == 'challenge') {
     return segments[1].isEmpty ? 'missing challenge id' : null;
