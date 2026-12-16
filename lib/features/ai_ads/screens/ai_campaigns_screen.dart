@@ -352,6 +352,8 @@ class _AiCampaignsScreenState extends State<AiCampaignsScreen> {
                         child: Text(
                           [
                             if (prize != null && prize.isNotEmpty) prize,
+                            if (status == null && AiCampaignBits.foundersOnlyLabel(c.foundersOnlyUntil) != null)
+                              AiCampaignBits.foundersOnlyLabel(c.foundersOnlyUntil)!,
                             if (status == 'ACTIVE' || status == 'SUBMITTED')
                               "You're in"
                             else

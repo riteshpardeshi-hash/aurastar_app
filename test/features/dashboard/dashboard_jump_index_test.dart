@@ -123,14 +123,15 @@ void main() {
     mockBackend(challenges: someChallenges);
     await pumpHome(tester);
     // No AI contest is live, so no "AI Contests" button (Featured fills that slot).
-    expect(shortcutIds(tester), ['challenges', 'arcade', 'creators', 'trending', 'more']);
+    // The Offers tile (backend ADR 180) is always last: it opens the Offers screen, not a section.
+    expect(shortcutIds(tester), ['challenges', 'arcade', 'creators', 'trending', 'more', 'offers']);
     expect(barShown(tester), isFalse, reason: 'the slim bar waits until the grid scrolls away');
   });
 
   testWidgets('no brand challenges and no creators: those buttons are gone', (tester) async {
     mockBackend(challenges: someChallenges.where((c) => c['sourceType'] != 'Brand').toList(), creators: false);
     await pumpHome(tester);
-    expect(shortcutIds(tester), ['arcade', 'trending', 'more']);
+    expect(shortcutIds(tester), ['arcade', 'trending', 'more', 'offers']);
   });
 
   testWidgets('a shortcut scrolls to its section; the pinned bar then highlights it', (tester) async {

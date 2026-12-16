@@ -36,6 +36,10 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
   FounderStatus? _status;
   bool _failed = false;
 
+  /// A founder's Spotlights (backend ADR 181); loaded only for founders.
+  MySpotlights? _spotlights;
+  String? _spotlighting;
+
   @override
   void initState() {
     super.initState();
@@ -47,6 +51,14 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
     try {
       final s = await CreatorEconomyService().fetchFounder();
       if (mounted) setState(() => _status = s);
+      if (s.isFounder) {
+        try {
+          final sp = await CreatorEconomyService().fetchMySpotlights();
+          if (mounted) setState(() => _spotlights = sp);
+        } catch (_) {
+          // The Spotlight buttons stay hidden; the rest of the screen still works.
+        }
+      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -153,8 +165,8 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
         _label('Your rewards'),
         _perkReel(s, unlocked: true),
         if (s.challenges.isNotEmpty) ...[
-          _label('Your challenges'),
-          _completedChips(s.challenges),
+          _label(_spotlightLabel(s)),
+          for (final c in s.challenges) _spotlightRow(c),
         ],
       ];
     }
@@ -604,14 +616,148 @@ class _FounderCreatorScreenState extends State<FounderCreatorScreen> {
     ),
   );
 
+  // ─── Spotlights (backend ADR 181) ───────────────────────────────────────────
+
+  String _spotlightLabel(FounderStatus s) {
+    final sp = _spotlights;
+    if (sp == null) return 'Your challenges';
+    if (sp.left == 0) return 'Your challenges · no Spotlights left';
+    return 'Your challenges · ${sp.left} Spotlight${sp.left == 1 ? '' : 's'} left ✨';
+  }
+
+  static const _spotlightable = {'APPROVED', 'LIVE'};
+
+  Future<void> _startSpotlight(FounderChallenge c) async {
+    final days = _spotlights?.days ?? 7;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: _card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Spotlight this challenge? ✨',
+                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+              const SizedBox(height: 8),
+              Text(
+                '"${c.title}" goes in the Founder Spotlight row on everyone\'s Home for $days days. Main character placement. This uses 1 of your Spotlights.',
+                style: const TextStyle(color: _muted, fontSize: 13.5, height: 1.4),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const Key('spotlight-confirm'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _gold,
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Spotlight it', style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _spotlighting = c.challengeId);
+    try {
+      final sp = await CreatorEconomyService().startSpotlight(c.challengeId);
+      if (!mounted) return;
+      setState(() => _spotlights = sp);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('"${c.title}" is in the Spotlight for $days days 🔥')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$e'.replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _spotlighting = null);
+    }
+  }
+
+  Widget _spotlightRow(FounderChallenge c) {
+    final sp = _spotlights;
+    final live = sp?.liveChallengeIds.contains(c.challengeId) ?? false;
+    final canStart = sp != null && sp.left > 0 && !live && _spotlightable.contains(c.status);
+    return Container(
+      key: Key('founder-challenge-${c.challengeId}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: (live ? _gold : Colors.white).withValues(alpha: live ? 0.45 : 0.06)),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(borderRadius: BorderRadius.circular(12), child: _thumb(c.thumbnailUrl, size: 40)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text('${c.players} players', style: const TextStyle(color: _muted, fontSize: 11.5)),
+              ],
+            ),
+          ),
+          if (live)
+            Container(
+              key: Key('spotlight-live-${c.challengeId}'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: _gold.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(999)),
+              child: const Text('In the Spotlight ✨', style: TextStyle(color: _gold, fontSize: 11.5, fontWeight: FontWeight.w700)),
+            )
+          else if (canStart)
+            _spotlighting == c.challengeId
+                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
+                : TextButton(
+                    key: Key('spotlight-start-${c.challengeId}'),
+                    onPressed: _spotlighting == null ? () => _startSpotlight(c) : null,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.black,
+                      backgroundColor: _gold,
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: const Text('Spotlight ✨', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ),
+        ],
+      ),
+    );
+  }
+
   // ─── Rewards ───────────────────────────────────────────────────────────────
 
   Widget _perkReel(FounderStatus s, {required bool unlocked}) {
     final months = s.multiplierMonths;
     final perks = [
-      ('✨', '3 Spotlights', 'on future challenges'),
-      ('🎯', 'Brand briefs', 'priority access'),
-      ('🧪', 'Early access', 'new creator tools'),
+      (
+        '✨',
+        '${s.perks.spotlightsTotal} Spotlights',
+        'on Home, ${s.perks.spotlightDays} days each',
+      ),
+      (
+        '🎯',
+        'Brand briefs',
+        s.perks.briefHeadStartHours > 0
+            ? 'apply ${s.perks.briefHeadStartHours}h before everyone'
+            : 'priority access',
+      ),
+      ('🧪', 'Early access', 'new creator tools first'),
       ('🏅', 'Numbered badge', 'yours forever'),
       (
         '⚡',

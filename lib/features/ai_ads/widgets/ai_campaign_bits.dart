@@ -49,6 +49,16 @@ class AiCampaignBits {
     return '$seatsLeft of $cap seats left';
   }
 
+  /// "👑 Founders only · 31h left" while only Founding Creators can ask to join a new contest
+  /// (backend ADR 181), else null.
+  static String? foundersOnlyLabel(DateTime? until, {DateTime? now}) {
+    if (until == null) return null;
+    final left = until.difference(now ?? DateTime.now());
+    if (left <= Duration.zero) return null;
+    final hours = (left.inMinutes / 60).ceil();
+    return '👑 Founders only · ${hours}h left';
+  }
+
   /// Share of seats taken, 0..1, or null without a cap.
   static double? seatsTaken(int? seatsLeft, int? cap) {
     if (seatsLeft == null || cap == null || cap <= 0) return null;

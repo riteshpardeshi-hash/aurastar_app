@@ -288,6 +288,16 @@ class _AiCampaignScreenState extends State<AiCampaignScreen> {
           ),
           const SizedBox(height: 12),
         ],
+        if (AiCampaignBits.foundersOnlyLabel(c.foundersOnlyUntil) != null) ...[
+          Text(
+            '${AiCampaignBits.foundersOnlyLabel(c.foundersOnlyUntil)!}. Founding Creators get first pick of new contests; '
+            "everyone else can ask to join once the head start ends.",
+            key: const Key('ai-founders-only'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFFF5C451), fontSize: 12.5, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+        ],
         AiPrimaryButton(label: leftAfterSubmitting ? 'Ask to rejoin' : 'Ask to join', onPressed: () => _join(c), busy: _busy),
       ]);
     }

@@ -38,6 +38,7 @@ import '../arcade/screens/arcade_screen.dart';
 import '../arcade/services/arcade_progress_service.dart';
 import '../arcade/widgets/game_card.dart';
 import 'widgets/home_jump_index.dart';
+import 'widgets/founder_spotlight_row.dart';
 import '../offers/screens/offers_screen.dart';
 import 'package:aura_app/shared/widgets/see_all_link.dart';
 import '../../shared/widgets/app_network_image.dart';
@@ -711,6 +712,8 @@ class _DashboardState extends State<Dashboard> {
                           : _FeaturedCarousel(key: ValueKey('featured-$_refreshTick')),
                     ),
                   ),
+                  // Founder Spotlights (backend ADR 181): hides itself while there are none.
+                  SliverToBoxAdapter(child: FounderSpotlightRow(key: ValueKey('founder-spotlights-$_refreshTick'))),
                   SliverToBoxAdapter(child: _anchor('challenges', _buildBrandVideosSection(context))),
                   SliverToBoxAdapter(child: _anchor('arcade', _buildArcadeSection(context))),
                   SliverToBoxAdapter(child: _anchor('creators', _buildCreatorVideosSection(context))),
