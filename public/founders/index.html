@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Become a Founding Creator · Aura Arena</title>
+  <meta name="description" content="Aura Arena is choosing its Founding 1,000 creators. Publish 5 challenges that each bring in 100 players and earn double Aura for a year, 3 Spotlights, first pick of brand briefs, early access and a numbered badge.">
+  <meta property="og:title" content="Become a Founding Creator on Aura Arena">
+  <meta property="og:description" content="Only 1,000 spots. Double Aura for a year, 3 Spotlights, first pick of brand briefs, early access and a numbered badge.">
+  <meta name="theme-color" content="#000000">
+  <style>
+    @font-face { font-family: "Clash Display"; src: url("/founders/fonts/ClashDisplay-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
+    @font-face { font-family: "Clash Display"; src: url("/founders/fonts/ClashDisplay-Medium.otf") format("opentype"); font-weight: 500; font-display: swap; }
+    @font-face { font-family: "Space Grotesk"; src: url("/founders/fonts/SpaceGrotesk-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "Space Grotesk"; src: url("/founders/fonts/SpaceGrotesk-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+
+    :root {
+      --night: #000000;
+      --dusk: #120a22;
+      --violet: #7b2cbf;
+      --lilac: #d4a8ff;
+      --gold: #e8b54a;
+      --ink: #f4eeff;
+      --mist: #a99fbd;
+      --line: rgba(212, 168, 255, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      background: var(--night);
+      color: var(--ink);
+      font: 400 17px/1.6 "Space Grotesk", system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 12px; }
+
+    .wrap { width: min(1080px, 100%); margin: 0 auto; padding: 0 22px; }
+
+    /* ── Hero ─────────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 28px 0 40px;
+      background:
+        radial-gradient(120% 70% at 80% 10%, rgba(123, 44, 191, 0.38), transparent 60%),
+        var(--night);
+    }
+    .hero .wrap { display: grid; gap: 28px; align-items: center; }
+    /* Phone first: the card leads, then the pitch. */
+    .card-stage { order: -1; }
+    @media (min-width: 880px) {
+      .hero { padding: 96px 0 110px; }
+      .hero .wrap { grid-template-columns: 1.1fr 0.9fr; gap: 44px; }
+      .card-stage { order: 0; }
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font: 500 16px "Clash Display", sans-serif; color: var(--lilac); margin-bottom: 18px; }
+    /* On a phone the card already says Aura Arena. */
+    .brand { display: none; }
+    @media (min-width: 880px) { .brand { display: flex; margin-bottom: 34px; } }
+    .brand svg { width: 26px; height: 26px; }
+    h1 {
+      font: 600 clamp(42px, 11.5vw, 84px)/0.98 "Clash Display", sans-serif;
+      letter-spacing: -0.02em;
+    }
+    .lede { margin-top: 16px; max-width: 34ch; font-size: 18px; color: var(--mist); }
+    .lede b { color: var(--ink); font-weight: 500; }
+
+    .cta { margin-top: 34px; display: none; flex-wrap: wrap; gap: 12px; }
+    @media (min-width: 880px) { .cta { display: flex; } }
+    .store {
+      display: inline-flex; align-items: center; gap: 10px;
+      min-height: 54px; padding: 0 22px; border-radius: 999px;
+      font: 500 16px "Space Grotesk", sans-serif; text-decoration: none;
+      transition: transform 0.15s ease;
+    }
+    .store:active { transform: scale(0.97); }
+    .store svg { width: 20px; height: 20px; flex: none; }
+    .store-primary { background: var(--ink); color: var(--night); }
+    .store-secondary { border: 1.5px solid var(--line); color: var(--ink); }
+    .note { margin-top: 16px; font-size: 14px; color: var(--mist); }
+
+    /* ── Phone download dock: always within thumb reach ───── */
+    .dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+      display: flex; gap: 10px; justify-content: center;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--line);
+    }
+    .dock .store { flex: 1; justify-content: center; max-width: 420px; }
+    body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    @media (min-width: 880px) {
+      .dock { display: none; }
+      body { padding-bottom: 0; }
+    }
+
+    /* ── The Founder card (the one bold thing) ────────────── */
+    .card-stage { display: flex; justify-content: center; perspective: 1200px; }
+    .founder-card {
+      position: relative;
+      width: min(330px, 100%);
+      aspect-ratio: 1.586;
+      border-radius: 26px;
+      padding: 24px 26px;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(232, 181, 74, 0.0) 30%, rgba(232, 181, 74, 0.35) 48%, rgba(212, 168, 255, 0.25) 54%, rgba(232, 181, 74, 0.0) 70%) 0 0 / 260% 260%,
+        linear-gradient(150deg, #2b1050 0%, #150826 55%, #0b0414 100%);
+      border: 1px solid rgba(232, 181, 74, 0.55);
+      box-shadow: 0 30px 80px -30px rgba(123, 44, 191, 0.7);
+      transform: rotateY(-9deg) rotateX(6deg);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .founder-card { animation: arrive 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both, sheen 1.4s ease-out 0.3s both; }
+      @keyframes arrive { from { opacity: 0; transform: rotateY(-38deg) rotateX(18deg) translateY(30px); } }
+      @keyframes sheen { from { background-position: 100% 100%, 0 0; } to { background-position: 0 0, 0 0; } }
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; font: 500 15px "Clash Display", sans-serif; color: var(--lilac); }
+    .card-top svg { width: 30px; height: 30px; }
+    .card-title { align-self: end; font: 600 26px/1.1 "Clash Display", sans-serif; }
+    .card-number {
+      display: flex; align-items: baseline; gap: 8px; margin-top: 6px;
+      font: 600 44px/1 "Clash Display", sans-serif; color: var(--gold);
+    }
+    .card-number .slot { display: inline-block; min-width: 2.6ch; border-bottom: 2px dashed rgba(232, 181, 74, 0.7); }
+    .card-number small { font: 500 18px "Clash Display", sans-serif; color: var(--mist); }
+    .card-foot { display: flex; justify-content: space-between; font-size: 13px; color: var(--mist); margin-top: 10px; }
+
+    /* ── Sections ─────────────────────────────────────────── */
+    section.block { padding: 48px 0; border-top: 1px solid var(--line); }
+    @media (min-width: 880px) { section.block { padding: 72px 0; } }
+    h2 { font: 600 clamp(30px, 5vw, 44px)/1.05 "Clash Display", sans-serif; letter-spacing: -0.01em; max-width: 18ch; }
+    .intro { margin-top: 14px; color: var(--mist); max-width: 52ch; }
+
+    .perks { margin-top: 28px; display: grid; gap: 22px; }
+    /* On a phone each perk is a row: the figure on the left, the words on the right. */
+    .perk { display: grid; grid-template-columns: 104px 1fr; column-gap: 12px; align-items: start; }
+    .perk .figure { grid-row: span 2; font-size: 34px !important; }
+    .perk h3 { font: 600 20px/1.2 "Clash Display", sans-serif; margin: 2px 0 6px; }
+    @media (min-width: 760px) {
+      .perks { grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 40px; }
+      .perk { display: block; }
+      .perk .figure { font-size: 54px !important; }
+      .perk h3 { font-size: 22px; margin: 16px 0 8px; }
+    }
+    .perk p { color: var(--mist); font-size: 16px; }
+    .perk .figure { font: 600 54px/1 "Clash Display", sans-serif; color: var(--gold); }
+
+    .steps { margin-top: 28px; display: grid; gap: 14px; counter-reset: step; list-style: none; }
+    @media (min-width: 880px) { .steps { grid-template-columns: repeat(3, 1fr); } }
+    .step {
+      counter-increment: step;
+      border: 1px solid var(--line); border-radius: 22px;
+      padding: 22px 20px 24px; background: var(--dusk);
+    }
+    .step::before {
+      content: counter(step);
+      display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+      font: 600 18px "Clash Display", sans-serif; color: var(--night); background: var(--lilac);
+    }
+    .step h3 { font: 600 22px/1.2 "Clash Display", sans-serif; margin: 18px 0 8px; }
+    .step p { color: var(--mist); font-size: 16px; }
+    .step .meter { margin-top: 20px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .step .meter span { height: 8px; border-radius: 99px; background: rgba(212, 168, 255, 0.18); }
+    .step .meter span.on { background: var(--gold); }
+    .step .meter-label { margin-top: 8px; font-size: 13px; color: var(--mist); }
+
+    .fine { margin-top: 36px; display: grid; gap: 10px; max-width: 70ch; color: var(--mist); font-size: 15px; list-style: none; }
+    .fine li { padding-left: 22px; position: relative; }
+    .fine li::before { content: ""; position: absolute; left: 4px; top: 0.7em; width: 6px; height: 6px; border-radius: 50%; background: var(--violet); }
+
+    /* ── Invite code (only with /founders/CODE) ──────────── */
+    .invite {
+      margin-top: 28px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+      padding: 14px 16px 14px 20px; border-radius: 18px;
+      border: 1px dashed rgba(232, 181, 74, 0.6); background: rgba(232, 181, 74, 0.07);
+    }
+    .invite p { font-size: 15px; color: var(--mist); }
+    .invite strong { font: 600 22px "Clash Display", sans-serif; color: var(--gold); letter-spacing: 0.06em; }
+    .copy {
+      min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line);
+      background: transparent; color: var(--ink); font: 500 14px "Space Grotesk", sans-serif; cursor: pointer;
+    }
+    .hidden { display: none !important; }
+
+    .closing { padding: 52px 0 40px; text-align: center; border-top: 1px solid var(--line); }
+    @media (min-width: 880px) { .closing { padding: 80px 0 96px; } }
+    .closing h2 { margin: 0 auto; }
+    .closing .cta { justify-content: center; }
+    footer { padding: 28px 0 40px; color: var(--mist); font-size: 13px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 L19.6 12.4 L30 16 L19.6 19.6 L16 30 L12.4 19.6 L2 16 L12.4 12.4 Z" fill="#d4a8ff"/></svg>
+        Aura Arena
+      </div>
+      <h1>Become a Founding Creator</h1>
+      <p class="lede">Aura Arena is picking its <b>Founding 1,000</b> creators. Drop challenges people can't stop copying, and farm <b>double Aura for a whole year</b>.</p>
+
+      <div class="invite hidden" id="invite">
+        <p>You were invited with the code</p>
+        <strong id="invite-code"></strong>
+        <button class="copy" type="button" id="copy">Copy code</button>
+        <p>Enter it when you create your account.</p>
+      </div>
+
+      <div class="cta">
+        <a class="store store-primary" data-store="ios" href="https://apps.apple.com/app/id6784201486">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>
+          Get it on the App Store
+        </a>
+        <a class="store store-secondary" data-store="android" href="https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.6 2.3c-.3.3-.4.7-.4 1.3v16.8c0 .6.1 1 .4 1.3l9.3-9.7-9.3-9.7zm10.6 11 2.6 2.7-11 6.3 8.4-9zm3.9-4-2.9-1.7-2.9 3 2.9 3 2.9-1.7c.9-.5.9-2.1 0-2.6zM5.8 1.7l11 6.3-2.6 2.7-8.4-9z"/></svg>
+          Get it on Google Play
+        </a>
+      </div>
+      <p class="note">Free to join. Founder spots go to the first 1,000 creators to finish.</p>
+    </div>
+
+    <div class="card-stage" aria-hidden="true">
+      <div class="founder-card">
+        <div class="card-top">
+          <span>Aura Arena</span>
+          <svg viewBox="0 0 32 32"><path d="M16 2 L19.6 12.4 L30 16 L19.6 19.6 L16 30 L12.4 19.6 L2 16 L12.4 12.4 Z" fill="#e8b54a"/></svg>
+        </div>
+        <div>
+          <div class="card-title">Founding Creator</div>
+          <div class="card-number">№ <span class="slot">&nbsp;</span><small>of 1,000</small></div>
+        </div>
+        <div class="card-foot"><span>2× Aura</span><span>12 months</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="block">
+    <div class="wrap">
+      <h2>What Founders get</h2>
+      <p class="intro">The Founding 1,000 are the creators who build Aura Arena's first wave of challenges. Only 1,000 spots, ever: once they're taken, there's no second round.</p>
+      <div class="perks">
+        <div class="perk">
+          <div class="figure">2×</div>
+          <h3>Double Aura for a year</h3>
+          <p>Every new player who takes one of your challenges earns you Aura. As a Founder you earn twice as much, for 12 months.</p>
+        </div>
+        <div class="perk">
+          <div class="figure">3</div>
+          <h3>3 Spotlights</h3>
+          <p>Three of your future challenges get a Spotlight in the app, so more players see them.</p>
+        </div>
+        <div class="perk">
+          <div class="figure">1st</div>
+          <h3>First pick of brand briefs</h3>
+          <p>Priority access when brands bring paid briefs to Aura Arena creators.</p>
+        </div>
+        <div class="perk">
+          <div class="figure">New</div>
+          <h3>Early access</h3>
+          <p>Try new creator tools before everyone else does.</p>
+        </div>
+        <div class="perk">
+          <div class="figure">№</div>
+          <h3>A numbered badge, yours forever</h3>
+          <p>Founders are numbered in the order they finish, from 1 to 1,000. The badge stays even after the double Aura year ends.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>How to become one</h2>
+      <p class="intro">Three steps. The first takes a few minutes; the rest is making challenges people want to try.</p>
+      <ol class="steps">
+        <li class="step">
+          <h3>Join as a creator</h3>
+          <p>Install Aura Arena, sign up with your phone number, open your account and tap Become a Creator. The Aura Arena team reviews your application, usually within a day.</p>
+        </li>
+        <li class="step">
+          <h3>Publish 5 challenges</h3>
+          <p>Film a move, a dance, a trick or a reaction for others to copy. Each challenge is checked by the team before it goes live.</p>
+          <div class="meter" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div>
+          <p class="meter-label">3 of 5 published</p>
+        </li>
+        <li class="step">
+          <h3>Bring 100 players to each</h3>
+          <p>Share your challenges. When all five have 100 players each, you're a Founding Creator, if a spot is still free.</p>
+          <div class="meter" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
+          <p class="meter-label">4 of 5 at 100 players</p>
+        </li>
+      </ol>
+
+      <ul class="fine">
+        <li>Spots go to the first 1,000 creators to complete all three steps, in the order they complete them.</li>
+        <li>Only challenges approved by the Aura Arena team count, and each player counts once per challenge.</li>
+        <li>Aura is Aura Arena's points system. It isn't cash.</li>
+        <li>The double Aura lasts 12 months from the day you become a Founder. The Founder badge stays.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap">
+      <h2>Lock in your spot before they're gone 🔥</h2>
+      <div class="cta">
+        <a class="store store-primary" data-store="ios" href="https://apps.apple.com/app/id6784201486">Get it on the App Store</a>
+        <a class="store store-secondary" data-store="android" href="https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp">Get it on Google Play</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Aura Arena</footer>
+
+<nav class="dock" aria-label="Download Aura Arena">
+  <a class="store store-primary" data-store="ios" href="https://apps.apple.com/app/id6784201486">Get it on the App Store</a>
+  <a class="store store-secondary" data-store="android" href="https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp">Get it on Google Play</a>
+</nav>
+
+<script>
+  // /founders/CODE: show the inviter's referral code to enter at sign-up.
+  (function () {
+    var parts = window.location.pathname.split('/').filter(Boolean);
+    var code = parts[0] === 'founders' && parts[1] ? parts[1].toUpperCase() : '';
+    if (/^[A-Z0-9]{3,20}$/.test(code)) {
+      document.getElementById('invite-code').textContent = code;
+      document.getElementById('invite').classList.remove('hidden');
+      document.getElementById('copy').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(code).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy code'; }, 2000);
+        });
+      });
+    }
+    // Put the phone's own store first; on a computer, show both.
+    var ua = navigator.userAgent;
+    var isIOS = /iPhone|iPad|iPod/.test(ua);
+    var isAndroid = /Android/.test(ua);
+    if (isAndroid) {
+      document.querySelectorAll('[data-store="ios"]').forEach(function (a) { a.classList.add('hidden'); });
+      document.querySelectorAll('[data-store="android"]').forEach(function (a) {
+        a.classList.remove('store-secondary'); a.classList.add('store-primary');
+      });
+    } else if (isIOS) {
+      document.querySelectorAll('[data-store="android"]').forEach(function (a) { a.classList.add('hidden'); });
+    }
+  })();
+</script>
+</body>
+</html>
