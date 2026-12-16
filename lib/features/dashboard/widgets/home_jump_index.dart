@@ -26,6 +26,9 @@ const kHomeSections = <HomeSection>[
   HomeSection('more', 'More', '✨', Color(0xFF36DCA2)),
 ];
 
+/// Not a section of Home: a shortcut tile that opens the Offers screen (backend ADR 180).
+const kOffersShortcut = HomeSection('offers', 'Offers', '🎁', Color(0xFFF2C14E));
+
 /// The 3-across grid of big shortcut tiles at the top of Home.
 class HomeShortcutGrid extends StatelessWidget {
   final List<HomeSection> sections;
