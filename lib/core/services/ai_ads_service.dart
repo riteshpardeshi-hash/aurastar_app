@@ -337,6 +337,9 @@ class AiCampaignSummary {
   final int? creditsPerCreator;
   final DateTime? liveAt;
 
+  /// Until when only Founding Creators can ask to join (backend ADR 181); null = open to all.
+  final DateTime? foundersOnlyUntil;
+
   const AiCampaignSummary({
     required this.id,
     required this.title,
@@ -353,6 +356,7 @@ class AiCampaignSummary {
     this.creatorCap,
     this.creditsPerCreator,
     this.liveAt,
+    this.foundersOnlyUntil,
   });
 
   factory AiCampaignSummary.fromJson(Map<String, dynamic> j) {
@@ -373,6 +377,7 @@ class AiCampaignSummary {
       creatorCap: _intOrNull(j['creatorCap']),
       creditsPerCreator: _intOrNull(j['creditsPerCreator']),
       liveAt: _date(j['liveAt']),
+      foundersOnlyUntil: _date(j['foundersOnlyUntil']),
     );
   }
 }
@@ -393,6 +398,9 @@ class AiCampaign {
   final String? coverImage;
   final AiPrize? prize;
   final int? creatorCap;
+
+  /// Until when only Founding Creators can ask to join (backend ADR 181); null = open to all.
+  final DateTime? foundersOnlyUntil;
 
   /// Prefill for the join-request form: the links from the creator's last request, else
   /// their profile links (backend ADR 131). Keys: instagram, youtube, x, facebook, linkedin, website.
@@ -415,6 +423,7 @@ class AiCampaign {
     this.coverImage,
     this.prize,
     this.creatorCap,
+    this.foundersOnlyUntil,
   });
 
   factory AiCampaign.fromJson(Map<String, dynamic> j) => AiCampaign(
@@ -434,6 +443,7 @@ class AiCampaign {
     suggestedLinks: _stringMap(j['suggestedLinks']),
     brand: AiBrandRef.fromJson(j['brand']),
     coverImage: j['coverImage'] is String ? j['coverImage'] as String : null,
+    foundersOnlyUntil: _date(j['foundersOnlyUntil']),
     prize: AiPrize.fromJson(j['prize']),
     creatorCap: _intOrNull(j['creatorCap']),
   );
