@@ -29,6 +29,14 @@
       {
         "source": "/ref/**",
         "destination": "/ref/index.html"
+      },
+      {
+        "source": "/founders",
+        "destination": "/founders/index.html"
+      },
+      {
+        "source": "/founders/**",
+        "destination": "/founders/index.html"
       }
     ]
   },
