@@ -38,6 +38,7 @@ import '../arcade/screens/arcade_screen.dart';
 import '../arcade/services/arcade_progress_service.dart';
 import '../arcade/widgets/game_card.dart';
 import 'widgets/home_jump_index.dart';
+import '../offers/screens/offers_screen.dart';
 import 'package:aura_app/shared/widgets/see_all_link.dart';
 import '../../shared/widgets/app_network_image.dart';
 import 'widgets/home_arcade_grid.dart';
@@ -243,6 +244,11 @@ class _DashboardState extends State<Dashboard> {
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeInOutCubic,
     );
+  }
+
+  void _openOffers() {
+    AnalyticsService().logScreen('home_offers');
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const OffersScreen()));
   }
 
   // ── Arcade ───────────────────────────────────────────────────────────────────
@@ -670,7 +676,10 @@ class _DashboardState extends State<Dashboard> {
                   SliverToBoxAdapter(
                     child: KeyedSubtree(
                       key: _gridKey,
-                      child: HomeShortcutGrid(sections: _jumpSections, onTap: _jumpTo),
+                      child: HomeShortcutGrid(
+                        sections: [..._jumpSections, kOffersShortcut],
+                        onTap: (s) => s.id == kOffersShortcut.id ? _openOffers() : _jumpTo(s),
+                      ),
                     ),
                   ),
                   // Streak banner disabled for now — see _buildStreakBanner.
