@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/services/rewards_service.dart';
-import '../../challenges/widgets/coupons_sheet.dart' show couponIsCatalog;
+import '../../challenges/widgets/coupons_sheet.dart'
+    show couponIsCatalog, couponIsFromBrand;
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_text_styles.dart';
 import '../../../shared/widgets/app_bottom_nav.dart';
@@ -55,13 +56,15 @@ class _RewardsScreenState extends State<RewardsScreen> {
   // A voucher is "level" if it carries levelAtGrant/level; everything else on
   // this list (rankAtGrant/rank, or neither) is a leaderboard-finish voucher
   // — see _VoucherCard's own _level/_rank getters for the same field names.
-  List<Map<String, dynamic>> get _levelVouchers => _vouchers
-      .where((v) => v['levelAtGrant'] != null || v['level'] != null)
-      .toList();
+  List<Map<String, dynamic>> get _levelVouchers =>
+      _vouchers
+          .where((v) => v['levelAtGrant'] != null || v['level'] != null)
+          .toList();
 
-  List<Map<String, dynamic>> get _leaderboardVouchers => _vouchers
-      .where((v) => v['levelAtGrant'] == null && v['level'] == null)
-      .toList();
+  List<Map<String, dynamic>> get _leaderboardVouchers =>
+      _vouchers
+          .where((v) => v['levelAtGrant'] == null && v['level'] == null)
+          .toList();
 
   // offerGrant.service.js mirrors every level-up/leaderboard OfferGrant into a
   // UserReward row too (reason: level_up_offer / leaderboard_offer) — that
@@ -71,10 +74,16 @@ class _RewardsScreenState extends State<RewardsScreen> {
   // _reasonLabels, so it just says "Reward") and once, correctly, in its own
   // voucher section below. Everything actually specific to this section
   // (streaks, admin grants, brand challenge rewards, milestones) is unaffected.
-  static const _offerGrantMirrorReasons = {'level_up_offer', 'leaderboard_offer'};
-  List<Map<String, dynamic>> get _bonusRewards => _rewards
-      .where((r) => !_offerGrantMirrorReasons.contains(r['reason'] as String?))
-      .toList();
+  static const _offerGrantMirrorReasons = {
+    'level_up_offer',
+    'leaderboard_offer',
+  };
+  List<Map<String, dynamic>> get _bonusRewards =>
+      _rewards
+          .where(
+            (r) => !_offerGrantMirrorReasons.contains(r['reason'] as String?),
+          )
+          .toList();
 
   @override
   Widget build(BuildContext context) {
@@ -89,64 +98,68 @@ class _RewardsScreenState extends State<RewardsScreen> {
       body: RefreshIndicator(
         color: _accent,
         onRefresh: _load,
-        child: _loading && _rewards.isEmpty && _vouchers.isEmpty
-            ? const _CenteredScroll(
-                child: CircularProgressIndicator(color: _accent))
-            : ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                children: [
-                  _SectionHeader(
-                    title: 'COUPONS & BONUSES',
-                    subtitle:
-                        'Earned from streaks, challenges and special rewards',
-                    count: _bonusRewards.length,
-                  ),
-                  const SizedBox(height: 12),
-                  if (_bonusRewards.isEmpty)
-                    const _EmptyLine('No coupons or bonuses yet')
-                  else
-                    _RewardGrid(
-                      children: [
-                        for (final r in _bonusRewards)
-                          _CouponRewardCard(reward: r, onClaimed: _load),
-                      ],
+        child:
+            _loading && _rewards.isEmpty && _vouchers.isEmpty
+                ? const _CenteredScroll(
+                  child: CircularProgressIndicator(color: _accent),
+                )
+                : ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                  children: [
+                    _SectionHeader(
+                      title: 'COUPONS & BONUSES',
+                      subtitle:
+                          'Earned from streaks, challenges and special rewards',
+                      count: _bonusRewards.length,
                     ),
-                  const SizedBox(height: 28),
-                  _SectionHeader(
-                    title: 'LEVEL-UP VOUCHERS',
-                    subtitle: 'Won by reaching a new level',
-                    count: _levelVouchers.length,
-                  ),
-                  const SizedBox(height: 12),
-                  if (_levelVouchers.isEmpty)
-                    const _EmptyLine('Level up to win brand vouchers')
-                  else
-                    _VoucherList(
-                      children: [
-                        for (final v in _levelVouchers) _VoucherCard(voucher: v),
-                      ],
+                    const SizedBox(height: 12),
+                    if (_bonusRewards.isEmpty)
+                      const _EmptyLine('No coupons or bonuses yet')
+                    else
+                      _RewardGrid(
+                        children: [
+                          for (final r in _bonusRewards)
+                            _CouponRewardCard(reward: r, onClaimed: _load),
+                        ],
+                      ),
+                    const SizedBox(height: 28),
+                    _SectionHeader(
+                      title: 'LEVEL-UP VOUCHERS',
+                      subtitle: 'Won by reaching a new level',
+                      count: _levelVouchers.length,
                     ),
-                  const SizedBox(height: 28),
-                  _SectionHeader(
-                    title: 'LEADERBOARD VOUCHERS',
-                    subtitle:
-                        "Won by finishing near the top of a challenge's Aura Farmers",
-                    count: _leaderboardVouchers.length,
-                  ),
-                  const SizedBox(height: 12),
-                  if (_leaderboardVouchers.isEmpty)
-                    const _EmptyLine(
-                        'Finish in a challenge’s top ranks to win brand vouchers')
-                  else
-                    _VoucherList(
-                      children: [
-                        for (final v in _leaderboardVouchers)
-                          _VoucherCard(voucher: v),
-                      ],
+                    const SizedBox(height: 12),
+                    if (_levelVouchers.isEmpty)
+                      const _EmptyLine('Level up to win brand vouchers')
+                    else
+                      _VoucherList(
+                        children: [
+                          for (final v in _levelVouchers)
+                            _VoucherCard(voucher: v),
+                        ],
+                      ),
+                    const SizedBox(height: 28),
+                    _SectionHeader(
+                      title: 'LEADERBOARD VOUCHERS',
+                      subtitle:
+                          "Won by finishing near the top of a challenge's Aura Farmers",
+                      count: _leaderboardVouchers.length,
                     ),
-                ],
-              ),
+                    const SizedBox(height: 12),
+                    if (_leaderboardVouchers.isEmpty)
+                      const _EmptyLine(
+                        'Finish in a challenge’s top ranks to win brand vouchers',
+                      )
+                    else
+                      _VoucherList(
+                        children: [
+                          for (final v in _leaderboardVouchers)
+                            _VoucherCard(voucher: v),
+                        ],
+                      ),
+                  ],
+                ),
       ),
     );
   }
@@ -246,18 +259,23 @@ class _SectionHeader extends StatelessWidget {
                   color: AppColors.accent.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text('$count',
-                    style: const TextStyle(
-                        color: AppColors.accentLight,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700)),
+                child: Text(
+                  '$count',
+                  style: const TextStyle(
+                    color: AppColors.accentLight,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ],
         ),
         const SizedBox(height: 4),
-        Text(subtitle,
-            style: const TextStyle(color: AppColors.textFaint, fontSize: 12)),
+        Text(
+          subtitle,
+          style: const TextStyle(color: AppColors.textFaint, fontSize: 12),
+        ),
       ],
     );
   }
@@ -277,8 +295,10 @@ class _EmptyLine extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
-      child: Text(text,
-          style: const TextStyle(color: AppColors.textFaint, fontSize: 12.5)),
+      child: Text(
+        text,
+        style: const TextStyle(color: AppColors.textFaint, fontSize: 12.5),
+      ),
     );
   }
 }
@@ -290,8 +310,18 @@ String? _formatDate(String? iso) {
   final dt = DateTime.tryParse(iso);
   if (dt == null) return null;
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   return '${months[dt.month - 1]} ${dt.day}';
 }
@@ -342,15 +372,18 @@ class _CouponRewardCardState extends State<_CouponRewardCard> {
     // enum — two leaderboard_top rewards from two different days otherwise
     // render identically.
     final refTitle = widget.reward['refTitle'] as String?;
-    final awardedAt =
-        _formatDate(widget.reward['awardedAt'] as String? ?? widget.reward['createdAt'] as String?);
+    final awardedAt = _formatDate(
+      widget.reward['awardedAt'] as String? ??
+          widget.reward['createdAt'] as String?,
+    );
 
     final label = _reasonLabels[reason] ?? 'Reward';
     final isCoupon = rewardType == 'coupon_code';
     final icon = isCoupon ? Icons.card_giftcard_rounded : Icons.diamond_rounded;
-    final amountLine = isCoupon
-        ? (couponValue ?? 'Coupon reward')
-        : (auraAmount != null ? '+$auraAmount Aura' : 'Aura reward');
+    final amountLine =
+        isCoupon
+            ? (couponValue ?? 'Coupon reward')
+            : (auraAmount != null ? '+$auraAmount Aura' : 'Aura reward');
     // The resolved reference (a real challenge/offer name) — when present,
     // it's what makes two same-reason rewards from two different days
     // distinguishable from each other. "Won on {date}" is shown separately,
@@ -376,15 +409,20 @@ class _CouponRewardCardState extends State<_CouponRewardCard> {
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8)),
+              borderRadius: BorderRadius.circular(8),
+            ),
           ),
-          child: _claiming
-              ? const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2))
-              : const Text('Claim', style: TextStyle(fontSize: 12)),
+          child:
+              _claiming
+                  ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
+                  )
+                  : const Text('Claim', style: TextStyle(fontSize: 12)),
         ),
       );
     } else if (isCoupon) {
@@ -414,37 +452,46 @@ class _CouponRewardCardState extends State<_CouponRewardCard> {
             child: Icon(icon, color: _accent, size: 18),
           ),
           const SizedBox(height: 10),
-          Text(label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(amountLine,
+          Text(
+            amountLine,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+          ),
+          if (whyLine != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              whyLine,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                  color: AppColors.textMuted, fontSize: 11)),
-          if (whyLine != null) ...[
-            const SizedBox(height: 2),
-            Text(whyLine,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: AppColors.textFaint, fontSize: 10.5)),
+                color: AppColors.textFaint,
+                fontSize: 10.5,
+              ),
+            ),
           ],
           if (awardedAt != null) ...[
             const SizedBox(height: 2),
-            Text('Won on $awardedAt',
-                style: const TextStyle(
-                    color: AppColors.textFaint, fontSize: 10.5)),
+            Text(
+              'Won on $awardedAt',
+              style: const TextStyle(
+                color: AppColors.textFaint,
+                fontSize: 10.5,
+              ),
+            ),
           ],
-          if (trailing != null) ...[
-            const SizedBox(height: 10),
-            trailing,
-          ],
+          if (trailing != null) ...[const SizedBox(height: 10), trailing],
         ],
       ),
     );
@@ -469,6 +516,12 @@ class _VoucherCard extends StatelessWidget {
   // offer's own name/label as the heading — that genuinely is meaningful
   // per-instance branding (a specific campaign, e.g. "Summer Top 10").
   String get _title {
+    // A brand coupon (backend ADR 184) is named by the brand ("30% off summer
+    // drinks"), even when a level-up handed it out.
+    final named = (voucher['offerName'] as String?)?.trim();
+    if (couponIsFromBrand(voucher) && named != null && named.isNotEmpty) {
+      return named;
+    }
     if (_level != null) return 'Level $_level Reward';
     if ((voucher['offerName'] as String?)?.trim().isNotEmpty == true) {
       return voucher['offerName'] as String;
@@ -497,7 +550,8 @@ class _VoucherCard extends StatelessWidget {
   /// repeating it here would be pure duplication; a leaderboard voucher's
   /// title is the offer's own branding, so the rank it was won at still
   /// needs to be said somewhere.
-  String? get _originLabel => _level != null ? null : (_rank != null ? 'Rank #$_rank' : null);
+  String? get _originLabel =>
+      _level != null ? null : (_rank != null ? 'Rank #$_rank' : null);
 
   bool get _isCatalog => couponIsCatalog(voucher);
 
@@ -526,7 +580,9 @@ class _VoucherCard extends StatelessWidget {
     return 'Expires in $days days';
   }
 
-  String? get _grantedOn => _formatDate(voucher['grantedAt'] as String? ?? voucher['createdAt'] as String?);
+  String? get _grantedOn => _formatDate(
+    voucher['grantedAt'] as String? ?? voucher['createdAt'] as String?,
+  );
 
   // Both kinds open in an in-app browser so the user stays in the app: a
   // CATALOG `/r/:grantId` link 302s through the partner network to the
@@ -581,9 +637,10 @@ class _VoucherCard extends StatelessWidget {
         color: const Color(0xFF0E0C1E),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isGranted
-              ? _accent.withValues(alpha: 0.35)
-              : Colors.white.withValues(alpha: 0.08),
+          color:
+              isGranted
+                  ? _accent.withValues(alpha: 0.35)
+                  : Colors.white.withValues(alpha: 0.08),
         ),
       ),
       child: Column(
@@ -606,30 +663,41 @@ class _VoucherCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600)),
+                    Text(
+                      _title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     // Merchant is the single most useful piece of context for
                     // a CATALOG deal ("what store is this for") — shown right
                     // under the title, not buried near the bottom of the card.
-                    if (_isCatalog && _merchantName != null) ...[
+                    // A brand's own coupon names the brand the same way.
+                    if ((_isCatalog || couponIsFromBrand(voucher)) &&
+                        _merchantName != null) ...[
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          const Icon(Icons.storefront_rounded,
-                              size: 12, color: AppColors.textFaint),
+                          const Icon(
+                            Icons.storefront_rounded,
+                            size: 12,
+                            color: AppColors.textFaint,
+                          ),
                           const SizedBox(width: 4),
                           Flexible(
-                            child: Text(_merchantName!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: AppColors.textFaint,
-                                    fontSize: 11.5)),
+                            child: Text(
+                              _merchantName!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textFaint,
+                                fontSize: 11.5,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -639,9 +707,10 @@ class _VoucherCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               _StatusPill(
-                text: isGranted
-                    ? 'Ready'
-                    : _status == 'REDEEMED'
+                text:
+                    isGranted
+                        ? 'Ready'
+                        : _status == 'REDEEMED'
                         ? 'Redeemed'
                         : 'Expired',
                 highlight: isGranted,
@@ -681,9 +750,10 @@ class _VoucherCard extends StatelessWidget {
           ],
           if (expiry != null) ...[
             const SizedBox(height: 8),
-            Text(expiry,
-                style: const TextStyle(
-                    color: AppColors.textFaint, fontSize: 11)),
+            Text(
+              expiry,
+              style: const TextStyle(color: AppColors.textFaint, fontSize: 11),
+            ),
           ],
         ],
       ),
@@ -733,8 +803,11 @@ class _CodeChip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.copy_rounded,
-                size: 13, color: AppColors.accentLight),
+            const Icon(
+              Icons.copy_rounded,
+              size: 13,
+              color: AppColors.accentLight,
+            ),
           ],
         ),
       ),
@@ -752,13 +825,15 @@ class _StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: highlight
-            ? AppColors.accent.withValues(alpha: 0.2)
-            : Colors.white.withValues(alpha: 0.06),
+        color:
+            highlight
+                ? AppColors.accent.withValues(alpha: 0.2)
+                : Colors.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(8),
-        border: highlight
-            ? Border.all(color: AppColors.accent.withValues(alpha: 0.4))
-            : null,
+        border:
+            highlight
+                ? Border.all(color: AppColors.accent.withValues(alpha: 0.4))
+                : null,
       ),
       child: Text(
         text,

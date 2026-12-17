@@ -37,10 +37,17 @@ Future<void> showCouponsSheet(
 /// `sourcing` is authoritative when present. The `/profile/offer-vouchers`
 /// list does not currently return it, so fall back to the documented tell:
 /// a CATALOG `redeemUrl` is always our own `/r/:grantId` redirect.
+/// True when this coupon came straight from a brand (backend ADR 184): its
+/// `merchantName` is the brand, shown as "from" and its name.
+bool couponIsFromBrand(Map<String, dynamic> c) =>
+    (c['sourcing'] as String?)?.toUpperCase() == 'BRAND_COUPON';
+
 bool couponIsCatalog(Map<String, dynamic> c) {
   final sourcing = (c['sourcing'] as String?)?.toUpperCase();
   if (sourcing == 'CATALOG') return true;
-  if (sourcing == 'POOL') return false;
+  // A brand coupon (backend ADR 184) is a real code from the brand, shown like a pool
+  // voucher, even though its link also goes through our /r/ tap counter.
+  if (sourcing == 'POOL' || sourcing == 'BRAND_COUPON') return false;
   final url = (c['redeemUrl'] as String?) ?? '';
   return url.contains('/r/');
 }
@@ -70,13 +77,14 @@ class _CouponsSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            const Icon(Icons.card_giftcard_rounded,
-                color: AppColors.accent, size: 40),
+            const Icon(
+              Icons.card_giftcard_rounded,
+              color: AppColors.accent,
+              size: 40,
+            ),
             const SizedBox(height: 10),
             Text(
-              many
-                  ? 'You won ${coupons.length} coupons!'
-                  : 'You won a coupon!',
+              many ? 'You won ${coupons.length} coupons!' : 'You won a coupon!',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Colors.white,
@@ -88,17 +96,17 @@ class _CouponsSheet extends StatelessWidget {
             Flexible(
               child: SingleChildScrollView(
                 child: Column(
-                  children: [
-                    for (final c in coupons) _CouponCard(coupon: c),
-                  ],
+                  children: [for (final c in coupons) _CouponCard(coupon: c)],
                 ),
               ),
             ),
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.of(context).maybePop(),
-              child: const Text('Done',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+              child: const Text(
+                'Done',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+              ),
             ),
             Text(
               'Also saved in Rewards',
@@ -180,16 +188,24 @@ class _CouponCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(_title,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700)),
+          Text(
+            _title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           if (_subtitle != null) ...[
             const SizedBox(height: 3),
-            Text(_subtitle!,
-                style: const TextStyle(
-                    color: AppColors.textMuted, fontSize: 11, height: 1.35)),
+            Text(
+              _subtitle!,
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 11,
+                height: 1.35,
+              ),
+            ),
           ],
           if (isCatalog) ...[
             const SizedBox(height: 12),
@@ -197,19 +213,22 @@ class _CouponCard extends StatelessWidget {
               width: double.infinity,
               height: 40,
               child: ElevatedButton.icon(
-                onPressed: redeemUrl == null
-                    ? null
-                    : () => _open(context, redeemUrl),
+                onPressed:
+                    redeemUrl == null ? null : () => _open(context, redeemUrl),
                 icon: const Icon(Icons.local_offer_rounded, size: 16),
                 // Not "Shop now": this is a free reward redeemed at a partner,
                 // and that wording made App Review read it as an
                 // out-of-IAP purchase flow (guideline 3.1.1).
-                label: const Text('Redeem offer', style: TextStyle(fontSize: 13)),
+                label: const Text(
+                  'Redeem offer',
+                  style: TextStyle(fontSize: 13),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.accent,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
             ),
@@ -219,12 +238,27 @@ class _CouponCard extends StatelessWidget {
             ],
             if (_merchantName != null) ...[
               const SizedBox(height: 6),
-              Text('at ${_merchantName!}',
-                  style: const TextStyle(
-                      color: AppColors.textFaint, fontSize: 11)),
+              Text(
+                'at ${_merchantName!}',
+                style: const TextStyle(
+                  color: AppColors.textFaint,
+                  fontSize: 11,
+                ),
+              ),
             ],
           ] else ...[
-            // POOL — a real voucher code.
+            // POOL / brand coupon — a real voucher code.
+            if (couponIsFromBrand(coupon) && _merchantName != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                'from ${_merchantName!} ✦',
+                style: const TextStyle(
+                  color: AppColors.accentLight,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             if (code != null) ...[
               const SizedBox(height: 12),
               _CopyableCode(code: code, big: true),
@@ -239,21 +273,26 @@ class _CouponCard extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.accentLight,
                     side: BorderSide(
-                        color: AppColors.accent.withValues(alpha: 0.5)),
+                      color: AppColors.accent.withValues(alpha: 0.5),
+                    ),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
-                  child: const Text('Open offer',
-                      style: TextStyle(fontSize: 12)),
+                  child: const Text(
+                    'Open offer',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
               ),
             ],
           ],
           if (expiry != null) ...[
             const SizedBox(height: 10),
-            Text(expiry,
-                style: const TextStyle(
-                    color: AppColors.textFaint, fontSize: 11)),
+            Text(
+              expiry,
+              style: const TextStyle(color: AppColors.textFaint, fontSize: 11),
+            ),
           ],
         ],
       ),
@@ -298,7 +337,11 @@ class _CopyableCode extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.copy_rounded, size: 14, color: AppColors.accentLight),
+            const Icon(
+              Icons.copy_rounded,
+              size: 14,
+              color: AppColors.accentLight,
+            ),
           ],
         ),
       ),
