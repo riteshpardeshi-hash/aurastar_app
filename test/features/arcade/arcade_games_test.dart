@@ -45,9 +45,10 @@ void main() {
   ];
 
   group('catalogue', () {
-    test('40 games: 8 reflex, 8 brain, 20 sports and 4 WeMe, each with its own id and a screen', () {
-      expect(kArcadeGames, hasLength(40));
-      expect(kArcadeGames.map((g) => g.id).toSet(), hasLength(40));
+    test('44 games: 8 reflex, 8 brain, 20 sports, 4 WeMe and 4 Christmas, each with its own id and a screen', () {
+      expect(kArcadeGames, hasLength(44));
+      expect(kArcadeGames.map((g) => g.id).toSet(), hasLength(44));
+      expect(kArcadeGames.where((g) => g.category == kChristmasCategory), hasLength(4));
       expect(kArcadeGames.where((g) => g.category == 'WeMe'), hasLength(4));
       expect(kArcadeGames.where((g) => g.category == 'Sports'), hasLength(20));
       expect(kArcadeGames.where((g) => g.category == 'Aura Arcade'), hasLength(8));

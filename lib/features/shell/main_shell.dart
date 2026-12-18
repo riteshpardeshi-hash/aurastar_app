@@ -10,6 +10,7 @@ import '../account/screens/my_account_screen.dart';
 import '../challenges/screens/all_general_challenges_screen.dart';
 import '../dashboard/dashboard.dart';
 import '../leaderboard/leaderboard_screen.dart';
+import '../season/festive_overlay.dart';
 import 'main_shell_controller.dart';
 
 /// The app's home surface once past auth/onboarding.
@@ -120,7 +121,12 @@ class _MainShellState extends State<MainShell> {
         // re-fetch. Wrapping this in an AnimatedSwitcher would mount two
         // IndexedStacks over the same page elements mid-transition and lose
         // their state — the point here is that state is never lost.
-        body: IndexedStack(index: _tab, children: _pages),
+        // The festive layer (Christmas edition, ADR 049) sits over the tabs only, never over
+        // the bottom nav or pushed screens; it takes no taps except on the elf.
+        body: FestiveOverlay(
+          homeVisible: _tab == 0,
+          child: IndexedStack(index: _tab, children: _pages),
+        ),
         bottomNavigationBar: AppBottomNav(activeTab: _tabs[_tab]),
       ),
     );

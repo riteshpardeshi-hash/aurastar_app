@@ -44,6 +44,12 @@ import '../offers/screens/offers_screen.dart';
 import 'package:aura_app/shared/widgets/see_all_link.dart';
 import '../../shared/widgets/app_network_image.dart';
 import 'widgets/home_arcade_grid.dart';
+import 'widgets/christmas_home.dart';
+import '../leaderboard/leaderboard_screen.dart';
+import '../season/advent.dart';
+import '../season/frames_picker.dart';
+import '../squads/squad_link.dart';
+import '../squads/squad_sheets.dart';
 
 int profileAutoRetryDelaySeconds(int attemptNumber) {
   return (8 * (1 << (attemptNumber - 1))).clamp(0, 60);
@@ -272,8 +278,8 @@ class _DashboardState extends State<Dashboard> {
   // ── Arcade ───────────────────────────────────────────────────────────────────
   late Future<ArcadeProgress> _arcadeProgress = ArcadeProgressService.load();
 
-  Future<void> _openArcade({String? gameId}) async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => ArcadeScreen(initialGameId: gameId)));
+  Future<void> _openArcade({String? gameId, String? category}) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => ArcadeScreen(initialGameId: gameId, initialCategory: category)));
     if (mounted) setState(() => _arcadeProgress = ArcadeProgressService.load());
   }
 
@@ -327,6 +333,11 @@ class _DashboardState extends State<Dashboard> {
     _safetySub = SafetyService.changes.listen((_) => _refresh());
     // A game played anywhere (a brand page, the arcade) updates Home's "n / 40 today".
     ArcadeProgressService.saved.addListener(_reloadArcade);
+    // A squad invite opened before sign-in (ADR 049): its join sheet, now that we're in.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final code = await SquadLink.takePending();
+      if (code != null && mounted) await joinSquadFromInvite(context, code);
+    });
   }
 
   void _reloadArcade() {
@@ -691,6 +702,25 @@ class _DashboardState extends State<Dashboard> {
                       ),
                     ),
                   ),
+                  // Christmas edition (ADR 049): the 12 Days on top and the festive tiles, while
+                  // the season is on.
+                  SliverToBoxAdapter(
+                    child: WhileSeason(
+                      builder: (_) => Column(
+                        children: [
+                          AdventCard(key: ValueKey('advent-$_refreshTick')),
+                          ChristmasTiles(
+                            onArcade: () => _openArcade(category: kChristmasCategory),
+                            onSquads: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const LeaderboardScreen(initialTab: LeaderboardScreen.squadsTab)),
+                            ),
+                            onFrames: () => showFramesSheet(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   SliverToBoxAdapter(
                     child: KeyedSubtree(
                       key: _gridKey,
@@ -707,6 +737,17 @@ class _DashboardState extends State<Dashboard> {
                   // More Challenges. The sections that list leaves out keep their place in Jignesh's
                   // order (Challenges, then AI) just before More Challenges, so their buttons still
                   // have somewhere to jump to. Each is wrapped in an anchor the jump buttons use.
+                  SliverToBoxAdapter(
+                    child: WhileSeason(
+                      builder: (_) => ChristmasArcadeRow(
+                        progress: _arcadeProgress,
+                        onPlay: (id) => _openArcade(gameId: id),
+                        onAll: () => _openArcade(category: kChristmasCategory),
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(child: WhileSeason.squads(builder: (_) => HomeSquadCard(key: ValueKey('squad-$_refreshTick')))),
+                  SliverToBoxAdapter(child: WhileSeason(builder: (_) => ChristmasChallengesRow(refreshTick: _refreshTick))),
                   SliverToBoxAdapter(child: _anchor('arcade', _buildArcadeSection(context))),
                   SliverToBoxAdapter(child: _buildBannersSection(context)),
                   SliverToBoxAdapter(child: _anchor('trending', _buildTrendingSection(context))),
@@ -1738,8 +1779,9 @@ class _DashboardState extends State<Dashboard> {
   // The arcade games under lib/features/arcade had no way in since the June redesign; Home now
   // opens them (client, 7 Dec 2026).
   Widget _buildArcadeSection(BuildContext context) {
-    final games = kArcadeGames.where((g) => g.available).toList();
-    final shown = homeArcadeGames(kArcadeGames);
+    // The seasonal games have their own row above; this row and its count are the rest.
+    final games = arcadeListedGames.where((g) => g.category != kChristmasCategory).toList();
+    final shown = homeArcadeGames(games);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

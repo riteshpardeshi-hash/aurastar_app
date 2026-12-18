@@ -166,7 +166,7 @@ void main() {
     mockBackend(challenges: someChallenges);
     await pumpHome(tester);
     expect(find.text('Aura Arcade'), findsOneWidget);
-    expect(find.text('0 / ${kArcadeGames.length} today'), findsOneWidget);
+    expect(find.text('0 / ${arcadeListedGames.length} today'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('home-shortcut-arcade')));
     await tester.pump();

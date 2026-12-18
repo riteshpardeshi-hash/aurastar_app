@@ -77,6 +77,16 @@
                     android:host="aura-app-efae1.web.app"
                     android:pathPrefix="/ref/"/>
             </intent-filter>
+            <!-- App Links: squad invites, /s/CODE (Christmas edition, ADR 049) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="aura-app-efae1.web.app"
+                    android:pathPrefix="/s/"/>
+            </intent-filter>
             <!-- App Links: Founding Creator page, /founders and /founders/CODE (ADR 182) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>

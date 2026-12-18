@@ -1,3 +1,4 @@
+import '../../season/rating_ask.dart';
 import '../../../core/services/analytics_service.dart';
 import 'dart:async';
 import 'dart:typed_data';
@@ -53,6 +54,8 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
   String _approvedView = 'summary'; // 'summary' | 'explanation' | 'card'
   bool _timedOut = false;
   Timer? _timeoutTimer;
+  // The rating ask after a big award (ADR 049), cancelled if the popup closes first.
+  Timer? _ratingTimer;
   Timer? _pollTimer;
   Timer? _triviaTimer;
   int _triviaIndex = 0;
@@ -172,6 +175,9 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
       _countCtrl.forward();
       _explanationCtrl.forward();
       _fetchUserInfoForCard();
+      // A big award is a proud moment: the store's own rating sheet, once ever (ADR 049),
+      // after the count-up has played.
+      _ratingTimer = Timer(const Duration(milliseconds: 2500), () => RatingAsk.maybeAsk(pts));
     } else if (status == 'ai_error') {
       Future.delayed(const Duration(seconds: 8), () {
         if (mounted) Navigator.of(context).pop('continue');
@@ -266,6 +272,7 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
 
   @override
   void dispose() {
+    _ratingTimer?.cancel();
     _pollTimer?.cancel();
     _timeoutTimer?.cancel();
     _triviaTimer?.cancel();

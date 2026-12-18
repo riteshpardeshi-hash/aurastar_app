@@ -1,3 +1,4 @@
+import '../../../shared/widgets/framed_avatar.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -383,7 +384,11 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
               shape: BoxShape.circle,
               border: Border.all(color: tier.color.withValues(alpha: 0.9), width: 2),
             ),
-            child: CircleAvatar(
+            // Their Christmas frame (ADR 049), drawn around the photo.
+            child: FramedAvatar(
+              size: 80,
+              frame: _creator?['frame'] as String?,
+              child: CircleAvatar(
               radius: 40,
               backgroundColor: Colors.white12,
               backgroundImage: avatar.isNotEmpty ? appImageProvider(avatar, maxWidth: 256) : null,
@@ -397,6 +402,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                           fontFamily: 'SpaceGrotesk'),
                     )
                   : null,
+            ),
             ),
           ),
           ),

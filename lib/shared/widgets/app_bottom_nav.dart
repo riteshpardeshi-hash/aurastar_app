@@ -6,6 +6,11 @@ import '../../features/challenges/screens/challenge_reels_screen.dart';
 import '../../features/shell/main_shell_controller.dart';
 import '../../core/services/profile_avatar_notifier.dart';
 import 'avatar_widget.dart';
+import 'framed_avatar.dart';
+import '../../features/season/festive_overlay.dart' show SantaHatPainter;
+import '../../features/season/frames_service.dart';
+import '../../features/season/season_config.dart';
+import '../../features/season/season_service.dart';
 
 /// Which of [AppBottomNav]'s tabs (if any) corresponds to the screen it's
 /// shown on — highlights that tab and makes tapping it a no-op instead of
@@ -69,6 +74,7 @@ class _AppBottomNavState extends State<AppBottomNav> {
 
   Future<void> _loadProfile() async {
     final profile = await AuthApiService().getProfile();
+    FramesService.instance.rememberFromProfile(profile);
     if (!mounted || profile == null) return;
     setState(() {
       _displayName =
@@ -261,16 +267,20 @@ class _AppBottomNavState extends State<AppBottomNav> {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              AvatarWidget(
-                photoUrl: _photoUrl,
-                fallbackText: initial,
-                radius: 14,
-                backgroundColor:
-                    active ? _accent.withValues(alpha: 0.30) : Colors.white24,
-                textStyle: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
+              ValueListenableBuilder<String?>(
+                valueListenable: FramesService.instance.myFrame,
+                builder: (context, frame, avatar) => FramedAvatar(size: 28, frame: frame, child: avatar!),
+                child: AvatarWidget(
+                  photoUrl: _photoUrl,
+                  fallbackText: initial,
+                  radius: 14,
+                  backgroundColor:
+                      active ? _accent.withValues(alpha: 0.30) : Colors.white24,
+                  textStyle: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               const SizedBox(height: 5),
@@ -300,12 +310,46 @@ class _AppBottomNavState extends State<AppBottomNav> {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: active ? _accent : Colors.white54, size: 25),
+              if (label == 'Home') _homeIcon(icon, active) else Icon(icon, color: active ? _accent : Colors.white54, size: 25),
               const SizedBox(height: 5),
               _activeDot(active),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// Home's icon, wearing a Santa hat while the season's festive layer is on (ADR 049). The
+  /// hat is drawn over the icon and takes no taps; the tab itself is unchanged.
+  Widget _homeIcon(IconData icon, bool active) {
+    final iconWidget = Icon(icon, color: active ? _accent : Colors.white54, size: 25);
+    final service = SeasonService.instance;
+    return ValueListenableBuilder<SeasonConfig>(
+      valueListenable: service.config,
+      builder: (context, season, _) => ValueListenableBuilder<bool>(
+        valueListenable: service.festiveEffects,
+        builder: (context, on, _) {
+          final hat = festiveFlags(
+            season: season,
+            switchOn: on,
+            reduceMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
+          ).hat;
+          if (!hat) return iconWidget;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              iconWidget,
+              const Positioned(
+                left: 7,
+                top: -9,
+                width: 18,
+                height: 13,
+                child: IgnorePointer(child: CustomPaint(key: Key('nav-home-santa-hat'), painter: SantaHatPainter())),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

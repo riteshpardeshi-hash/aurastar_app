@@ -23,7 +23,13 @@ void main() {
     // The 10 Dec sports batch is the newest; the June originals never make Home's row.
     expect(shown.first.category, 'Sports');
     expect(shown.map((g) => g.id), isNot(contains('aura-flash-tap')));
-    final newest = kArcadeAddedOn.values.reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
+    // The seasonal games have their own Christmas row on Home (ADR 049), so they never
+    // appear in this one, however new they are.
+    expect(shown.where((g) => g.category == kChristmasCategory), isEmpty);
+    final newest = [
+      for (final g in kArcadeGames)
+        if (g.category != kChristmasCategory) kArcadeAddedOn[g.id]!,
+    ].reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
     expect(kArcadeAddedOn[shown.first.id], newest);
   });
 }
