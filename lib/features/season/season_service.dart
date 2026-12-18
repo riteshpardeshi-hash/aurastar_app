@@ -114,6 +114,7 @@ class SeasonService {
       if (res.ok) {
         return ElfResult(
           caught: true,
+          held: d['held'] == true,
           aura: (d['aura'] as num?)?.toInt() ?? 5,
           foundToday: (d['foundToday'] as num?)?.toInt() ?? 1,
           max: (d['max'] as num?)?.toInt() ?? 3,
@@ -145,6 +146,7 @@ class SeasonService {
         final d = res.data as Map;
         return AdventOpenResult(
           day: day,
+          held: d['held'] == true,
           aura: (d['aura'] as num?)?.toInt() ?? 0,
           frame: d['frame'] as String?,
           auraBalance: (d['auraBalance'] as num?)?.toInt(),
@@ -153,6 +155,9 @@ class SeasonService {
       return AdventOpenResult.failed(
         day,
         switch (res.statusCode) {
+          // 409 is "already opened", or the season is off (backend ADR 186).
+          409 when (res.body['message'] as String? ?? '').toLowerCase().contains('season') =>
+            'The 12 Days are over for this season.',
           409 => "You already opened day $day. Fresh gift tomorrow 🎁",
           422 => "Day $day isn't open today.",
           _ => res.body['message'] as String? ?? "Couldn't open the gift. Try again in a sec.",
@@ -172,8 +177,12 @@ class ElfResult {
   final int max;
   final bool maxedOut;
   final String? message;
+
+  /// The account is on a rewards hold: caught, but no Aura (backend ADR 186).
+  final bool held;
   const ElfResult({
     required this.caught,
+    this.held = false,
     this.aura = 0,
     this.foundToday = 0,
     this.max = 3,
@@ -183,6 +192,7 @@ class ElfResult {
 
   /// What the snackbar says.
   String get text {
+    if (caught && held) return 'Elf caught 🧝 Aura from extras is on hold for your account.';
     if (caught) {
       return foundToday >= max
           ? '+$aura Aura, elf caught 🧝 That\'s all $max for today'
@@ -256,8 +266,11 @@ class AdventOpenResult {
   final String? frame;
   final int? auraBalance;
   final String? error;
-  const AdventOpenResult({required this.day, this.aura = 0, this.frame, this.auraBalance, this.error});
-  const AdventOpenResult.failed(this.day, String this.error) : aura = 0, frame = null, auraBalance = null;
+
+  /// The account is on a rewards hold: the day is opened but gives nothing (backend ADR 186).
+  final bool held;
+  const AdventOpenResult({required this.day, this.aura = 0, this.frame, this.auraBalance, this.error, this.held = false});
+  const AdventOpenResult.failed(this.day, String this.error) : aura = 0, frame = null, auraBalance = null, held = false;
 
   bool get ok => error == null;
 }

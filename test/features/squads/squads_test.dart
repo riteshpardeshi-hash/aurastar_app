@@ -168,11 +168,11 @@ void main() {
     });
 
     testWidgets('from an invite link: code filled in, preview shown, joins', (tester) async {
-      backend.on('GET /squads/by-code/ELF-7K2Q', {'name': 'Hostel 4B Elves', 'members': 6, 'ownerName': 'Riya'});
+      backend.on('GET /squads/by-code/ELF-7K2Q', {'name': 'Hostel 4B Elves', 'code': 'ELF-7K2Q', 'members': 6, 'maxMembers': 8, 'ownerName': 'Riya'});
       backend.on('POST /squads/join', _squad(owner: false));
       await openJoin(tester, code: 'elf7k2q');
       expect(find.text('ELF-7K2Q'), findsWidgets);
-      expect(find.text('Riya invited you to Hostel 4B Elves · 6 in it'), findsOneWidget);
+      expect(find.text('Riya invited you to Hostel 4B Elves · 6 of 8 in it'), findsOneWidget);
       await tester.tap(find.byKey(const Key('squad-join')));
       await _settle(tester);
       expect(find.byKey(const Key('squad-joined')), findsOneWidget);
@@ -181,7 +181,7 @@ void main() {
 
     testWidgets('create: a name, then the code to share; 409 at three squads', (tester) async {
       _tall(tester);
-      backend.on('POST /squads', _squad());
+      backend.on('POST /squads', _squad(), status: 201);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => showCreateSquadSheet(c), child: const Text('open')))),
@@ -228,7 +228,7 @@ void main() {
             ? [_row(1, 'u3', 'Kabir', 12)]
             : [_row(1, 'u2', 'Riya', 346, frame: 'gold'), _row(2, 'creator-1', 'Yashu', 300, frame: 'wreath'), _row(3, 'u3', 'Kabir', 120), _row(4, 'u4', 'Meera', 40)];
         final me = w == 'today' ? null : _row(2, 'creator-1', 'Yashu', 300, frame: 'wreath');
-        return FakeAiAdsBackend.ok({'rows': rows, 'me': me, 'season': _squad()['season']});
+        return FakeAiAdsBackend.ok({'rows': rows, 'me': me, 'season': _squad()['season'], 'window': w});
       };
       backend.on('GET /squads/sq1/matches/active', match);
       backend.on('GET /squads/sq1/feed', {
@@ -325,6 +325,55 @@ void main() {
       await _settle(tester);
       expect(backend.calls('POST', '/squads/sq1/matches').single.body, {'gameId': 'glow-hunt', 'durationMinutes': 120});
       expect(find.text('A match is already live. Play your run there first.'), findsOneWidget);
+    });
+
+    testWidgets('a started match (201) shows live; the 4th of the day (429) says so plainly', (tester) async {
+      routes();
+      backend.on('POST /squads/sq1/matches', {
+        'id': 'm2',
+        'gameId': 'glow-hunt',
+        'startedBy': {'userId': 'creator-1', 'displayName': 'Yashu'},
+        'startsAt': DateTime.now().toUtc().toIso8601String(),
+        'endsAt': DateTime.now().add(const Duration(hours: 2)).toUtc().toIso8601String(),
+        'status': 'live',
+        'runs': [],
+        'played': 0,
+        'members': 4,
+        'myRun': null,
+        'winner': null,
+      }, status: 201);
+      await open(tester);
+      await tester.tap(find.byKey(const Key('squad-match-start')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('squad-match-game-glow-hunt')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('squad-match-game-glow-hunt')));
+      await _settle(tester);
+      expect(find.byKey(const Key('squad-match-live')), findsOneWidget);
+      expect(find.textContaining('0 of 4 played'), findsOneWidget);
+
+      backend.fail('POST /squads/sq1/matches', 429, 'Too many matches today');
+      final r = await tester.runAsync(() => SquadsService.instance.startMatch('sq1', 'darts'));
+      expect(r!.error, 'Your squad has started 3 matches today. Start the next one tomorrow.');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a closed match names its winner (the backend\'s winner shape)', (tester) async {
+      routes(
+        match: {
+          'id': 'm0',
+          'gameId': 'gift-catch',
+          'startedBy': {'userId': 'u2', 'displayName': 'Riya'},
+          'status': 'closed',
+          'runs': [],
+          'played': 3,
+          'members': 4,
+          'myRun': {'score': 60},
+          'winner': {'userId': 'u2', 'displayName': 'Riya', 'score': 88, 'aura': 50},
+        },
+      );
+      await open(tester);
+      expect(find.text('Last match: Riya took the W.'), findsOneWidget);
     });
 
     testWidgets('the owner removes a member after confirming', (tester) async {

@@ -286,8 +286,9 @@ class SquadFeedEvent {
 class SquadPreview {
   final String name;
   final int members;
+  final int maxMembers;
   final String ownerName;
-  const SquadPreview({required this.name, this.members = 0, this.ownerName = ''});
+  const SquadPreview({required this.name, this.members = 0, this.maxMembers = SquadLimits.maxMembers, this.ownerName = ''});
 }
 
 @immutable
@@ -442,6 +443,9 @@ class SquadsService {
         return SquadResult.ok(SquadMatch.fromJson(d['match'] is Map<String, dynamic> ? d['match'] as Map<String, dynamic> : d));
       }
       if (res.statusCode == 409) return const SquadResult.failed('A match is already live. Play your run there first.', status: 409);
+      if (res.statusCode == 429) {
+        return const SquadResult.failed('Your squad has started 3 matches today. Start the next one tomorrow.', status: 429);
+      }
       return SquadResult.failed(res.body['message'] as String? ?? "Couldn't start the match.", status: res.statusCode);
     } catch (_) {
       return const SquadResult.failed(_offline);
@@ -481,7 +485,12 @@ class SquadsService {
       final res = await _api.get('/squads/by-code/${Uri.encodeComponent(SquadLimits.normaliseCode(code))}');
       if (res['status'] != 'success' || res['data'] is! Map) return null;
       final d = res['data'] as Map;
-      return SquadPreview(name: d['name'] as String? ?? '', members: _int(d['members']), ownerName: d['ownerName'] as String? ?? '');
+      return SquadPreview(
+        name: d['name'] as String? ?? '',
+        members: _int(d['members']),
+        maxMembers: _int(d['maxMembers'], SquadLimits.maxMembers),
+        ownerName: d['ownerName'] as String? ?? '',
+      );
     } catch (_) {
       return null;
     }

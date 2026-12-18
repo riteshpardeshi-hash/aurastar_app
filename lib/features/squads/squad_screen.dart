@@ -107,7 +107,7 @@ class _SquadScreenState extends State<SquadScreen> {
         children: [
           Text('Start a squad match', style: xmasTitle(pal)),
           const SizedBox(height: 6),
-          Text('Pick a game. Everyone gets one run in the next 2 hours; the best run wins 50 Aura.', style: xmasBody(pal)),
+          Text('Pick a game. Everyone gets one run in the next 2 hours; the best run wins 50 Aura when 2 or more of you play. Up to 3 matches a day.', style: xmasBody(pal)),
           const SizedBox(height: 12),
           for (final g in games)
             ListTile(
@@ -379,7 +379,7 @@ class _SquadScreenState extends State<SquadScreen> {
                   Text('Squad match', style: xmasTitle(pal, size: 17)),
                   const SizedBox(height: 4),
                   Text(
-                    m?.winnerName != null ? 'Last match: ${m!.winnerName} took the W.' : 'One game, one run each, best run wins 50 Aura.',
+                    m?.winnerName != null ? 'Last match: ${m!.winnerName} took the W.' : 'One game, one run each. Best run wins 50 Aura (2+ players).',
                     style: xmasBody(pal, size: 13),
                   ),
                 ],

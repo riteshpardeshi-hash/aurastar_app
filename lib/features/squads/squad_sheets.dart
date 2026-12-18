@@ -195,7 +195,7 @@ class _JoinSquadBodyState extends State<_JoinSquadBody> {
         Text(
           preview == null
               ? 'Got an invite code? Pop it in.'
-              : '${preview.ownerName.isEmpty ? 'Someone' : preview.ownerName} invited you to ${preview.name} · ${preview.members} in it',
+              : '${preview.ownerName.isEmpty ? 'Someone' : preview.ownerName} invited you to ${preview.name} · ${preview.members} of ${preview.maxMembers} in it',
           key: const Key('squad-join-preview'),
           style: xmasBody(pal),
         ),

@@ -237,6 +237,20 @@ class _AdventSheetState extends State<AdventSheet> {
   }
 
   Widget _reveal(PopPalette pal, AdventOpenResult r) {
+    if (r.held) {
+      // A rewards hold: plain words, no celebration.
+      return Column(
+        key: const Key('advent-reveal-held'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Day ${r.day} opened', style: xmasTitle(pal)),
+          const SizedBox(height: 6),
+          Text('Rewards are on hold for your account, so this gift gave 0 Aura.', style: xmasBody(pal)),
+          const SizedBox(height: 18),
+          XmasTextButton(label: 'OK', onTap: () => Navigator.pop(context, _cal)),
+        ],
+      );
+    }
     final frame = AvatarFrames.known(r.frame);
     return Column(
       key: const Key('advent-reveal'),

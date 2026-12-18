@@ -181,6 +181,13 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    test('the elf on a rewards hold: caught, but plain words and no Aura', () async {
+      backend.on('POST /season/elf', {'aura': 0, 'foundToday': 1, 'max': 3, 'auraBalance': 10, 'held': true});
+      final r = await SeasonService.instance.catchElf();
+      expect(r.caught, isTrue);
+      expect(r.text, 'Elf caught 🧝 Aura from extras is on hold for your account.');
+    });
+
     test('the elf: 429 means all three found today', () async {
       backend.fail('POST /season/elf', 429, 'Too many');
       final r = await SeasonService.instance.catchElf();
@@ -355,6 +362,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('advent-error')), findsOneWidget);
       expect(find.textContaining('already opened day 3'), findsOneWidget);
+    });
+
+    testWidgets('a rewards hold: the day opens with plain words and no celebration', (tester) async {
+      backend.on('GET /season/advent', calendar());
+      backend.on('POST /season/advent/3/open', {'day': 3, 'aura': 0, 'frame': null, 'auraBalance': 10, 'held': true});
+      await pumpCard(tester);
+      await tester.tap(find.byKey(const Key('advent-open-today')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('advent-day-3')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('advent-reveal-held')), findsOneWidget);
+      expect(find.textContaining('🎉'), findsNothing);
+      expect(find.byKey(const Key('advent-wear')), findsNothing);
+    });
+
+    test('opening with the season off (409) says the 12 Days are over', () async {
+      backend.fail('POST /season/advent/3/open', 409, 'The season is not active');
+      final r = await SeasonService.instance.openAdvent(3);
+      expect(r.error, 'The 12 Days are over for this season.');
     });
 
     testWidgets('no calendar (season over, old server): no card', (tester) async {
