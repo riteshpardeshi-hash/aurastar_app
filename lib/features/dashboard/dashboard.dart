@@ -220,13 +220,29 @@ class _DashboardState extends State<Dashboard> {
         gridBox != null &&
         offset > gridTop + gridBox.size.height - MediaQuery.paddingOf(context).top;
     final sections = _jumpSections;
-    String? active = sections.isEmpty ? null : sections.first.id;
+    // The buttons keep their own order, which isn't the order of the sections on the page:
+    // the active one is the section starting nearest above the pinned bar.
+    String? active, firstId, lastId;
+    var best = double.negativeInfinity, first = double.infinity, last = double.negativeInfinity;
     for (final s in sections) {
       final top = _scrollOffsetOf(_sectionKeys[s.id]!);
-      if (top != null && top <= offset + _pinnedBarExtent + 40) active = s.id;
+      if (top == null) continue;
+      if (top < first) {
+        first = top;
+        firstId = s.id;
+      }
+      if (top > last) {
+        last = top;
+        lastId = s.id;
+      }
+      if (top <= offset + _pinnedBarExtent + 40 && top > best) {
+        best = top;
+        active = s.id;
+      }
     }
+    active ??= firstId;
     final pos = _homeScroll.position;
-    if (sections.isNotEmpty && pos.extentAfter < 4) active = sections.last.id;
+    if (lastId != null && pos.extentAfter < 4) active = lastId;
     if (show != _showJumpBar || active != _activeSection) {
       setState(() {
         _showJumpBar = show;
@@ -256,8 +272,8 @@ class _DashboardState extends State<Dashboard> {
   // ── Arcade ───────────────────────────────────────────────────────────────────
   late Future<ArcadeProgress> _arcadeProgress = ArcadeProgressService.load();
 
-  Future<void> _openArcade() async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => const ArcadeScreen()));
+  Future<void> _openArcade({String? gameId}) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => ArcadeScreen(initialGameId: gameId)));
     if (mounted) setState(() => _arcadeProgress = ArcadeProgressService.load());
   }
 
@@ -686,16 +702,22 @@ class _DashboardState extends State<Dashboard> {
                   ),
                   // Streak banner disabled for now — see _buildStreakBanner.
                   const SliverToBoxAdapter(child: _PendingUploadBanner()),
-                  // Admin-curated Featured carousel (backend ADR 092) — auto-
-                  // advances, each card slides in from the left; renders nothing
-                  // when no challenge is featured. Keyed on _refreshTick so
-                  // pull-to-refresh rebuilds + re-fetches it.
-                  //
-                  // For creators, open AI ad campaigns take this spot (the client-approved
-                  // "campaign spotlight", backend ADR 141); with none open, Featured shows.
-                  //
-                  // Order (client, 7 Dec 2026): Ai Contests, Challenges, Arcade, Top Creators,
-                  // Trending, More Challenges; each wrapped in an anchor the jump buttons use.
+                  // Order (client via Ritesh, 18 Dec 2026): the shortcut buttons above stay as they
+                  // are, then Aura Arcade, the Aura Arena banner, Trending, Top Creators, Brands and
+                  // More Challenges. The sections that list leaves out keep their place in Jignesh's
+                  // order (Challenges, then AI) just before More Challenges, so their buttons still
+                  // have somewhere to jump to. Each is wrapped in an anchor the jump buttons use.
+                  SliverToBoxAdapter(child: _anchor('arcade', _buildArcadeSection(context))),
+                  SliverToBoxAdapter(child: _buildBannersSection(context)),
+                  SliverToBoxAdapter(child: _anchor('trending', _buildTrendingSection(context))),
+                  SliverToBoxAdapter(child: _anchor('creators', _buildCreatorVideosSection(context))),
+                  // Founder Spotlights (backend ADR 181): hides itself while there are none.
+                  SliverToBoxAdapter(child: FounderSpotlightRow(key: ValueKey('founder-spotlights-$_refreshTick'))),
+                  SliverToBoxAdapter(child: _buildBrandsSection(context)),
+                  SliverToBoxAdapter(child: _anchor('challenges', _buildBrandVideosSection(context))),
+                  // Admin-curated Featured carousel (backend ADR 092), or for creators the open AI
+                  // ad campaigns ("campaign spotlight", backend ADR 141); with none open, Featured
+                  // shows. Keyed on _refreshTick so pull-to-refresh re-fetches it.
                   SliverToBoxAdapter(
                     child: _anchor(
                       'ai',
@@ -715,14 +737,6 @@ class _DashboardState extends State<Dashboard> {
                   ),
                   // AI contests open for the public Most Liked vote (backend ADR 183); hidden when none.
                   SliverToBoxAdapter(child: AiVoteRow(key: ValueKey('ai-votes-$_refreshTick'))),
-                  // Founder Spotlights (backend ADR 181): hides itself while there are none.
-                  SliverToBoxAdapter(child: FounderSpotlightRow(key: ValueKey('founder-spotlights-$_refreshTick'))),
-                  SliverToBoxAdapter(child: _anchor('challenges', _buildBrandVideosSection(context))),
-                  SliverToBoxAdapter(child: _anchor('arcade', _buildArcadeSection(context))),
-                  SliverToBoxAdapter(child: _anchor('creators', _buildCreatorVideosSection(context))),
-                  SliverToBoxAdapter(child: _buildBrandsSection(context)),
-                  SliverToBoxAdapter(child: _buildBannersSection(context)),
-                  SliverToBoxAdapter(child: _anchor('trending', _buildTrendingSection(context))),
                   if (isAdmin)
                     SliverToBoxAdapter(child: _buildAdminButton(context)),
                   SliverToBoxAdapter(
@@ -1752,95 +1766,78 @@ class _DashboardState extends State<Dashboard> {
             ],
           ),
         ),
+        // The same game cards as inside the Arcade (client, 17 Dec 2026: "the aura arcade has
+        // to be same as inside"): the newest few in a row, each opening its game, then a
+        // button into the whole Arcade.
+        FutureBuilder<ArcadeProgress>(
+          future: _arcadeProgress,
+          builder: (context, snap) {
+            final progress = snap.data?.normalized() ?? const ArcadeProgress();
+            return SizedBox(
+              height: 212,
+              child: ListView.separated(
+                key: const Key('home-arcade-games'),
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                itemCount: shown.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (context, i) {
+                  final g = shown[i];
+                  return SizedBox(
+                    width: 150,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: GameCard(
+                        key: Key('home-arcade-game-${g.id}'),
+                        game: g,
+                        bestScore: progress.bestScores[g.id] ?? 0,
+                        completed: progress.completedToday.contains(g.id),
+                        tried: progress.bestScores.containsKey(g.id),
+                        onTap: () => _openArcade(gameId: g.id),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              key: const Key('home-arcade-card'),
-              borderRadius: BorderRadius.circular(20),
-              onTap: _openArcade,
-              child: Ink(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      const Color(0xFF8C6CFF).withValues(alpha: 0.28),
-                      const Color(0xFF48D7FF).withValues(alpha: 0.14),
-                    ],
-                  ),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // The newest few games in two full rows, newest first; the Arcade has the
-                    // rest (Ritesh, 11 Dec 2026: all 40 tiny icons looked off; the user, 14 Dec).
-                    LayoutBuilder(
-                      builder: (context, box) {
-                        const cols = kHomeArcadeColumns;
-                        const gap = 8.0;
-                        final tile = (box.maxWidth - gap * (cols - 1)) / cols;
-                        return Wrap(
-                          key: const Key('home-arcade-icons'),
-                          spacing: gap,
-                          runSpacing: gap,
-                          children: [
-                            for (final g in shown)
-                              Container(
-                                width: tile,
-                                height: tile,
-                                decoration: BoxDecoration(
-                                  color: g.accent,
-                                  borderRadius: BorderRadius.circular(tile * 0.34),
-                                ),
-                                child: Icon(g.icon, size: tile * 0.53, color: const Color(0xFF120C22)),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Up to 100 Aura a game. Only your best score counts 🔥',
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 12,
-                              fontFamily: 'SpaceGrotesk',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          height: 32,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF4F1FF),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Text(
-                            'Play',
-                            style: TextStyle(
-                              color: Color(0xFF120C22),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'SpaceGrotesk',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Up to 100 Aura a game. Only your best score counts 🔥',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12, fontFamily: 'SpaceGrotesk'),
                 ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Material(
+                color: const Color(0xFFF4F1FF),
+                borderRadius: BorderRadius.circular(999),
+                child: InkWell(
+                  key: const Key('home-arcade-card'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: _openArcade,
+                  child: Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    alignment: Alignment.center,
+                    child: Text(
+                      'All ${games.length} games',
+                      style: const TextStyle(
+                        color: Color(0xFF120C22),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'SpaceGrotesk',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],

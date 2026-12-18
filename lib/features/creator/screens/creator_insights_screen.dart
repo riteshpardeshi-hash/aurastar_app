@@ -640,7 +640,7 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
               () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => const LeaderboardScreen(initialTab: 2),
+                  builder: (_) => const LeaderboardScreen(initialTab: LeaderboardScreen.creatorsTab),
                 ),
               ),
           child: Container(

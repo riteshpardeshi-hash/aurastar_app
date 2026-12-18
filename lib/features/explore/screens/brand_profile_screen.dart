@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/photo_viewer.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/services/ai_ads_service.dart';
 import '../../../core/services/analytics_service.dart';
@@ -383,7 +385,12 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
     );
   }
 
-  Widget _logo(String name, String avatar) => Container(
+  // Tapping the logo opens it full screen (client, 18 Dec 2026).
+  Widget _logo(String name, String avatar) => PhotoViewerTap(
+    url: avatar,
+    heroTag: 'brand-logo-$avatar',
+    semanticLabel: 'Open $name\'s logo',
+    child: Container(
     width: 74,
     height: 74,
     decoration: BoxDecoration(
@@ -401,6 +408,7 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
               style: const TextStyle(color: _lilac, fontWeight: FontWeight.bold, fontSize: 26, fontFamily: 'ClashDisplay', wordSpacing: 5.5),
             ),
           ),
+    ),
   );
 
   Widget _circleIconButton(IconData icon, VoidCallback onTap) {

@@ -94,6 +94,19 @@ class PopPalette {
     return out;
   }
 
+  /// Option B, "candy gradients" (client's pick, 17 Dec 2026): a game card runs from its own
+  /// colour to a brighter neighbour on the colour wheel, like the Aura logo's purple → blue.
+  /// Both ends hold white text at 4.5:1.
+  static List<Color> candyOf(Color c) {
+    final hsl = HSLColor.fromColor(c);
+    final partner = hsl
+        .withHue((hsl.hue + 42) % 360)
+        .withSaturation((hsl.saturation + .12).clamp(0.0, 1.0))
+        .withLightness((hsl.lightness + .08).clamp(0.0, 1.0))
+        .toColor();
+    return [readable(Color.lerp(c, Colors.white, .1)!), readable(partner)];
+  }
+
   /// The darker shade under a card (its 3D edge).
   static Color edgeOf(Color c) => Color.lerp(c, Colors.black, .38)!;
 }

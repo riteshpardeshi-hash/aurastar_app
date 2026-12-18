@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/photo_viewer.dart';
 import '../../../core/models/aura_tier.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/services/api_client.dart';
@@ -370,8 +372,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
       ),
       child: Column(
         children: [
-          // Avatar with a tier-coloured ring.
-          Container(
+          // Avatar with a tier-coloured ring; tapping a photo opens it full screen.
+          PhotoViewerTap(
+            url: avatar,
+            heroTag: 'creator-photo-$avatar',
+            semanticLabel: 'Open $displayName\'s photo',
+            child: Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
@@ -392,6 +398,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                     )
                   : null,
             ),
+          ),
           ),
           const SizedBox(height: 14),
           // Name + verified tick.

@@ -536,7 +536,11 @@ class GameCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: ac,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: PopPalette.candyOf(ac),
+                  ),
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [BoxShadow(color: PopPalette.edgeOf(ac), offset: const Offset(0, 6))],
                 ),
@@ -560,14 +564,28 @@ class GameCard extends StatelessWidget {
                       style: const TextStyle(color: Colors.white, fontSize: 15.5, height: 1.1, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 3.5),
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      bestScore >= 100
-                          ? 'Best 100 · maxed out 🐐'
-                          : bestScore > 0 || tried || completed
-                          ? 'Best $bestScore · +${100 - bestScore} to farm'
-                          : 'Not tried yet',
-                      key: Key('arcade-best-${game.id}'),
-                      style: TextStyle(color: Colors.white.withValues(alpha: .88), fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
+                    // The small line sits on a darker pill so it stays readable on the brighter
+                    // end of the gradient (small text needs 4.5:1).
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: .28),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          bestScore >= 100
+                              ? 'Best 100 · maxed out 🐐'
+                              : bestScore > 0 || tried || completed
+                              ? 'Best $bestScore · +${100 - bestScore} to farm'
+                              : 'Not tried yet',
+                          key: Key('arcade-best-${game.id}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
+                        ),
+                      ),
                     ),
                   ],
                 ),

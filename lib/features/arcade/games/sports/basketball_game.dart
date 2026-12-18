@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
+import '../../widgets/arcade_demo.dart';
 import 'sports_common.dart';
 
 /// Basketball: 45 seconds. Flick the ball up into the hoop. A basket is 2, a clean swish (no
@@ -122,6 +123,10 @@ class _BasketballGameState extends State<BasketballGame> with SingleTickerProvid
   Widget build(BuildContext context) {
     final score = arcadeAura(id, _points);
     return ArcadeGameShell(
+      demo: const ArcadeDemo([
+        ArcadeDemoStep.swipe(Offset(.5, .86), Offset(.5, .3), 'Flick the ball up to shoot'),
+        ArcadeDemoStep.swipe(Offset(.5, .86), Offset(.62, .3), 'Aim with the angle of your flick'),
+      ]),
       title: 'Basketball',
       eyebrow: 'FLICK',
       howTo:

@@ -9,6 +9,9 @@ import '../../core/services/leaderboard_service.dart';
 import '../../core/services/safety_service.dart';
 import '../../core/services/screen_cache.dart';
 import '../../shared/theme/app_colors.dart';
+import '../arcade/screens/arcade_screen.dart';
+import '../arcade/widgets/game_card.dart';
+import '../dashboard/widgets/home_arcade_grid.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
 import '../../shared/widgets/safety_sheets.dart';
 import '../../shared/widgets/screen_skeleton.dart';
@@ -30,9 +33,12 @@ class LeaderboardScreen extends StatefulWidget {
   /// profile's Ranks tab opens the one you tapped).
   final String initialScope;
 
-  /// Which tab to open on: 0 Region, 1 Challenges, 2 Creators (Creator
-  /// Insights' "Top Creators" card opens 2).
+  /// Which tab to open on: 0 Region, 1 Challenges, 2 Games, 3 Creators (Creator
+  /// Insights' "Top Creators" card opens [creatorsTab]).
   final int initialTab;
+
+  /// The Creators tab's index (it comes after Games).
+  static const creatorsTab = 3;
 
   const LeaderboardScreen({
     super.key,
@@ -55,7 +61,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   late TabController _tabs = _makeTabs(widget.initialTab);
 
   TabController _makeTabs(int index) {
-    final length = _creatorsOn.value ? 3 : 2;
+    final length = _creatorsOn.value ? 4 : 3;
     return TabController(
       length: length,
       vsync: this,
@@ -146,7 +152,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                 children: [
                   _segment('Region', 0),
                   _segment('Challenges', 1),
-                  if (_creatorsOn.value) _segment('Creators', 2),
+                  // Client, 18 Dec 2026: "we will have to add games also on leaderboard".
+                  _segment('Games', 2),
+                  if (_creatorsOn.value) _segment('Creators', 3),
                 ],
               ),
             ),
@@ -157,6 +165,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                 children: [
                   _GlobalBoard(initialScope: widget.initialScope),
                   const _ChallengeCards(),
+                  const _GlobalBoard(key: Key('games-board'), games: true),
                   if (_creatorsOn.value)
                     const _GlobalBoard(
                       key: Key('creators-board'),
@@ -186,10 +195,15 @@ class _GlobalBoard extends StatefulWidget {
   /// Top Creators (ADR 158): creators ranked by players, not Aura.
   final bool creators;
 
+  /// One Arcade game's board (backend ADR 185): players ranked by their best score in the
+  /// game picked here, instead of a region and a time window.
+  final bool games;
+
   const _GlobalBoard({
     super.key,
     this.initialScope = 'global',
     this.creators = false,
+    this.games = false,
   });
 
   @override
@@ -200,12 +214,32 @@ class _GlobalBoardState extends State<_GlobalBoard>
     with AutomaticKeepAliveClientMixin {
   static const _pageSize = 20;
   String get _cacheKey =>
-      widget.creators ? 'leaderboard.creators.v1' : 'leaderboard.global.v2';
+      widget.games
+          ? 'leaderboard.games.$_gameId.v1'
+          : widget.creators
+          ? 'leaderboard.creators.v1'
+          : 'leaderboard.global.v2';
   String _key(String name) =>
-      widget.creators ? 'creators-$name' : 'leaderboard-$name';
+      widget.games
+          ? 'games-$name'
+          : widget.creators
+          ? 'creators-$name'
+          : 'leaderboard-$name';
+
+  /// The game shown on the Games board: today's daily pick to start with, like the Arcade.
+  late String _gameId = (ArcadeScreenPick.of(_boardGames, DateTime.now()) ?? _boardGames.first).id;
+  static final _boardGames = kArcadeGames.where((g) => g.available).toList();
+  GameCardData get _game => _boardGames.firstWhere((g) => g.id == _gameId, orElse: () => _boardGames.first);
 
   Future<GlobalBoardPage> _fetch(int page) =>
-      widget.creators
+      widget.games
+          ? LeaderboardService().fetchArcadeBoard(
+            gameId: _gameId,
+            page: page,
+            limit: _pageSize,
+            search: _search,
+          )
+          : widget.creators
           ? LeaderboardService().fetchCreatorBoard(
             page: page,
             limit: _pageSize,
@@ -251,6 +285,27 @@ class _GlobalBoardState extends State<_GlobalBoard>
 
   bool get _isDefaultView =>
       _search.isEmpty && _period == 'all' && _scope == 'global';
+
+  Future<void> _pickGame() async {
+    final picked = await showLbOptionSheet<String>(
+      context,
+      title: 'Pick a game 🎮',
+      options: [
+        for (final g in arcadeNewestFirst(_boardGames))
+          LbOption(g.id, '🕹️', g.title, g.eyebrow.isEmpty ? g.category : g.eyebrow),
+      ],
+      current: _gameId,
+    );
+    if (picked != null && picked != _gameId) {
+      setState(() {
+        _gameId = picked;
+        _entries.clear();
+        _me = null;
+        _initialLoading = true;
+      });
+      _reload();
+    }
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -421,6 +476,14 @@ class _GlobalBoardState extends State<_GlobalBoard>
             onClear: _clearSearch,
           ),
           const SizedBox(height: 10),
+          if (widget.games)
+            LbSelectorPill(
+              key: Key(_key('game')),
+              emoji: '🕹️',
+              label: _game.title,
+              onTap: _pickGame,
+            )
+          else
           // Client, 26 Nov 2026: pick the region and the time window — no
           // sorting; the board is always ranked by Aura, highest first.
           Row(
@@ -491,6 +554,12 @@ class _GlobalBoardState extends State<_GlobalBoard>
                       'Set it in your profile, then come back 🗺️',
                       icon: Icons.public_rounded,
                     )
+                    : widget.games
+                    ? lbEmpty(
+                      'No scores in ${_game.title} yet',
+                      'Play it and claim #1, no cap 🐐',
+                      icon: Icons.sports_esports_rounded,
+                    )
                     : widget.creators
                     ? lbEmpty(
                       'No creators on the board yet',
@@ -547,7 +616,7 @@ class _GlobalBoardState extends State<_GlobalBoard>
             rank: rank,
             isMe: isMe,
             onTap: isMe ? null : () => _openSafety(e),
-            scoreLabel: widget.creators ? 'players' : 'Aura',
+            scoreLabel: widget.games ? 'best' : widget.creators ? 'players' : 'Aura',
           );
         },
       );
@@ -576,8 +645,8 @@ class _GlobalBoardState extends State<_GlobalBoard>
                     me: me,
                     name: _myName,
                     avatarUrl: _myAvatar,
-                    periodLabel: _periodWord.isEmpty ? 'now' : _periodWord,
-                    scoreLabel: widget.creators ? 'players' : 'Aura',
+                    periodLabel: widget.games ? 'in ${_game.title}' : _periodWord.isEmpty ? 'now' : _periodWord,
+                    scoreLabel: widget.games ? 'best' : widget.creators ? 'players' : 'Aura',
                   ),
                 ),
             ],

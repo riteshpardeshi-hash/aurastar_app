@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../widgets/arcade_game_shell.dart';
+import '../widgets/arcade_demo.dart';
 import '../arcade_scoring.dart';
 
 /// Odd Shade: one tile is a slightly different shade. Find it. The grid grows and the
@@ -93,6 +94,10 @@ class _OddShadeGameState extends State<OddShadeGame> with ArcadeClock {
   Widget build(BuildContext context) {
     final n = _side;
     return ArcadeGameShell(
+      demo: const ArcadeDemo([
+        ArcadeDemoStep.tap(Offset(.64, .42), 'Spot the tile that\'s a shade off'),
+        ArcadeDemoStep.tap(Offset(.36, .58), 'Tap it before the clock runs out'),
+      ]),
       title: 'Odd Shade',
       eyebrow: 'PERCEPTION',
       howTo: 'One tile is a shade off. Tap it. The grid grows, the difference shrinks. Wrong taps cost points.',

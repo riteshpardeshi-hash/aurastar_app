@@ -4,9 +4,23 @@ import 'package:flutter/material.dart';
 
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
+import '../../widgets/arcade_demo.dart';
 import 'sports_common.dart';
 
-/// Car Racing: three lanes. Swipe, or tap the left or right half, to change lane. Dodge the
+/// The lane (0 left, 1 middle, 2 right) a tap at board x lands in: each lane owns the road
+/// up to halfway to its neighbour, and taps past the edges count as the outer lanes.
+int carLaneAt(double x) {
+  const lanes = CarRacingLanes.centres;
+  if (x < (lanes[0] + lanes[1]) / 2) return 0;
+  if (x < (lanes[1] + lanes[2]) / 2) return 1;
+  return 2;
+}
+
+class CarRacingLanes {
+  static const centres = [VBoard.width / 2 - 100, VBoard.width / 2, VBoard.width / 2 + 100];
+}
+
+/// Car Racing: three lanes. Tap a lane to drive into it, or swipe to move one lane. Dodge the
 /// traffic and grab the ⚡ boosts (+20). It keeps getting faster; one crash ends the race.
 /// Points: a metre each, 20 a boost.
 class CarRacingGame extends StatefulWidget {
@@ -37,7 +51,7 @@ class _Boost {
 
 class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProviderStateMixin, WemeTicker {
   static const id = 'car-racing';
-  static const lanes = [VBoard.width / 2 - 100, VBoard.width / 2, VBoard.width / 2 + 100];
+  static const lanes = CarRacingLanes.centres;
   static const _colours = [Color(0xFFF59E0B), Color(0xFF22C55E), Color(0xFF06B6D4), Color(0xFFE11D48), Color(0xFFEEEEEE)];
 
   late final Random _rng = widget.random ?? Random();
@@ -84,8 +98,9 @@ class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProvider
     final p = _vb.toV(raw), from = _swipeFrom ?? p;
     _swipeFrom = null;
     final dx = p.dx - from.dx;
-    final step = dx.abs() > 30 ? dx.sign.toInt() : (p.dx < VBoard.width / 2 ? -1 : 1);
-    _lane = (_lane + step).clamp(0, 2);
+    // A swipe moves one lane; a tap goes straight to the lane under the finger (client,
+    // 18 Dec 2026: "the tap has to be anywhere on the lane, not only adjacent").
+    _lane = dx.abs() > 30 ? (_lane + dx.sign.toInt()).clamp(0, 2) : carLaneAt(p.dx);
   }
 
   @override
@@ -138,15 +153,20 @@ class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProvider
   Widget build(BuildContext context) {
     final score = arcadeAura(id, points);
     return ArcadeGameShell(
+      demo: const ArcadeDemo([
+        ArcadeDemoStep.tap(Offset(.24, .62), 'Tap a lane to drive into it'),
+        ArcadeDemoStep.tap(Offset(.76, .62), 'Any lane, one tap'),
+        ArcadeDemoStep.swipe(Offset(.62, .7), Offset(.38, .7), 'Or swipe to move one lane'),
+      ]),
       title: 'Car Racing',
       eyebrow: 'DODGE',
       howTo:
-          'Swipe or tap left and right to change lanes. Dodge the traffic and grab the ⚡ boosts (+20). It keeps getting faster, and one crash ends the race.',
+          'Tap a lane to drive into it, or swipe left and right. Dodge the traffic and grab the ⚡ boosts (+20). It keeps getting faster, and one crash ends the race.',
       accent: const Color(0xFFF107A3),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${(_dist / 10).floor()}M  ·  $score',
-      message: _phase == ArcadePhase.playing ? '${(_speed / 4).round()} km/h · tap left or right' : 'Floor it',
+      message: _phase == ArcadePhase.playing ? '${(_speed / 4).round()} km/h · tap a lane' : 'Floor it',
       score: score,
       resultLine: '${(_dist / 10).floor()} m · $_boosts boost${_boosts == 1 ? '' : 's'}',
       onBack: widget.onBack,
