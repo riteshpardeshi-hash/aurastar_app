@@ -98,14 +98,27 @@ class PopPalette {
   /// colour to a brighter neighbour on the colour wheel, like the Aura logo's purple → blue.
   /// Both ends hold white text at 4.5:1.
   static List<Color> candyOf(Color c) {
-    final hsl = HSLColor.fromColor(c);
-    final partner = hsl
-        .withHue((hsl.hue + 42) % 360)
-        .withSaturation((hsl.saturation + .12).clamp(0.0, 1.0))
-        .withLightness((hsl.lightness + .08).clamp(0.0, 1.0))
-        .toColor();
-    return [readable(Color.lerp(c, Colors.white, .1)!), readable(partner)];
+    final partner = _candyPartners[c.toARGB32()] ??
+        HSLColor.fromColor(c)
+            .withHue((HSLColor.fromColor(c).hue + 322) % 360)
+            .withSaturation((HSLColor.fromColor(c).saturation + .12).clamp(0.0, 1.0))
+            .toColor();
+    return [readable(c), readable(partner)];
   }
+
+  /// Each card colour's partner, picked by hand so no gradient ends in a muddy olive or brown
+  /// (a plain hue shift took orange and lime there on the phone): each runs toward the purples,
+  /// blues and pinks of the Aura logo.
+  static const _candyPartners = <int, Color>{
+    0xFFDB2777: Color(0xFF7C3AED), // pink → violet
+    0xFF047857: Color(0xFF0E7490), // green → deep cyan
+    0xFFC2410C: Color(0xFFBE185D), // orange → rose
+    0xFF0369A1: Color(0xFF6D28D9), // blue → violet
+    0xFF6D28D9: Color(0xFF1D4ED8), // violet → blue
+    0xFF4D7C0F: Color(0xFF047857), // lime → green
+    0xFFB91C1C: Color(0xFFA21CAF), // red → fuchsia
+    0xFF0F766E: Color(0xFF1D4ED8), // teal → blue
+  };
 
   /// The darker shade under a card (its 3D edge).
   static Color edgeOf(Color c) => Color.lerp(c, Colors.black, .38)!;

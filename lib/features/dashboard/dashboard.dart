@@ -1774,7 +1774,7 @@ class _DashboardState extends State<Dashboard> {
           builder: (context, snap) {
             final progress = snap.data?.normalized() ?? const ArcadeProgress();
             return SizedBox(
-              height: 212,
+              height: 196,
               child: ListView.separated(
                 key: const Key('home-arcade-games'),
                 scrollDirection: Axis.horizontal,

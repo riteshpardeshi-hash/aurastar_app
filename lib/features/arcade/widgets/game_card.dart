@@ -545,6 +545,8 @@ class GameCard extends StatelessWidget {
                   boxShadow: [BoxShadow(color: PopPalette.edgeOf(ac), offset: const Offset(0, 6))],
                 ),
                 child: Column(
+                  // Only as tall as its content: in Home's row the card has room to spare.
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     AspectRatio(
