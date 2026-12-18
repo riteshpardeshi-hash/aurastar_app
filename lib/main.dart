@@ -20,6 +20,10 @@ import 'core/services/crash_reporter.dart';
 import 'core/services/challenges_service.dart';
 import 'core/services/creator_page_service.dart';
 import 'core/services/founders_link.dart';
+import 'features/season/season_service.dart';
+import 'features/squads/squad_link.dart';
+import 'features/squads/squad_sheets.dart';
+import 'core/services/android_update.dart';
 import 'features/creator/screens/create_creator_profile_screen.dart';
 import 'features/creator/screens/founder_creator_screen.dart';
 import 'core/utils/deep_link_validation.dart';
@@ -68,6 +72,9 @@ void main() async {
   runApp(const MyApp());
 }
 
+/// The app's one ScaffoldMessenger (snackbars from anywhere, e.g. the Android update ready).
+final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
@@ -77,7 +84,6 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
-  final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
   final _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
   StreamSubscription<void>? _sessionExpiredSub;
@@ -102,8 +108,13 @@ class _MyAppState extends State<MyApp> {
     // Admin feature switches (coupons on/off, backend ADR 119): on launch, and again
     // whenever the app comes back to the foreground.
     AppConfigService.instance.init();
+    // The season config (Christmas edition, ADR 049): festive layer, 12 Days, seasonal games.
+    SeasonService.instance.init();
     _lifecycle = AppLifecycleListener(
-      onResume: () => AppConfigService.instance.refresh(),
+      onResume: () {
+        AppConfigService.instance.refresh();
+        SeasonService.instance.load();
+      },
     );
   }
 
@@ -204,6 +215,10 @@ class _MyAppState extends State<MyApp> {
       await _openFoundersLink(uri);
       return;
     }
+    if (SquadLink.isSquadLink(uri)) {
+      await _openSquadLink(uri);
+      return;
+    }
     final segments = uri.pathSegments;
     AnalyticsService().logDeepLinkOpen(target: segments[0], id: segments[1]);
 
@@ -260,6 +275,26 @@ class _MyAppState extends State<MyApp> {
     _navigatorKey.currentState?.push(MaterialPageRoute(
       builder: (_) => isCreator ? const FounderCreatorScreen() : const CreateCreatorProfileScreen(),
     ));
+  }
+
+  /// A squad invite (ADR 049). Signed in: the join sheet with the code filled in. Signed out:
+  /// the code waits and Home opens the sheet after sign-in.
+  Future<void> _openSquadLink(Uri uri) async {
+    final code = SquadLink.codeFrom(uri);
+    AnalyticsService().logDeepLinkOpen(target: 'squad', id: code ?? '');
+    if (code == null) {
+      _showLinkError();
+      return;
+    }
+    if (!await ApiClient().isLoggedIn()) {
+      await SquadLink.remember(code);
+      return;
+    }
+    await BootGate.done.timeout(const Duration(seconds: 20), onTimeout: () {});
+    if (!mounted) return;
+    final overlayContext = _navigatorKey.currentState?.overlay?.context;
+    if (overlayContext == null || !overlayContext.mounted) return;
+    await showJoinSquadSheet(overlayContext, code: code);
   }
 
   void _showLinkError() {
@@ -371,8 +406,14 @@ class _BootScreenState extends State<_BootScreen> {
     }
     if (version.status == AppVersionStatus.softUpdate) {
       _setStep('showing update prompt');
-      await _showSoftUpdateDialog(version.storeUrl);
+      // Android from Play: Play's own flexible update downloads in the background while they
+      // play, then offers a restart. iPhone, or no Play update: our prompt as before.
+      final flexible = await AndroidInAppUpdate.startFlexible(onDownloaded: _offerRestartForUpdate);
       if (!mounted) return;
+      if (!flexible) {
+        await _showSoftUpdateDialog(version.storeUrl);
+        if (!mounted) return;
+      }
     } else if (version.whatsNew.isNotEmpty) {
       _setStep('showing what\'s new');
       await showWhatsNewSheet(context, version.whatsNew);
@@ -490,6 +531,18 @@ class _BootScreenState extends State<_BootScreen> {
   }
 
   static const _lastSeenBuildKey = 'app.lastSeenBuild';
+
+  /// Play finished downloading the flexible update: offer the restart that installs it.
+  static void _offerRestartForUpdate() {
+    _scaffoldMessengerKey.currentState?.showSnackBar(
+      const SnackBar(
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(days: 1),
+        content: Text('Update downloaded 🔥 Restart to get it.'),
+        action: SnackBarAction(label: 'Restart', onPressed: AndroidInAppUpdate.completeUpdate),
+      ),
+    );
+  }
 
   void _showForceUpdateDialog(String storeUrl) {
     showDialog<void>(

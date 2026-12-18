@@ -40,6 +40,8 @@ dependencies:
   flutter_cache_manager: ^3.4.1
   firebase_crashlytics: ^4.3.10
   visibility_detector: ^0.4.0+2
+  in_app_review: ^2.0.12
+  in_app_update: ^5.0.0
 
 dev_dependencies:
   flutter_test:

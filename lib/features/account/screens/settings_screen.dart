@@ -17,6 +17,7 @@ import '../../auth/screens/city_interests_screen.dart';
 import '../../auth/screens/interests_screen.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../core/utils/share_origin.dart';
+import '../../season/season_service.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -90,6 +91,8 @@ class SettingsScreen extends StatelessWidget {
           ),
           // Apple 5.1.2 (backend ADR 129): give or withdraw leaderboard consent any time.
           const LeaderboardConsentTile(),
+          // Christmas edition (ADR 049): snow, sleigh, elf and the Santa hat can be turned off.
+          const FestiveEffectsTile(),
           _tile(
             context,
             icon: Icons.block_rounded,
@@ -755,6 +758,46 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                   fontWeight: FontWeight.bold)),
         ),
       ],
+    );
+  }
+}
+
+
+/// "Festive effects": the season's snow, sleigh, elf and Santa hat (ADR 049). On by default;
+/// the phone's reduced-motion setting turns them off too, whatever this says.
+class FestiveEffectsTile extends StatelessWidget {
+  const FestiveEffectsTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final service = SeasonService.instance;
+    return ValueListenableBuilder<bool>(
+      valueListenable: service.festiveEffects,
+      builder: (context, on, _) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white10),
+        ),
+        child: Material(
+          color: const Color(0xFF0E0E20),
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: SwitchListTile(
+            key: const Key('settings-festive-effects'),
+            value: on,
+            onChanged: service.setFestiveEffects,
+            activeThumbColor: Colors.white,
+            activeTrackColor: AppColors.accent,
+            secondary: const Icon(Icons.ac_unit_rounded, color: Colors.white, size: 22),
+            title: const Text('Festive effects', style: TextStyle(color: Colors.white, fontSize: 15)),
+            subtitle: const Text(
+              'Snow, the sleigh, the elf and the Santa hat',
+              style: TextStyle(color: Colors.white38, fontSize: 12),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
