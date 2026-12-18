@@ -15,6 +15,7 @@ import '../dashboard/widgets/home_arcade_grid.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
 import '../../shared/widgets/safety_sheets.dart';
 import '../../shared/widgets/screen_skeleton.dart';
+import '../squads/squads_tab.dart';
 import 'screens/challenge_leaderboard_screen.dart';
 import 'widgets/leaderboard_widgets.dart';
 
@@ -33,12 +34,15 @@ class LeaderboardScreen extends StatefulWidget {
   /// profile's Ranks tab opens the one you tapped).
   final String initialScope;
 
-  /// Which tab to open on: 0 Region, 1 Challenges, 2 Games, 3 Creators (Creator
+  /// Which tab to open on: 0 Region, 1 Challenges, 2 Games, 3 Squads, 4 Creators (Creator
   /// Insights' "Top Creators" card opens [creatorsTab]).
   final int initialTab;
 
-  /// The Creators tab's index (it comes after Games).
-  static const creatorsTab = 3;
+  /// The Squads tab's index (Christmas edition, ADR 049: after Games, before Creators).
+  static const squadsTab = 3;
+
+  /// The Creators tab's index (it comes last, after Squads).
+  static const creatorsTab = 4;
 
   const LeaderboardScreen({
     super.key,
@@ -61,7 +65,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   late TabController _tabs = _makeTabs(widget.initialTab);
 
   TabController _makeTabs(int index) {
-    final length = _creatorsOn.value ? 4 : 3;
+    final length = _creatorsOn.value ? 5 : 4;
     return TabController(
       length: length,
       vsync: this,
@@ -100,13 +104,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             color: on ? const Color(0xFFF4F1FF) : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: on ? const Color(0xFF120C22) : AppColors.textMuted,
-              fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-              fontSize: 13,
+          // Five tabs since Squads (ADR 049): a long label shrinks rather than wraps.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: TextStyle(
+                color: on ? const Color(0xFF120C22) : AppColors.textMuted,
+                fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                fontSize: 13,
+              ),
             ),
           ),
         ),
@@ -154,7 +163,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                   _segment('Challenges', 1),
                   // Client, 18 Dec 2026: "we will have to add games also on leaderboard".
                   _segment('Games', 2),
-                  if (_creatorsOn.value) _segment('Creators', 3),
+                  // Christmas edition (ADR 049): friends' squads, year-round.
+                  _segment('Squads', LeaderboardScreen.squadsTab),
+                  if (_creatorsOn.value) _segment('Creators', LeaderboardScreen.creatorsTab),
                 ],
               ),
             ),
@@ -166,6 +177,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                   _GlobalBoard(initialScope: widget.initialScope),
                   const _ChallengeCards(),
                   const _GlobalBoard(key: Key('games-board'), games: true),
+                  const SquadsTab(key: Key('squads-board')),
                   if (_creatorsOn.value)
                     const _GlobalBoard(
                       key: Key('creators-board'),
@@ -228,7 +240,8 @@ class _GlobalBoardState extends State<_GlobalBoard>
 
   /// The game shown on the Games board: today's daily pick to start with, like the Arcade.
   late String _gameId = (ArcadeScreenPick.of(_boardGames, DateTime.now()) ?? _boardGames.first).id;
-  static final _boardGames = kArcadeGames.where((g) => g.available).toList();
+  // The games listed now (seasonal games only while their season is on).
+  static List<GameCardData> get _boardGames => arcadeListedGames;
   GameCardData get _game => _boardGames.firstWhere((g) => g.id == _gameId, orElse: () => _boardGames.first);
 
   Future<GlobalBoardPage> _fetch(int page) =>

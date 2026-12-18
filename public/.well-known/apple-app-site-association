@@ -19,6 +19,10 @@
             "comment": "Opens referral handler in the Aura app"
           },
           {
+            "/": "/s/*",
+            "comment": "Squad invite: opens the join sheet in the Aura app"
+          },
+          {
             "/": "/founders",
             "comment": "Opens the Founding Creator flow in the Aura app"
           },

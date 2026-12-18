@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Join my squad · Aura Arena</title>
+  <meta name="description" content="You've been invited to a squad on Aura Arena: your own leaderboard with friends, squad matches and prizes.">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-itunes-app" content="app-id=6784201486, app-argument=https://aura-app-efae1.web.app/s">
+  <style>
+@font-face { font-family: "Clash Display"; src: url("/founders/assets/ClashDisplay-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("/founders/assets/SpaceGrotesk-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("/founders/assets/SpaceGrotesk-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+:root {
+  --page: #000; --panel: #12101c; --raised: #1c1830; --line: rgba(255,255,255,.08);
+  --ink: #f7f5ff; --mute: #a8a2c2; --lilac: #c4a6ff; --purple: #7b2cbf;
+  --pine: #1f8a5b; --berry: #e0314b; --gold: #f5c451;
+  --display: "Clash Display", system-ui, sans-serif; --body: "Space Grotesk", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root { --page: #f6f1e7; --panel: #fffcf6; --raised: #f0e8d8; --line: rgba(31,29,26,.1);
+    --ink: #1f1d1a; --mute: #5f5a52; --lilac: #6a21a8; --purple: #6a21a8; --pine: #17714a; --berry: #c0223a; --gold: #a86f00; }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { caret-color: transparent; -webkit-text-size-adjust: 100%; }
+body { background: var(--page); color: var(--ink); font: 400 16px/1.5 var(--body); min-height: 100vh;
+  display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.card { width: min(400px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 32px; padding: 28px 22px; text-align: center; user-select: none; }
+.brand { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 18px; }
+.brand img { width: 34px; height: 34px; border-radius: 10px; }
+.brand span { font: 600 15px var(--display); letter-spacing: .2px; }
+.tag { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--berry); color: #fff; font: 600 12px var(--display); letter-spacing: .6px; margin-bottom: 12px; }
+h1 { font: 600 clamp(28px, 8vw, 36px)/1.05 var(--display); margin-bottom: 8px; overflow-wrap: anywhere; }
+.sub { color: var(--mute); margin-bottom: 20px; }
+.code { border: 2px dashed var(--lilac); border-radius: 20px; padding: 14px; margin-bottom: 8px; background: var(--raised); }
+.code .label { color: var(--mute); font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; }
+.code .value { font: 600 30px var(--display); letter-spacing: 3px; margin: 2px 0 8px; }
+.copy { border: 0; border-radius: 999px; padding: 8px 18px; background: var(--purple); color: #fff; font: 500 14px var(--body); cursor: pointer; }
+.copy.done { background: var(--pine); }
+.hint { color: var(--mute); font-size: 13px; margin: 10px 0 22px; }
+.store { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 999px; margin-bottom: 10px;
+  font: 500 16px var(--body); text-decoration: none; cursor: pointer; }
+.primary { background: var(--ink); color: var(--page); }
+.secondary { background: var(--raised); color: var(--ink); border: 1px solid var(--line); }
+.prizes { display: flex; justify-content: space-between; gap: 6px; font-size: 13.5px; margin-bottom: 20px; padding: 12px 14px; border-radius: 18px; background: var(--raised); }
+.prizes b { color: var(--gold); }
+.hidden { display: none !important; }
+:focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand"><img src="/founders/assets/logo.png" alt=""><span>Aura Arena</span></div>
+    <div class="tag">🎄 SQUAD INVITE</div>
+    <h1 id="name">Join my squad</h1>
+    <p class="sub" id="sub">Your own leaderboard with friends. Farm aura together, and the top 3 win prizes.</p>
+    <div class="prizes" aria-label="Squad prizes"><span><b>#1</b> 500 Aura</span><span><b>#2</b> 250</span><span><b>#3</b> 100</span></div>
+    <div class="code" id="codebox">
+      <div class="label">Squad code</div>
+      <div class="value" id="code">——</div>
+      <button class="copy" id="copy" type="button">Copy code</button>
+    </div>
+    <p class="hint">Got the app? Open it and the squad is right there. New here? Get the app, sign up, then tap Join a squad and paste the code.</p>
+    <a class="store primary hidden" id="open" href="#">Open in the app</a>
+    <a class="store secondary" data-store="android" href="https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp&amp;referrer=utm_source%3Dsquad_link">Get it on Google Play</a>
+    <a class="store secondary" data-store="ios" href="https://apps.apple.com/app/id6784201486">Get it on the App Store</a>
+  </main>
+  <script>
+  (function () {
+    // /s/CODE: the squad's code (AAA-AAAA, no 0/O/1/I). The preview comes from the public
+    // GET /squads/by-code/:code; without it the page still works with the code alone.
+    var API = 'https://backend.auraarenaplay.com/api/v1';
+    var parts = location.pathname.split('/').filter(Boolean);
+    var raw = (parts[0] === 's' && parts[1] ? decodeURIComponent(parts[1]) : '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    var code = raw.length === 7 ? raw.slice(0, 3) + '-' + raw.slice(3) : '';
+    var valid = /^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{4}$/.test(code);
+    if (!valid) {
+      document.getElementById('codebox').classList.add('hidden');
+      document.getElementById('sub').textContent = "This invite link looks broken. Ask your friend to send it again.";
+    } else {
+      document.getElementById('code').textContent = code;
+      document.getElementById('copy').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(code).then(function () {
+          btn.textContent = 'Copied'; btn.classList.add('done');
+          setTimeout(function () { btn.textContent = 'Copy code'; btn.classList.remove('done'); }, 2000);
+        });
+      });
+      document.querySelectorAll('a[data-store="android"]').forEach(function (a) {
+        a.href = 'https://play.google.com/store/apps/details?id=com.onadsgroup.auraapp&referrer=' +
+          encodeURIComponent('utm_source=squad_link&squad=' + code);
+      });
+      fetch(API + '/squads/by-code/' + encodeURIComponent(code)).then(function (r) { return r.ok ? r.json() : null; }).then(function (body) {
+        var d = body && body.data;
+        if (!d || !d.name) return;
+        document.getElementById('name').textContent = d.name;
+        document.title = 'Join ' + d.name + ' · Aura Arena';
+        var who = d.ownerName ? d.ownerName + ' invited you. ' : '';
+        document.getElementById('sub').textContent = who + d.members + ' of 8 in the squad. Farm aura together, and the top 3 win prizes.';
+      }).catch(function () {});
+    }
+    // Already have the app? An Android intent link opens it (or Play), and the iPhone Smart
+    // App Banner carries this page's link; both open the join sheet with the code.
+    var appPath = 'aura-app-efae1.web.app/s/' + (valid ? code : '');
+    var open = document.getElementById('open');
+    open.href = 'intent://' + appPath + '#Intent;scheme=https;package=com.onadsgroup.auraapp;end';
+    var banner = document.querySelector('meta[name="apple-itunes-app"]');
+    if (banner) banner.setAttribute('content', 'app-id=6784201486, app-argument=https://' + appPath);
+    var ua = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(ua), isAndroid = /Android/.test(ua);
+    if (isAndroid) {
+      document.querySelectorAll('[data-store="ios"]').forEach(function (a) { a.classList.add('hidden'); });
+      if (valid) open.classList.remove('hidden');
+    } else if (isIOS) {
+      document.querySelectorAll('[data-store="android"]').forEach(function (a) { a.classList.add('hidden'); });
+      document.querySelectorAll('[data-store="ios"]').forEach(function (a) { a.classList.remove('secondary'); a.classList.add('primary'); });
+    }
+  })();
+  </script>
+</body>
+</html>
