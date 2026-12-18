@@ -13,7 +13,8 @@ import '../ai_ads/ai_ads_fake_backend.dart';
 // ADR 185), with search and your own standing; no sort, like every Aura Farmers board.
 void main() {
   late FakeAiAdsBackend backend;
-  final games = kArcadeGames.where((g) => g.available).toList();
+  // The games listed now (the Christmas games only while their season is on, ADR 049).
+  final games = arcadeListedGames;
   final today = ArcadeScreenPick.of(games, DateTime.now())!;
 
   Map<String, dynamic> row(String id, String name, int best, int rank) => {

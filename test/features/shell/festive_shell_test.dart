@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aura_app/core/services/api_client.dart';
 import 'package:aura_app/core/services/screen_cache.dart';
 import 'package:aura_app/features/account/screens/my_account_screen.dart';
+import 'package:aura_app/features/dashboard/dashboard.dart';
 import 'package:aura_app/features/leaderboard/leaderboard_screen.dart';
 import 'package:aura_app/features/season/season_config.dart';
 import 'package:aura_app/features/season/season_service.dart';
@@ -95,6 +96,22 @@ void main() {
     await pumpShell(tester);
     expect(find.byKey(const Key('festive-snow')), findsNothing);
     expect(find.byKey(const Key('nav-home-santa-hat')), findsNothing);
+  });
+
+  testWidgets('the season switching on after launch keeps the tabs (no rebuild, no re-fetch)', (tester) async {
+    SeasonService.instance.debugSet(SeasonConfig.off);
+    await pumpShell(tester);
+    final home = tester.state(find.byType(Dashboard));
+    final board = tester.state(find.byType(LeaderboardScreen, skipOffstage: false));
+    SeasonService.instance.debugSet(season);
+    await tester.pump();
+    expect(find.byKey(const Key('festive-snow')), findsOneWidget);
+    expect(identical(tester.state(find.byType(Dashboard)), home), isTrue, reason: 'Home kept its state');
+    expect(identical(tester.state(find.byType(LeaderboardScreen, skipOffstage: false)), board), isTrue);
+    SeasonService.instance.debugSet(SeasonConfig.off);
+    await tester.pump();
+    expect(identical(tester.state(find.byType(Dashboard)), home), isTrue, reason: 'and when it ends');
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the wearer\'s frame shows on the nav\'s profile avatar', (tester) async {

@@ -47,7 +47,9 @@ class FestiveOverlay extends StatelessWidget {
         valueListenable: service.festiveEffects,
         builder: (context, switchOn, _) {
           final flags = festiveFlags(season: season, switchOn: switchOn, reduceMotion: reduceMotion);
-          if (!flags.any) return child;
+          // Always the same Stack around [child], festive or not: the season loading (or the
+          // switch flipping) must never re-parent the shell's tabs, which would rebuild them
+          // and lose their state.
           return Stack(
             children: [
               Positioned.fill(child: child),
