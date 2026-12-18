@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aura_app/core/services/api_client.dart';
 import 'package:aura_app/features/arcade/screens/arcade_screen.dart';
 import 'package:aura_app/features/dashboard/dashboard.dart';
+import 'package:aura_app/features/dashboard/widgets/home_arcade_grid.dart';
 import 'package:aura_app/features/dashboard/widgets/home_jump_index.dart';
 import 'package:aura_app/features/arcade/widgets/game_card.dart';
 
@@ -174,5 +175,68 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(ArcadeScreen), findsOneWidget);
+  });
+
+  // Client via Ritesh, 18 Dec 2026: under the buttons (which stay as they are) the page goes
+  // Aura Arcade, the banner, Trending, Top Creators, Brands, then the rest, More last.
+  testWidgets('Home\'s sections run in Ritesh\'s 18 Dec order', (tester) async {
+    mockBackend(challenges: someChallenges);
+    await pumpHome(tester);
+    expect(shortcutIds(tester), ['challenges', 'arcade', 'creators', 'trending', 'more', 'offers'],
+        reason: 'the buttons keep their order');
+    // Where each button scrolls Home to: the page order, even for sections not built yet.
+    final scroll = tester.widget<CustomScrollView>(find.byType(CustomScrollView).first).controller!;
+    Future<double> offsetOf(String id) async {
+      // From the top each time, with the grid's shortcut.
+      scroll.jumpTo(0);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byKey(Key('home-shortcut-$id')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 100));
+      return scroll.offset;
+    }
+
+    final arcade = await offsetOf('arcade');
+    final trending = await offsetOf('trending');
+    final creators = await offsetOf('creators');
+    final challenges = await offsetOf('challenges');
+    expect(arcade, lessThan(trending), reason: 'the Arcade leads');
+    expect(trending, lessThan(creators), reason: 'then Trending, then Top Creators');
+    expect(creators, lessThan(challenges), reason: 'Brands and Challenges come after');
+  });
+
+  testWidgets('the pinned bar highlights the section on screen, whatever the page order', (tester) async {
+    mockBackend(challenges: someChallenges);
+    await pumpHome(tester);
+
+    await tester.tap(find.byKey(const Key('home-shortcut-trending')));
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(jumpBar(tester).activeId, 'trending');
+
+    // Arcade is now above Trending on the page but after it in the buttons: jumping back up to it
+    // must light Arcade, not stay on the last button passed.
+    await tester.tap(find.byKey(const Key('home-jump-arcade')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(jumpBar(tester).activeId, 'arcade');
+  });
+
+  testWidgets('Home shows the Arcade\'s own game cards, and one opens that game', (tester) async {
+    mockBackend(challenges: someChallenges);
+    await pumpHome(tester);
+    final first = homeArcadeGames(kArcadeGames).first;
+    final card = find.byKey(Key('home-arcade-game-${first.id}'));
+    expect(card, findsOneWidget);
+    expect(tester.widget(card), isA<GameCard>());
+
+    await tester.tap(card);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final arcade = tester.widget<ArcadeScreen>(find.byType(ArcadeScreen));
+    expect(arcade.initialGameId, first.id);
   });
 }

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'arcade_demo.dart';
+
 /// The screen every Aura Arcade game shares (7 Dec 2026, when the arcade went from 6 games to
 /// 16): the BACK / status / BEST bar, the title and live message, the game's own board, then
 /// "how to play" before a run, the score after it, and the START / PLAY AGAIN button. A game
@@ -41,6 +43,9 @@ class ArcadeGameShell extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onStart;
 
+  /// A finger showing the gesture over the board before a run (see arcade_demo.dart).
+  final ArcadeDemo? demo;
+
   const ArcadeGameShell({
     super.key,
     required this.title,
@@ -56,6 +61,7 @@ class ArcadeGameShell extends StatelessWidget {
     required this.resultLine,
     required this.onBack,
     required this.onStart,
+    this.demo,
   });
 
   static const _label = TextStyle(
@@ -121,7 +127,16 @@ class ArcadeGameShell extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Expanded(child: Center(child: board)),
+              Expanded(
+                child: phase == ArcadePhase.intro && demo != null
+                    ? Stack(
+                        children: [
+                          Positioned.fill(child: Center(child: board)),
+                          Positioned.fill(child: ArcadeDemoOverlay(demo: demo!, accent: accent)),
+                        ],
+                      )
+                    : Center(child: board),
+              ),
               const SizedBox(height: 14),
               if (phase == ArcadePhase.intro) ...[
                 const Text(

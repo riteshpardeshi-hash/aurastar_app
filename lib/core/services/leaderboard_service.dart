@@ -44,6 +44,32 @@ class LeaderboardService {
     return GlobalBoardPage.fromData(data, list);
   }
 
+  /// One Arcade game's board (backend ADR 185): players ranked by their best score in
+  /// [gameId], highest first, ties to whoever got there first. `me` is the viewer's own row
+  /// (null with no score in that game). Search runs on the server; there's no sort.
+  Future<GlobalBoardPage> fetchArcadeBoard({
+    required String gameId,
+    int page = 1,
+    int limit = 20,
+    String search = '',
+  }) async {
+    final q = Uri(
+      queryParameters: {
+        'gameId': gameId,
+        'page': '$page',
+        'limit': '$limit',
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+      },
+    ).query;
+    final res = await _client.get('/arcade/leaderboard?$q', auth: true);
+    if (res['status'] != 'success') {
+      throw Exception(res['message'] ?? 'Arcade leaderboard failed');
+    }
+    final data = res['data'] as Map<String, dynamic>? ?? {};
+    final list = (data['responses'] as List? ?? []).cast<Map<String, dynamic>>();
+    return GlobalBoardPage.fromData(data, list);
+  }
+
   /// Top Creators (backend ADR 158): creators ranked by players — one per
   /// unique player per challenge — with region scope, period and search.
   /// Entries carry `isFounder`. Throws on a network/server error.

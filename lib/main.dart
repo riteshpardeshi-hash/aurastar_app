@@ -8,7 +8,9 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:app_links/app_links.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'core/app_build.dart';
 import 'core/globals.dart';
+import 'shared/widgets/whats_new_sheet.dart';
 import 'core/services/analytics_service.dart';
 import 'core/services/api_client.dart';
 import 'core/services/app_config_service.dart';
@@ -326,11 +328,7 @@ class _BootScreen extends StatefulWidget {
   State<_BootScreen> createState() => _BootScreenState();
 }
 
-enum _VersionStatus { ok, softUpdate, forceUpdate }
-
 class _BootScreenState extends State<_BootScreen> {
-  static const _currentBuild = 12;
-
   final _bootStopwatch = Stopwatch()..start();
   String _bootStep = 'starting';
   Timer? _diagTicker;
@@ -366,14 +364,18 @@ class _BootScreenState extends State<_BootScreen> {
     final version = await _checkVersion();
     if (!mounted) return;
 
-    if (version.status == _VersionStatus.forceUpdate) {
+    if (version.status == AppVersionStatus.forceUpdate) {
       _setStep('force update required');
       _showForceUpdateDialog(version.storeUrl);
       return; // Stay put — the force-update dialog blocks further progress.
     }
-    if (version.status == _VersionStatus.softUpdate) {
+    if (version.status == AppVersionStatus.softUpdate) {
       _setStep('showing update prompt');
       await _showSoftUpdateDialog(version.storeUrl);
+      if (!mounted) return;
+    } else if (version.whatsNew.isNotEmpty) {
+      _setStep('showing what\'s new');
+      await showWhatsNewSheet(context, version.whatsNew);
       if (!mounted) return;
     }
 
@@ -453,30 +455,41 @@ class _BootScreenState extends State<_BootScreen> {
     return const ProfileSetupScreen();
   }
 
-  Future<({_VersionStatus status, String storeUrl})> _checkVersion() async {
+  Future<({AppVersionStatus status, String storeUrl, List<String> whatsNew})> _checkVersion() async {
     try {
       final doc = await FirebaseFirestore.instance
           .collection('appConfig')
           .doc('version')
           .get()
           .timeout(const Duration(seconds: 3));
-      if (!doc.exists) return (status: _VersionStatus.ok, storeUrl: '');
+      if (!doc.exists) return (status: AppVersionStatus.ok, storeUrl: '', whatsNew: const <String>[]);
       final data = doc.data()!;
-      final minBuild = (data['minBuildNumber'] as num?)?.toInt() ?? 0;
-      final recBuild = (data['recommendedBuildNumber'] as num?)?.toInt() ?? 0;
       final storeUrl = Platform.isIOS
           ? (data['iosStoreUrl'] as String? ?? 'https://apps.apple.com/')
           : (data['androidStoreUrl'] as String? ?? 'https://play.google.com/');
-      if (_currentBuild < minBuild) {
-        return (status: _VersionStatus.forceUpdate, storeUrl: storeUrl);
-      } else if (_currentBuild < recBuild) {
-        return (status: _VersionStatus.softUpdate, storeUrl: storeUrl);
-      }
-      return (status: _VersionStatus.ok, storeUrl: storeUrl);
+      final status = appVersionStatus(
+        kAppBuildNumber,
+        minBuild: (data['minBuildNumber'] as num?)?.toInt() ?? 0,
+        recommendedBuild: (data['recommendedBuildNumber'] as num?)?.toInt() ?? 0,
+      );
+      // "What's new" once after an update: the notes in appConfig/version are written for
+      // one build (whatsNewBuild); the last build opened on this phone is kept locally.
+      final prefs = await SharedPreferences.getInstance();
+      final lastSeen = prefs.getInt(_lastSeenBuildKey);
+      final whatsNew = whatsNewToShow(
+        build: kAppBuildNumber,
+        lastSeenBuild: lastSeen,
+        notesBuild: (data['whatsNewBuild'] as num?)?.toInt(),
+        notes: [for (final n in (data['whatsNew'] as List?) ?? const []) '$n'],
+      );
+      if (lastSeen != kAppBuildNumber) await prefs.setInt(_lastSeenBuildKey, kAppBuildNumber);
+      return (status: status, storeUrl: storeUrl, whatsNew: whatsNew);
     } catch (_) {
-      return (status: _VersionStatus.ok, storeUrl: '');
+      return (status: AppVersionStatus.ok, storeUrl: '', whatsNew: const <String>[]);
     }
   }
+
+  static const _lastSeenBuildKey = 'app.lastSeenBuild';
 
   void _showForceUpdateDialog(String storeUrl) {
     showDialog<void>(
@@ -519,11 +532,11 @@ class _BootScreenState extends State<_BootScreen> {
         backgroundColor: const Color(0xFF100A20),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
-          'Update Available',
+          'New update dropped 🔥',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
         ),
         content: const Text(
-          'A new version of Aura Arena is available with improvements and new features.',
+          'A fresh version of Aura Arena is out, with new stuff and fixes. Update to get it.',
           style: TextStyle(color: AppColors.textMuted, height: 1.5),
         ),
         actions: [

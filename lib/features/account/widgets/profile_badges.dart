@@ -96,6 +96,17 @@ class BadgeHex extends StatelessWidget {
             '${badge.current}/${badge.target}',
             style: const TextStyle(color: AppColors.textFaint, fontSize: 9),
           ),
+          // What the badge pays, so a locked badge shows what's at stake.
+          if (badge.auraEarned > 0)
+            Text(
+              '+${badge.auraEarned} Aura',
+              key: Key('badge-reward-${badge.title}'),
+              style: TextStyle(
+                color: galaxyLilac.withValues(alpha: 0.85),
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
         ],
       ],
     );
@@ -139,8 +150,9 @@ ProfileBadge? nextBadge(List<ProfileBadge> all) {
 /// Every badge, grouped (opened from "See all").
 Future<void> showAllBadgesSheet(
   BuildContext context,
-  List<ProfileBadge> badges,
-) {
+  List<ProfileBadge> badges, {
+  int? auraPerFriend,
+}) {
   Widget group(String title, String hint, String key) {
     final list = badges.where((b) => b.group == key).toList();
     if (list.isEmpty) return const SizedBox.shrink();
@@ -224,9 +236,13 @@ Future<void> showAllBadgesSheet(
                     'Post challenge videos to unlock these.',
                     'challenges',
                   ),
+                  // How much a referral is worth (client, 18 Dec 2026: "how many bonus auras
+                  // for referrals that are accepted?"): the per-friend Aura, then each badge's.
                   group(
                     'SQUAD',
-                    'Friends who join with your invite code count here.',
+                    auraPerFriend != null && auraPerFriend > 0
+                        ? 'Every friend who joins with your invite code gets you +$auraPerFriend Aura, and these badges add more.'
+                        : 'Friends who join with your invite code count here.',
                     'squad',
                   ),
                   if (next != null) ...[

@@ -318,7 +318,7 @@ void main() {
     await settle(tester);
     expect(
       tester.widget<LeaderboardScreen>(find.byType(LeaderboardScreen)).initialTab,
-      2,
+      LeaderboardScreen.creatorsTab,
     );
   });
 

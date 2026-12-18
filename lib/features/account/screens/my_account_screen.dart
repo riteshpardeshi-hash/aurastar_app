@@ -1,4 +1,5 @@
 import '../../../core/services/analytics_service.dart';
+import '../../arcade/widgets/game_card.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../../core/services/badges_service.dart';
@@ -606,7 +607,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
             : 'https://aura-app-efae1.web.app/ref/$code';
     final handle = _handle.isEmpty ? '' : ' (@$_handle)';
     Share.share(
-      '✦ Come farm aura with me$handle on Aura Arena — copy viral challenges, get scored by AI, win real rewards.\n\n'
+      '✦ Come farm aura with me$handle on Aura Arena — play ${kArcadeGames.where((g) => g.available).length} games in the Aura Arcade, copy viral challenges, get scored by AI, win real rewards.\n\n'
       '${code.isEmpty ? '' : 'Use my code: $code\n\n'}'
       '👉 $link',
       sharePositionOrigin: shareOrigin(context),
@@ -1986,11 +1987,11 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
         'Badges 🏅',
         trailing: '$earned of ${badges.length} · See all ›',
         trailingKey: const Key('profile-badges-see-all'),
-        onTrailingTap: () => showAllBadgesSheet(context, badges),
+        onTrailingTap: () => showAllBadgesSheet(context, badges, auraPerFriend: _perFriendAura),
       ),
       _hint('Hit a goal to earn a badge — each one gives you bonus Aura.'),
       GestureDetector(
-        onTap: () => showAllBadgesSheet(context, badges),
+        onTap: () => showAllBadgesSheet(context, badges, auraPerFriend: _perFriendAura),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
