@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/framed_avatar.dart';
+import '../../season/frames_service.dart';
+
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/widgets/video_thumbnail_widget.dart';
 import '../../../shared/widgets/app_network_image.dart';
@@ -258,6 +261,9 @@ class LbAvatar extends StatelessWidget {
   final Color? ring;
   final Color background;
 
+  /// The Christmas frame the player wears (ADR 049), drawn around the avatar.
+  final String? frame;
+
   const LbAvatar({
     super.key,
     required this.name,
@@ -265,10 +271,13 @@ class LbAvatar extends StatelessWidget {
     this.size = 34,
     this.ring,
     this.background = const Color(0xFF2A2340),
+    this.frame,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FramedAvatar(size: size, frame: frame, child: _plain());
+
+  Widget _plain() {
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'U';
     return Container(
       width: size,
@@ -386,6 +395,7 @@ class LbPodium extends StatelessWidget {
               LbAvatar(
                 name: lbDisplayName(e),
                 avatarUrl: e['avatar'] as String? ?? '',
+                frame: e['frame'] as String?,
                 size: index == 0 ? 56 : 46,
                 ring: [lbGold, lbSilver, lbBronze][index],
                 background:
@@ -520,6 +530,7 @@ class LbPlayerRow extends StatelessWidget {
           LbAvatar(
             name: lbDisplayName(entry),
             avatarUrl: entry['avatar'] as String? ?? '',
+            frame: entry['frame'] as String?,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -650,7 +661,10 @@ class LbYouBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          LbAvatar(name: name, avatarUrl: avatarUrl, background: lbAccent),
+          ValueListenableBuilder<String?>(
+            valueListenable: FramesService.instance.myFrame,
+            builder: (_, frame, _) => LbAvatar(name: name, avatarUrl: avatarUrl, background: lbAccent, frame: frame),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

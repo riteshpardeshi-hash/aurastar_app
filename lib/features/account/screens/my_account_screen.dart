@@ -41,6 +41,13 @@ import 'edit_profile_screen.dart';
 import '../../../core/services/app_config_service.dart';
 import '../../../core/utils/share_origin.dart';
 import 'package:aura_app/shared/widgets/see_all_link.dart';
+import '../../../shared/widgets/framed_avatar.dart';
+import '../../arcade/pop/pop_palette.dart';
+import '../../season/flex_card.dart';
+import '../../season/frames_picker.dart';
+import '../../season/frames_service.dart';
+import '../../season/season_config.dart';
+import '../../season/season_service.dart';
 
 // ── Achievement Cards Section ──────────────────────────────────────────────────
 
@@ -444,6 +451,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
       setState(() {
         _uid = uid;
         _profile = results[0] as Map<String, dynamic>? ?? {};
+        FramesService.instance.rememberFromProfile(_profile);
         // /profile/videos excludes soft-deleted videos at the source now
         // (backend fix — see docs/backend-issues/002-*, resolved).
         _videos = (results[1] as List).cast<Map<String, dynamic>>();
@@ -607,7 +615,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
             : 'https://aura-app-efae1.web.app/ref/$code';
     final handle = _handle.isEmpty ? '' : ' (@$_handle)';
     Share.share(
-      '✦ Come farm aura with me$handle on Aura Arena — play ${kArcadeGames.where((g) => g.available).length} games in the Aura Arcade, copy viral challenges, get scored by AI, win real rewards.\n\n'
+      '✦ Come farm aura with me$handle on Aura Arena — play ${arcadeListedGames.length} games in the Aura Arcade, copy viral challenges, get scored by AI, win real rewards.\n\n'
       '${code.isEmpty ? '' : 'Use my code: $code\n\n'}'
       '👉 $link',
       sharePositionOrigin: shareOrigin(context),
@@ -1618,6 +1626,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                       ),
                 ),
                 ..._buildBadgesSection(context),
+                ..._buildChristmasSection(level, totalRewards),
                 if (_referralCode.isNotEmpty) ...[
                   _sectionTitle(
                     'Invite your squad 🤝',
@@ -1760,15 +1769,20 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 2),
               ),
-              child: AvatarWidget(
-                photoUrl: photoUrl,
-                fallbackText: _displayName[0].toUpperCase(),
-                radius: 32,
-                backgroundColor: _accent.withValues(alpha: 0.3),
-                textStyle: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
+              // The Christmas frame they wear (ADR 049), drawn around the photo.
+              child: ValueListenableBuilder<String?>(
+                valueListenable: FramesService.instance.myFrame,
+                builder: (context, frame, avatar) => FramedAvatar(size: 64, frame: frame, child: avatar!),
+                child: AvatarWidget(
+                  photoUrl: photoUrl,
+                  fallbackText: _displayName[0].toUpperCase(),
+                  radius: 32,
+                  backgroundColor: _accent.withValues(alpha: 0.3),
+                  textStyle: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
@@ -1976,6 +1990,44 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
       style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
     ),
   );
+
+  /// Christmas edition (ADR 049): the frames picker while the season is on, and a flex card
+  /// of the profile any time.
+  List<Widget> _buildChristmasSection(int level, int totalRewards) => [
+    ValueListenableBuilder<SeasonConfig>(
+      valueListenable: SeasonService.instance.config,
+      builder: (context, season, _) {
+        if (!season.active) return const SizedBox.shrink();
+        return Column(
+          key: const Key('profile-christmas-frames'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _sectionTitle('Christmas frames 🎄', trailing: 'Unlocked by the 12 Days'),
+            const FramesPicker(palette: PopPalette.dark),
+          ],
+        );
+      },
+    ),
+    Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: OutlinedButton.icon(
+        key: const Key('profile-flex'),
+        style: OutlinedButton.styleFrom(
+          shape: const StadiumBorder(),
+          side: BorderSide(color: galaxyLilac.withValues(alpha: .4)),
+          minimumSize: const Size.fromHeight(46),
+        ),
+        onPressed: () => showMyFlexCard(
+          context,
+          kind: FlexKind.profile,
+          headline: 'Level $level',
+          detail: '$totalRewards Aura farmed',
+        ),
+        icon: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 18),
+        label: const Text('Flex your profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+      ),
+    ),
+  ];
 
   List<Widget> _buildBadgesSection(BuildContext context) {
     final badges = _badges;

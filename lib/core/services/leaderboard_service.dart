@@ -233,6 +233,8 @@ Map<String, dynamic> normaliseLeaderboardEntry(Map<String, dynamic> e) {
     'stars': ((e['starsCount'] ?? e['stars']) as num?)?.toInt() ?? 0,
     'rank': (e['rank'] as num?)?.toInt(),
     'avatar': user['avatar'] as String? ?? '',
+    // The Christmas frame they wear (ADR 049), or null.
+    'frame': (user['frame'] ?? e['frame']) as String?,
   };
 }
 
