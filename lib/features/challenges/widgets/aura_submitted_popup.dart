@@ -1,3 +1,4 @@
+import '../../season/rating_ask.dart';
 import '../../../core/services/analytics_service.dart';
 import 'dart:async';
 import 'dart:typed_data';
@@ -172,6 +173,9 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
       _countCtrl.forward();
       _explanationCtrl.forward();
       _fetchUserInfoForCard();
+      // A big award is a proud moment: the store's own rating sheet, once ever (ADR 049),
+      // after the count-up has played.
+      Future.delayed(const Duration(milliseconds: 2500), () => RatingAsk.maybeAsk(pts));
     } else if (status == 'ai_error') {
       Future.delayed(const Duration(seconds: 8), () {
         if (mounted) Navigator.of(context).pop('continue');
