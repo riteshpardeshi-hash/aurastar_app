@@ -20,6 +20,8 @@ List<GameCardData> arcadeNewestFirst(List<GameCardData> games) {
   return [for (final e in indexed) e.$2];
 }
 
-/// The games Home shows: the [kHomeArcadeCount] newest available ones.
-List<GameCardData> homeArcadeGames(List<GameCardData> games) =>
-    arcadeNewestFirst(games.where((g) => g.available).toList()).take(kHomeArcadeCount).toList();
+/// The games Home's Arcade row shows: the [kHomeArcadeCount] newest available ones. Seasonal
+/// games have their own Christmas row (ADR 049), so they are left out here.
+List<GameCardData> homeArcadeGames(List<GameCardData> games) => arcadeNewestFirst(
+  games.where((g) => g.available && g.category != kChristmasCategory).toList(),
+).take(kHomeArcadeCount).toList();

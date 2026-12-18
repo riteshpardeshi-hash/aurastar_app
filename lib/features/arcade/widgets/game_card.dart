@@ -431,7 +431,63 @@ const kArcadeGames = [
     category: 'WeMe',
     icon: Icons.content_cut_rounded,
   ),
+  // Christmas edition (18 Dec 2026): four season-only games. They are listed only while the
+  // season config (GET /season) is active and names them; best scores are kept after it ends.
+  GameCardData(
+    id: 'gift-catch',
+    title: 'Gift Catch',
+    eyebrow: 'XMAS · CATCH',
+    description: 'Drag the sack. Gifts +2, gold gifts +6, coal −5. 30 seconds.',
+    accent: Color(0xFFE0314B),
+    available: true,
+    category: kChristmasCategory,
+    icon: Icons.card_giftcard_rounded,
+  ),
+  GameCardData(
+    id: 'snowball-smash',
+    title: 'Snowball Smash',
+    eyebrow: 'XMAS · REFLEX',
+    description: 'Tap the elves (+3). Leave the snowmen alone (−8). 20 seconds.',
+    accent: Color(0xFF4F7CFF),
+    available: true,
+    category: kChristmasCategory,
+    icon: Icons.ac_unit_rounded,
+  ),
+  GameCardData(
+    id: 'light-the-tree',
+    title: 'Light the Tree',
+    eyebrow: 'XMAS · MEMORY',
+    description: 'Watch the lights flash, then repeat the order. It grows every round.',
+    accent: Color(0xFF1F8A5B),
+    available: true,
+    category: kChristmasCategory,
+    icon: Icons.park_rounded,
+  ),
+  GameCardData(
+    id: 'sleigh-dash',
+    title: 'Sleigh Dash',
+    eyebrow: 'XMAS · FLY',
+    description: 'Tap to fly the sleigh over chimneys and grab presents. It only gets faster.',
+    accent: Color(0xFFF5C451),
+    available: true,
+    category: kChristmasCategory,
+    icon: Icons.sledding_rounded,
+  ),
 ];
+
+/// The Christmas games' category (season-only, see [arcadeSeasonGames]).
+const kChristmasCategory = 'Christmas';
+
+/// The seasonal games the Arcade lists right now: the season config's `games` while the season
+/// is active (set by SeasonService), else none. A seasonal game outside it stays in
+/// [kArcadeGames] (scores, brand lookups) but is not listed anywhere.
+final ValueNotifier<Set<String>> arcadeSeasonGames = ValueNotifier<Set<String>>(const {});
+
+/// Whether [g] shows in the Arcade, on Home and on the Games board right now.
+bool arcadeGameListed(GameCardData g) => g.category != kChristmasCategory || arcadeSeasonGames.value.contains(g.id);
+
+/// Every game listed right now ([kArcadeGames] without the seasonal games that are off).
+List<GameCardData> get arcadeListedGames => kArcadeGames.where((g) => g.available && arcadeGameListed(g)).toList();
 
 /// Games added on 7 Dec 2026 (the second eight plus two reflex games). A game shows "New"
 /// for three weeks after it was added, until the player has a score in it.
@@ -470,6 +526,10 @@ const Map<String, String> kArcadeGameAdded = {
   'boxing': '2026-12-10',
   'kabaddi-raid': '2026-12-10',
   'gully-catch': '2026-12-10',
+  'gift-catch': '2026-12-18',
+  'snowball-smash': '2026-12-18',
+  'light-the-tree': '2026-12-18',
+  'sleigh-dash': '2026-12-18',
 };
 
 bool isNewArcadeGame(String id, int bestScore, {DateTime? now}) {
@@ -689,4 +749,8 @@ const kArcadeAddedOn = <String, String>{
   'weme-pass-the-packet': '2026-12-09T19:26',
   'weme-pack-the-crunch': '2026-12-09T19:26',
   'weme-half-half': '2026-12-09T19:26',
+  'gift-catch': '2026-12-18T18:00',
+  'snowball-smash': '2026-12-18T18:00',
+  'light-the-tree': '2026-12-18T18:00',
+  'sleigh-dash': '2026-12-18T18:00',
 };

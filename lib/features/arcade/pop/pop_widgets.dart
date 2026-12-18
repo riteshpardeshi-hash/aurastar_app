@@ -355,6 +355,7 @@ class PopGameArt extends StatelessWidget {
                   'Aura Arcade' => (0.0, 0.0, 0.0, 1 + .08 * math.max(0, math.sin(s * 2))),
                   'Aura IQ' => (0.0, 0.0, .12 * math.sin(s * 1.4), 1.0),
                   'Sports' => (0.0, -side * .07 * math.sin(s * 1.6).abs(), 0.0, 1.0),
+                  kChristmasCategory => (0.0, 0.0, .1 * math.sin(s * 1.2), 1 + .05 * math.sin(s * 2)),
                   _ => (0.0, 0.0, .18 * math.sin(s), 1.0),
                 };
                 return CustomPaint(
@@ -412,6 +413,12 @@ class _ArtBackPainter extends CustomPainter {
       case 'Sports': // a ball crossing the top
         final x = (t * .25) % 1.3 - .15;
         canvas.drawCircle(Offset(w * x, h * (.2 + .06 * math.sin(t * 3))), w * .05, dot);
+      case kChristmasCategory: // snow drifting down
+        for (var i = 0; i < 5; i++) {
+          final y = ((t * .18 + i / 5) % 1.2 - .1) * h;
+          final x = w * [.12, .3, .62, .8, .9][i] + math.sin(t + i) * w * .03;
+          canvas.drawCircle(Offset(x, y), w * (.018 + .008 * (i % 2)), dot);
+        }
       default: // chips falling
         for (var i = 0; i < 3; i++) {
           final y = ((t * .3 + i / 3) % 1.2 - .1) * h;

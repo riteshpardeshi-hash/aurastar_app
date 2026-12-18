@@ -54,6 +54,12 @@ import '../games/weme/flavour_catch_game.dart';
 import '../games/weme/half_half_game.dart';
 import '../games/weme/pack_the_crunch_game.dart';
 import '../games/weme/pass_the_packet_game.dart';
+import '../games/christmas/gift_catch_game.dart';
+import '../games/christmas/light_the_tree_game.dart';
+import '../games/christmas/sleigh_dash_game.dart';
+import '../games/christmas/snowball_smash_game.dart';
+import '../../season/flex_card.dart';
+import '../../season/rating_ask.dart';
 
 typedef ArcadeGameBuilder = Widget Function(int best, VoidCallback onBack, void Function(int) onFinish);
 
@@ -99,6 +105,11 @@ final Map<String, ArcadeGameBuilder> kArcadeGameScreens = {
   'weme-pass-the-packet': (b, back, fin) => PassThePacketGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-pack-the-crunch': (b, back, fin) => PackTheCrunchGame(bestScore: b, onBack: back, onFinish: fin),
   'weme-half-half': (b, back, fin) => HalfHalfGame(bestScore: b, onBack: back, onFinish: fin),
+  // Christmas edition (ADR 049), listed only while the season is on.
+  'gift-catch': (b, back, fin) => GiftCatchGame(bestScore: b, onBack: back, onFinish: fin),
+  'snowball-smash': (b, back, fin) => SnowballSmashGame(bestScore: b, onBack: back, onFinish: fin),
+  'light-the-tree': (b, back, fin) => LightTheTreeGame(bestScore: b, onBack: back, onFinish: fin),
+  'sleigh-dash': (b, back, fin) => SleighDashGame(bestScore: b, onBack: back, onFinish: fin),
 };
 
 /// The line shown after a run: what it earned, or why it earned nothing.
@@ -125,7 +136,7 @@ enum ArcadeSort {
 
 /// The games to show: in [category] (null = all), matching every word of [query] (any order,
 /// any case) in the title, kind, description or category, in [sort] order. Ties keep the
-/// catalogue order.
+/// catalogue order. Seasonal games show only while their season is on ([arcadeGameListed]).
 List<GameCardData> arcadeGamesFor({
   String? category,
   String query = '',
@@ -136,6 +147,7 @@ List<GameCardData> arcadeGamesFor({
   final order = {for (var i = 0; i < kArcadeGames.length; i++) kArcadeGames[i].id: i};
   final games =
       kArcadeGames.where((g) {
+        if (!arcadeGameListed(g)) return false;
         if (category != null && g.category != category) return false;
         final text = '${g.title} ${g.eyebrow} ${g.description} ${g.category}'.toLowerCase();
         return words.every(text.contains);
@@ -304,15 +316,29 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
       await ArcadeProgressService.save(synced);
     }
     if (result != null) _showBest(bestShown, result.bestScore);
+    final title = kArcadeGames.where((g) => g.id == gameId).firstOrNull?.title ?? 'the Arcade';
+    final flexContext = _navigatorContextForFlex;
     messenger?.showSnackBar(
       SnackBar(
         key: const Key('arcade-aura-result'),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         content: Text(arcadeRunMessage(score, result)),
+        // A run worth showing off gets a flex card (Christmas edition, ADR 049).
+        action: score >= 50 && flexContext != null
+            ? SnackBarAction(
+                label: 'Flex',
+                onPressed: () => showMyFlexCard(flexContext, kind: FlexKind.run, headline: '$score in $title', detail: 'Aura Arcade run'),
+              )
+            : null,
       ),
     );
+    // A proud moment: the store's own rating sheet, once per player ever (ADR 049).
+    if (result != null) unawaited(RatingAsk.maybeAsk(score));
   }
+
+  /// The game's route context (the game is on top when the run ends), for the flex sheet.
+  BuildContext? get _navigatorContextForFlex => mounted ? Navigator.of(context).overlay?.context : null;
 
   void _openGame(String gameId) {
     final screen = kArcadeGameScreens[gameId];
@@ -385,6 +411,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                   'WeMe' => game.eyebrow,
                   'Aura IQ' => '🧠 BRAIN · ${game.eyebrow}',
                   'Sports' => '🏏 SPORTS · ${game.eyebrow}',
+                  kChristmasCategory => '🎄 ${game.eyebrow}',
                   _ => '⚡ REFLEX · ${game.eyebrow}',
                 },
                 style: TextStyle(color: pal.mute, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2, fontFamily: 'SpaceGrotesk'),
@@ -492,6 +519,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
       'Aura IQ' => 'Big brain time 🧠',
       'Sports' => 'Game day 🏏',
       'WeMe' => 'WeMe zone 🍟',
+      kChristmasCategory => 'Jingle grind 🎄',
       _ => "Let's play!",
     };
     final pillStyle = TextStyle(color: pal.ink, fontSize: 15, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 3.5);
@@ -601,8 +629,10 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                           clipBehavior: Clip.none,
                           child: Row(
                             children: [
-                              for (final (label, value) in const [
+                              for (final (label, value) in [
                                 ('All', null),
+                                // The season's games first while it is on (ADR 049).
+                                if (arcadeSeasonGames.value.isNotEmpty) ('🎄 Christmas', kChristmasCategory),
                                 ('⚡ Reflex', 'Aura Arcade'),
                                 ('🧠 Brain', 'Aura IQ'),
                                 ('🏏 Sports', 'Sports'),
@@ -639,7 +669,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                                   cursorColor: PopPalette.purple,
                                   style: TextStyle(color: pal.ink, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
                                   decoration: InputDecoration(
-                                    hintText: 'Search ${kArcadeGames.length} games',
+                                    hintText: 'Search ${arcadeListedGames.length} games',
                                     hintStyle: TextStyle(color: pal.mute),
                                     prefixIcon: Icon(Icons.search_rounded, color: pal.mute),
                                     suffixIcon: _search.text.isEmpty

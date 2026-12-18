@@ -57,6 +57,11 @@ const _scales = <String, _Scale>{
   'weme-pass-the-packet': _Scale(100), // 4–10 a grab, −5 an early tap
   'weme-pack-the-crunch': _Scale(40), // one a chip packed
   'weme-half-half': _Scale(100), // ten cuts, up to 10 each
+  // Christmas edition (18 Dec 2026)
+  'gift-catch': _Scale(80), // 30 s: +2 a gift, +6 a gold gift, −5 a coal
+  'snowball-smash': _Scale(66), // 20 s: +3 an elf, −8 a snowman, −1 a miss
+  'light-the-tree': _Scale(450), // 10 a right light; finishing round 9 is 450
+  'sleigh-dash': _Scale(1200), // a metre each, 15 a present
 };
 
 /// The lowest score (and Aura) a run shows or earns: never 0 (Ritesh, 11 Dec 2026: "Score should
