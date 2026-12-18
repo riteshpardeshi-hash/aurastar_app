@@ -336,7 +336,7 @@ class _DashboardState extends State<Dashboard> {
     // A squad invite opened before sign-in (ADR 049): its join sheet, now that we're in.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final code = await SquadLink.takePending();
-      if (code != null && mounted) await showJoinSquadSheet(context, code: code);
+      if (code != null && mounted) await joinSquadFromInvite(context, code);
     });
   }
 

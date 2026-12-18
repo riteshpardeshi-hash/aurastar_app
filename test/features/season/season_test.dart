@@ -10,6 +10,7 @@ import 'package:aura_app/features/arcade/screens/arcade_screen.dart';
 import 'package:aura_app/features/arcade/widgets/game_card.dart';
 import 'package:aura_app/features/season/advent.dart';
 import 'package:aura_app/features/season/festive_overlay.dart';
+import 'package:aura_app/features/season/festive_ui.dart';
 import 'package:aura_app/features/season/flex_card.dart';
 import 'package:aura_app/features/season/frames_picker.dart';
 import 'package:aura_app/features/season/frames_service.dart';
@@ -544,5 +545,24 @@ void main() {
     const ElfPainter().paint(canvas, const Size(64, 64));
     const SleighPainter().paint(canvas, const Size(180, 52));
     recorder.endRecording();
+  });
+
+  // 18 Dec e2e: XmasButton was a bare InkWell, so TalkBack read its label as part of the card
+  // around it and couldn't find "Play your run" / "Open day 3" as buttons.
+  testWidgets('Christmas buttons are their own accessible buttons', (tester) async {
+    final handle = tester.ensureSemantics();
+    var taps = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Column(children: [const Text('Squad match'), XmasButton(label: 'Play your run', onTap: () => taps++)])),
+    ));
+    final node = tester.getSemantics(find.byType(XmasButton));
+    expect(node.label, 'Play your run');
+    expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
+    expect(node.hasFlag(SemanticsFlag.isEnabled), isTrue);
+    tester.semantics.tap(find.semantics.byLabel('Play your run'));
+    expect(taps, 1);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: XmasButton(label: 'Join squad', onTap: null))));
+    expect(tester.getSemantics(find.byType(XmasButton)).hasFlag(SemanticsFlag.isEnabled), isFalse);
+    handle.dispose();
   });
 }

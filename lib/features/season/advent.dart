@@ -80,7 +80,7 @@ class _AdventCardState extends State<AdventCard> {
               const SizedBox(height: 6),
               Text(
                 today != null
-                    ? "One gift a day till Christmas Eve. Today's box is waiting 👀"
+                    ? "One gift a day for 12 days. Today's box is waiting 👀"
                     : allDone
                     ? 'The 12 Days are done. What a run 🎄'
                     : "Today's gift is opened. Fresh one tomorrow.",

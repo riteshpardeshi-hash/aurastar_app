@@ -179,6 +179,22 @@ void main() {
       expect(find.byKey(const Key('squad-code-field')), findsNothing, reason: 'the sheet closes');
     });
 
+    // 18 Dec e2e: joining from an invite link left the player where they were.
+    testWidgets('from an invite link: after joining, the squad opens', (tester) async {
+      _tall(tester);
+      backend.on('GET /squads/by-code/ELF-7K2Q', {'name': 'Hostel 4B Elves', 'code': 'ELF-7K2Q', 'members': 6, 'maxMembers': 8, 'ownerName': 'Riya'});
+      backend.on('POST /squads/join', _squad(owner: false));
+      backend.on('GET /squads/sq1', _squad(owner: false));
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => joinSquadFromInvite(c, 'ELF-7K2Q'), child: const Text('open')))),
+      ));
+      await tester.tap(find.text('open'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('squad-join')));
+      await _settle(tester);
+      expect(find.byType(SquadScreen), findsOneWidget);
+    });
+
     testWidgets('create: a name, then the code to share; 409 at three squads', (tester) async {
       _tall(tester);
       backend.on('POST /squads', _squad(), status: 201);

@@ -294,7 +294,7 @@ class _MyAppState extends State<MyApp> {
     if (!mounted) return;
     final overlayContext = _navigatorKey.currentState?.overlay?.context;
     if (overlayContext == null || !overlayContext.mounted) return;
-    await showJoinSquadSheet(overlayContext, code: code);
+    await joinSquadFromInvite(overlayContext, code);
   }
 
   void _showLinkError() {

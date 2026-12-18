@@ -6,6 +6,7 @@ import '../../core/services/analytics_service.dart';
 import '../../core/utils/share_origin.dart';
 import '../arcade/pop/pop_palette.dart';
 import '../season/festive_ui.dart';
+import 'squad_screen.dart';
 import 'squads_service.dart';
 
 /// "New squad": a name, then the squad's code and link to share. Returns the squad made.
@@ -16,6 +17,15 @@ Future<Squad?> showCreateSquadSheet(BuildContext context) =>
 /// Returns the squad joined.
 Future<Squad?> showJoinSquadSheet(BuildContext context, {String? code}) =>
     showXmasSheet<Squad>(context, builder: (_) => _JoinSquadBody(initialCode: code));
+
+/// An invite link's join (`/s/CODE`, opened signed in or right after sign-in): the join sheet
+/// with the code filled in, then the squad itself, as Home's Join button does (18 Dec e2e: the
+/// link path used to drop the player back where they were).
+Future<void> joinSquadFromInvite(BuildContext context, String code) async {
+  final squad = await showJoinSquadSheet(context, code: code);
+  if (squad == null || !context.mounted) return;
+  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SquadScreen(squadId: squad.id)));
+}
 
 /// Shares [squad]'s invite: its link (opens the join sheet in the app, or the store page with
 /// the code for someone without it).
