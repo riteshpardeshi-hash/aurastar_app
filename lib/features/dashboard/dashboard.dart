@@ -608,6 +608,7 @@ class _DashboardState extends State<Dashboard> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     duration: const Duration(seconds: 5),
+                    persist: false,
                     action: SnackBarAction(
                       label: 'Play',
                       textColor: Colors.amber,
@@ -1816,7 +1817,7 @@ class _DashboardState extends State<Dashboard> {
           builder: (context, snap) {
             final progress = snap.data?.normalized() ?? const ArcadeProgress();
             return SizedBox(
-              height: 196,
+              height: 204,
               child: ListView.separated(
                 key: const Key('home-arcade-games'),
                 scrollDirection: Axis.horizontal,

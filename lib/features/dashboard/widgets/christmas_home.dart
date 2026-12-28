@@ -296,7 +296,7 @@ class ChristmasArcadeRow extends StatelessWidget {
             builder: (context, snap) {
               final p = snap.data?.normalized() ?? const ArcadeProgress();
               return SizedBox(
-                height: 196,
+                height: 204,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   clipBehavior: Clip.none,

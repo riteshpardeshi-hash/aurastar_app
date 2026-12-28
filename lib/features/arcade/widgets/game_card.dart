@@ -638,9 +638,9 @@ class GameCard extends StatelessWidget {
                         ),
                         child: Text(
                           bestScore >= 100
-                              ? 'Best 100 · maxed out 🐐'
+                              ? 'Maxed out 🐐'
                               : bestScore > 0 || tried || completed
-                              ? 'Best $bestScore · +${100 - bestScore} to farm'
+                              ? 'Best $bestScore / 100'
                               : 'Not tried yet',
                           key: Key('arcade-best-${game.id}'),
                           maxLines: 1,

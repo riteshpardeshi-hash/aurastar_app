@@ -13,6 +13,9 @@ class ArcadeRunResult {
   final int bestScore;
   final int previousBest;
   final int auraGained;
+
+  /// The part of [auraGained] that is a birthday's double Aura (backend ADR 198).
+  final int birthdayBonus;
   final int? auraPoints;
   final bool held;
 
@@ -21,6 +24,7 @@ class ArcadeRunResult {
     required this.bestScore,
     required this.previousBest,
     required this.auraGained,
+    this.birthdayBonus = 0,
     this.auraPoints,
     this.held = false,
   });
@@ -32,6 +36,7 @@ class ArcadeRunResult {
     bestScore: (d['bestScore'] as num?)?.toInt() ?? 0,
     previousBest: (d['previousBest'] as num?)?.toInt() ?? 0,
     auraGained: (d['auraGained'] as num?)?.toInt() ?? 0,
+    birthdayBonus: (d['birthdayBonus'] as num?)?.toInt() ?? 0,
     auraPoints: (d['auraPoints'] as num?)?.toInt(),
     held: d['held'] == true,
   );
