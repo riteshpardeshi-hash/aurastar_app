@@ -42,6 +42,7 @@ dependencies:
   visibility_detector: ^0.4.0+2
   in_app_review: ^2.0.12
   in_app_update: ^5.0.0
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:
@@ -54,6 +55,7 @@ dev_dependencies:
   permission_handler_platform_interface: ^4.2.0
   url_launcher_platform_interface: ^2.3.2
   flutter_launcher_icons: ^0.14.4
+  webview_flutter_platform_interface: ^2.15.1
 
 # Run `dart run flutter_launcher_icons` after changing either source image to
 # regenerate the platform icon files. This only affects builds made *after*
