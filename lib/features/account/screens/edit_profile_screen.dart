@@ -27,6 +27,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   File?   _pickedImage;
   String  _currentPhotoUrl = '';
   String  _currentGender   = '';
+  DateTime? _dob;
+  DateTime? _savedDob;
 
   static const _accent = Color(0xFF7B2CBF);
   static const _bg     = Color(0xFF080810);
@@ -52,6 +54,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ? profile['avatar'] as String
           : profile['profileImageUrl'] as String? ?? '';
       _currentGender     = profile['gender'] as String? ?? '';
+      // A calendar date, sent as UTC midnight: read it in UTC so it can't slip a day.
+      final dob = DateTime.tryParse(profile['dateOfBirth'] as String? ?? '')?.toUtc();
+      if (dob != null) _dob = _savedDob = DateTime(dob.year, dob.month, dob.day);
     }
     setState(() => _loading = false);
   }
@@ -93,6 +98,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (picked != null && mounted) {
       setState(() => _pickedImage = File(picked.path));
     }
+  }
+
+  Future<void> _pickDob() async {
+    final now = DateTime.now();
+    // The backend's minimum age is 13.
+    final last = DateTime(now.year - 13, now.month, now.day);
+    final dob = _dob;
+    final first = dob != null && dob.isBefore(DateTime(1950)) ? dob : DateTime(1950);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: dob == null ? DateTime(2000) : (dob.isAfter(last) ? last : dob),
+      firstDate: first,
+      lastDate: last,
+      helpText: 'Date of birth',
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: const ColorScheme.dark(
+            primary: _accent,
+            onPrimary: Colors.white,
+            surface: Color(0xFF1A1A2E),
+            onSurface: Colors.white,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null && mounted) setState(() => _dob = picked);
   }
 
   Widget _photoOption(IconData icon, String label, ImageSource source) {
@@ -163,6 +195,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         gender:      _currentGender.isNotEmpty ? _currentGender : 'prefer not to say',
         displayName: _nameCtrl.text.trim(),
         username:    _usernameCtrl.text.trim(),
+        dateOfBirth: _dob == _savedDob ? null : _dob,
       );
 
       if (!mounted) return;
@@ -315,6 +348,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     icon: Icons.alternate_email_rounded,
                     prefix: '@',
                   ),
+                  const SizedBox(height: 20),
+
+                  _label('Date of Birth'),
+                  const SizedBox(height: 8),
+                  _dobField(),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'You get double Aura on your birthday, once a year.',
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  ),
                 ],
               ),
             ),
@@ -330,6 +373,39 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           letterSpacing: 0.8,
         ),
       );
+
+  Widget _dobField() {
+    final dob = _dob;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final text = dob == null ? 'DD / MM / YYYY' : '${two(dob.day)} / ${two(dob.month)} / ${dob.year}';
+    return Material(
+      color: Colors.white.withValues(alpha: 0.06),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _saving ? null : _pickDob,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+          child: Row(
+            children: [
+              Icon(Icons.cake_outlined, color: Colors.white.withValues(alpha: 0.35), size: 20),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  text,
+                  style: TextStyle(color: dob == null ? AppColors.textFaint : Colors.white, fontSize: 15),
+                ),
+              ),
+              Icon(Icons.expand_more_rounded, color: Colors.white.withValues(alpha: 0.35), size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _field({
     required TextEditingController controller,
