@@ -124,7 +124,12 @@ class ChallengesService {
         (data[key] as List?)?.cast<Map<String, dynamic>>() ?? const [];
 
     return (
-      submission: data['submission'] as Map<String, dynamic>,
+      // The birthday bonus (backend ADR 198) travels with the submission, so every result
+      // screen that shows its Aura can add it.
+      submission: {
+        ...data['submission'] as Map<String, dynamic>,
+        if (data['birthdayBonus'] != null) 'birthdayBonus': data['birthdayBonus'],
+      },
       coupons: [
         ...arr('levelUpOffers'),
         // `grantedVouchers` is the pre-rename name for `leaderboardOffers`.

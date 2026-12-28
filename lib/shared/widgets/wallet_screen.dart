@@ -207,6 +207,10 @@ class _WalletScreenState extends State<WalletScreen> {
         icon = Icons.emoji_events_rounded;
         iconColor = const Color(0xFFFFD700);
         break;
+      case 'birthday_bonus':
+        icon = Icons.cake_rounded;
+        iconColor = const Color(0xFFFFD700);
+        break;
       case 'daily_score_replacement':
         icon = Icons.swap_vert_rounded;
         iconColor = Colors.orange;

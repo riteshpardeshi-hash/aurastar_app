@@ -1,0 +1,12 @@
+# What must hold before this code is pushed (quick) or released (full).
+[[check]]
+name = "analyze"
+run = "flutter analyze --no-fatal-infos --no-fatal-warnings"
+quick = true
+timeout = 600
+
+[[check]]
+name = "own tests"
+run = "f=$(git diff --name-only --diff-filter=d origin/development -- 'test/**/*_test.dart'); [ -z \"$f\" ] || flutter test $f"
+quick = true
+timeout = 600
