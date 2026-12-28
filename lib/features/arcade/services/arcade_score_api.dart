@@ -3,9 +3,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'arcade_progress_service.dart';
-
 import '../../../core/services/api_client.dart';
+import '../../../core/services/brand_game_id.dart';
+import '../widgets/game_card.dart';
+import 'arcade_progress_service.dart';
 
 /// What the server said about one finished run (backend ADR 170).
 class ArcadeRunResult {
@@ -19,6 +20,9 @@ class ArcadeRunResult {
   final int? auraPoints;
   final bool held;
 
+  /// The brand's game was paused or ended meanwhile, so the run can't count.
+  final bool gone;
+
   const ArcadeRunResult({
     required this.score,
     required this.bestScore,
@@ -27,7 +31,10 @@ class ArcadeRunResult {
     this.birthdayBonus = 0,
     this.auraPoints,
     this.held = false,
+    this.gone = false,
   });
+
+  static const notLive = ArcadeRunResult(score: 0, bestScore: 0, previousBest: 0, auraGained: 0, gone: true);
 
   bool get isNewBest => bestScore == score && score > previousBest;
 
@@ -94,13 +101,17 @@ class ArcadeScoreApi {
   static Future<Map<String, int>?> fetchBests() async => (await fetchStanding())?.bests;
 
   /// My best score in every game, today's quests and chest, and the brand each brand game
-  /// belongs to; null when the server can't be reached.
+  /// belongs to; also lists the brands' live games ([arcadeBrandGames]). Null when the server can't be reached.
   static Future<({Map<String, int> bests, ArcadeToday today, Map<String, ArcadeGameBrand> brands})?> fetchStanding() async {
     try {
       final res = await ApiClient().get('/arcade/scores', auth: true);
       if (res['status'] != 'success') return null;
       final data = res['data'] as Map<String, dynamic>;
       final games = data['games'] as List? ?? const [];
+      arcadeBrandGames.value = [
+        for (final g in games.cast<Map<String, dynamic>>())
+          if (GameCardData.brandGame(g) case final card?) card,
+      ];
       return (
         bests: {
           for (final g in games.cast<Map<String, dynamic>>())
@@ -184,12 +195,14 @@ class ArcadeScoreApi {
 
   static Future<ArcadeRunResult?> _send(String gameId, int score) async {
     try {
-      final res = await ApiClient().post('/arcade/scores', {'gameId': gameId, 'score': score}, auth: true);
-      if (res['status'] != 'success') {
-        debugPrint('[Arcade] score refused: ${res['message']}');
-        return null;
+      final res = await ApiClient().send('POST', '/arcade/scores', body: {'gameId': gameId, 'score': score});
+      if (res.body['status'] != 'success') {
+        debugPrint('[Arcade] score refused: ${res.message}');
+        // The backend's own answer ('fail'), not a proxy's 404 page: waiting would never help.
+        final gone = res.statusCode == 404 && res.body['status'] == 'fail' && isBrandGameId(gameId);
+        return gone ? ArcadeRunResult.notLive : null;
       }
-      return ArcadeRunResult.fromJson(res['data'] as Map<String, dynamic>);
+      return ArcadeRunResult.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {
       debugPrint('[Arcade] score not sent: $e');
       return null;

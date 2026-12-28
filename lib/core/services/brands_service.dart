@@ -1,3 +1,4 @@
+import '../../features/arcade/widgets/game_card.dart';
 import 'api_client.dart';
 
 class BrandsService {
@@ -66,15 +67,19 @@ class BrandsService {
   }
 
   /// The arcade games that belong to this brand (backend ADR 175), in arcade order, with my
-  /// best in each. Empty when it has none or the server can't be reached.
-  Future<List<({String gameId, int bestScore})>> fetchBrandGames(String id) async {
+  /// best in each, and the card of a brand's own game (backend ADR 199). Empty when it has none or the server can't be reached.
+  Future<List<({String gameId, int bestScore, GameCardData? card})>> fetchBrandGames(String id) async {
     try {
       final res = await _client.get('/brands/$id/games', auth: true);
       if (res['status'] != 'success') return [];
       final games = (res['data'] as Map<String, dynamic>)['games'] as List? ?? const [];
       return [
         for (final g in games.cast<Map<String, dynamic>>())
-          (gameId: g['gameId'] as String, bestScore: (g['bestScore'] as num?)?.toInt() ?? 0),
+          (
+            gameId: g['gameId'] as String,
+            bestScore: (g['bestScore'] as num?)?.toInt() ?? 0,
+            card: GameCardData.brandGame(g),
+          ),
       ];
     } catch (_) {
       return [];

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/brand_game_id.dart';
 import '../pop/arcade_clock.dart';
 import '../pop/pop_palette.dart';
 import '../pop/pop_widgets.dart';
@@ -14,6 +15,9 @@ class GameCardData {
   final String category; // 'Aura Arcade', 'Aura IQ', 'Sports' or a brand ('WeMe')
   final IconData icon;
 
+  /// The product photo on a brand's own game (its art, in place of [icon]).
+  final String? image;
+
   const GameCardData({
     required this.id,
     required this.title,
@@ -23,7 +27,27 @@ class GameCardData {
     required this.available,
     required this.category,
     required this.icon,
+    this.image,
   });
+
+  /// A brand's AI-made game as the server lists it (backend ADR 199), or null when [d] is
+  /// anything else: the server may know games this build doesn't.
+  static GameCardData? brandGame(Map<String, dynamic> d) {
+    final id = d['gameId'], title = d['title'], tagline = d['tagline'], image = d['image'], brand = d['brand'];
+    if (id is! String || !isBrandGameId(id) || title is! String || title.isEmpty) return null;
+    final by = brand is Map ? brand['displayName'] : null;
+    return GameCardData(
+      id: id,
+      title: title,
+      eyebrow: by is String ? by : '',
+      description: tagline is String ? tagline : '',
+      accent: PopPalette.purple,
+      available: true,
+      category: kBrandGamesCategory,
+      icon: Icons.sports_esports_rounded,
+      image: image is String && image.isNotEmpty ? image : null,
+    );
+  }
 }
 
 /// Every game: Aura Arcade (reflex), Aura IQ (brain), Sports, then brand games (40 on 10 Dec 2026).
@@ -486,7 +510,17 @@ final ValueNotifier<Set<String>> arcadeSeasonGames = ValueNotifier<Set<String>>(
 /// Whether [g] shows in the Arcade, on Home and on the Games board right now.
 bool arcadeGameListed(GameCardData g) => g.category != kChristmasCategory || arcadeSeasonGames.value.contains(g.id);
 
-/// Every game listed right now ([kArcadeGames] without the seasonal games that are off).
+/// The brands' own games (backend ADR 199): theirs come and go without an app release.
+const kBrandGamesCategory = 'Brand games';
+
+/// The brand games live now, newest first, as the server last listed them (ArcadeScoreApi).
+final ValueNotifier<List<GameCardData>> arcadeBrandGames = ValueNotifier(const []);
+
+/// The game with this id, ours or a brand's; null for one this phone doesn't know.
+GameCardData? arcadeGameById(String? id) =>
+    kArcadeGames.followedBy(arcadeBrandGames.value).where((g) => g.id == id).firstOrNull;
+
+/// Every built-in game listed right now ([kArcadeGames] without the seasonal games that are off).
 List<GameCardData> get arcadeListedGames => kArcadeGames.where((g) => g.available && arcadeGameListed(g)).toList();
 
 /// Games added on 7 Dec 2026 (the second eight plus two reflex games). A game shows "New"
@@ -564,6 +598,8 @@ class GameCard extends StatelessWidget {
   /// brand's own colour, deepened so white text stays readable on it.
   static Color accentOf(GameCardData game) => _accents[game.id] ??= game.category == 'WeMe'
       ? PopPalette.readable(game.accent)
+      : game.category == kBrandGamesCategory
+      ? PopPalette.cards[int.parse(game.id.substring(game.id.length - 2), radix: 16) % PopPalette.cards.length]
       : PopPalette.cards[kArcadeGames.indexOf(game) % PopPalette.cards.length];
   static final _accents = <String, Color>{};
 

@@ -19,6 +19,7 @@ class ArcadeToastText {
 
   factory ArcadeToastText.run(int score, ArcadeRunResult? r) {
     if (r == null) return ArcadeToastText('Score $score saved', 'It will be sent when you are online.');
+    if (r.gone) return const ArcadeToastText('This run didn’t count', 'The brand’s game just ended or is on a break.');
     if (r.held) return ArcadeToastText('New best $score saved', 'Aura from games is on hold for your account.');
     if (r.auraGained > 0) {
       return ArcadeToastText(
