@@ -375,6 +375,8 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
     final best = _progress.bestScores[game.id] ?? 0;
     final ac = GameCard.accentOf(game);
     final time = ArcadeClock.of(context);
+    // Else the search field takes the focus back, and the keyboard opens, when the sheet closes.
+    FocusManager.instance.primaryFocus?.unfocus();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

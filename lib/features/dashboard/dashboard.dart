@@ -280,7 +280,7 @@ class _DashboardState extends State<Dashboard> {
 
   Future<void> _openArcade({String? gameId, String? category}) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => ArcadeScreen(initialGameId: gameId, initialCategory: category)));
-    if (mounted) setState(() => _arcadeProgress = ArcadeProgressService.load());
+    if (mounted) setState(() { _arcadeProgress = ArcadeProgressService.load(); });
   }
 
   // Pull-to-refresh on the home feed — re-fetches everything the screen shows
@@ -341,7 +341,7 @@ class _DashboardState extends State<Dashboard> {
   }
 
   void _reloadArcade() {
-    if (mounted) setState(() => _arcadeProgress = ArcadeProgressService.load());
+    if (mounted) setState(() { _arcadeProgress = ArcadeProgressService.load(); });
   }
 
   StreamSubscription<void>? _safetySub;
