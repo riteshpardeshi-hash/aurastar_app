@@ -35,4 +35,24 @@ void main() {
     expect(find.textContaining('deleted in 7 days'), findsNothing);
     expect(find.text('Not your best — no Auras earned'), findsOneWidget);
   });
+
+  testWidgets('a birthday entry shows the doubled Aura', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: PostScoreActionScreen(
+        submissionId: 'sub-1',
+        challengeTitle: 'Test Challenge',
+        challengeId: 'challenge-1',
+        submissionData: {
+          'status': 'scored',
+          'verdict': 'GOOD',
+          'aiScore': 80,
+          'netAurasAwarded': 80,
+          'birthdayBonus': 80,
+          'isBestForChallenge': true,
+        },
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('+160 Auras earned ✓ Birthday double Aura 🎂'), findsOneWidget);
+  });
 }

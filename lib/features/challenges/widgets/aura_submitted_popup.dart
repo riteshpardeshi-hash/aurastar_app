@@ -46,6 +46,7 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
     with TickerProviderStateMixin {
   String? _resultStatus;
   int _auraPoints = 0;
+  bool _birthday = false;
   int _aiScore = 0;
   bool _isBestForChallenge = false;
   String _aiReason = '';
@@ -154,7 +155,8 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
   void _applyResult(Map<String, dynamic> data) {
     if (!mounted || _resultStatus != null) return;
     final status = submissionStatusFromApi(data);
-    final pts = (data['auraPoints'] as num?)?.toInt() ?? 0;
+    final bonus = (data['birthdayBonus'] as num?)?.toInt() ?? 0;
+    final pts = ((data['auraPoints'] as num?)?.toInt() ?? 0) + bonus;
     final score = (data['aiScore'] as num?)?.toInt() ?? 0;
     final isBest = data['isBestForChallenge'] as bool? ?? false;
     final reason = data['aiReason'] as String? ?? '';
@@ -163,6 +165,7 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
     setState(() {
       _resultStatus = status;
       _auraPoints = pts;
+      _birthday = bonus > 0;
       _aiScore = score;
       _isBestForChallenge = isBest;
       _aiReason = reason;
@@ -612,6 +615,18 @@ class _AuraSubmittedPopupState extends State<AuraSubmittedPopup>
             );
           },
         ),
+        if (_birthday) ...[
+          const SizedBox(height: 10),
+          const Text(
+            'Happy birthday! Double Aura 🎂',
+            style: TextStyle(
+              color: Color(0xFFC9A6FF),
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ],
         const Spacer(flex: 4),
         Image.asset('assets/images/aura earned/Asset 144.png', height: 24),
         const SizedBox(height: 24),
