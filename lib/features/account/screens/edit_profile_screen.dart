@@ -388,11 +388,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: InkWell(
         onTap: _saving ? null : _pickDob,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+          padding: const EdgeInsets.fromLTRB(15, 16, 14, 16),
           child: Row(
             children: [
               Icon(Icons.cake_outlined, color: Colors.white.withValues(alpha: 0.35), size: 20),
-              const SizedBox(width: 14),
+              const SizedBox(width: 18),
               Expanded(
                 child: Text(
                   text,
