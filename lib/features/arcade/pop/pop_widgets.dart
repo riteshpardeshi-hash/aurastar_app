@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../../shared/widgets/app_network_image.dart';
 import '../widgets/game_card.dart';
 import 'pop_palette.dart';
 
@@ -340,6 +341,7 @@ class PopGameArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final image = game.image;
     final phase = (game.id.hashCode % 97) / 97 * math.pi * 2;
     return RepaintBoundary(
       child: ClipRRect(
@@ -367,7 +369,17 @@ class PopGameArt extends StatelessWidget {
                         angle: turn,
                         child: Transform.scale(
                           scale: scale,
-                          child: Icon(game.icon, color: Colors.white, size: side * .46),
+                          child: image == null
+                              ? Icon(game.icon, color: Colors.white, size: side * .46)
+                              : ClipRRect(
+                                  borderRadius: BorderRadius.circular(side * .14),
+                                  child: AppNetworkImage(
+                                    image,
+                                    width: side * .68,
+                                    height: side * .68,
+                                    error: Icon(game.icon, color: Colors.white, size: side * .46),
+                                  ),
+                                ),
                         ),
                       ),
                     ),

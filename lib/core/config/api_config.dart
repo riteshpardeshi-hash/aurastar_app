@@ -32,6 +32,15 @@ class ApiConfig {
   /// Whether this build talks to the live backend.
   static bool get isProduction => baseUrl == production;
 
+  /// Our own page that plays a brand's game in a WebView (ADR 051), on the Admin Portal's site.
+  /// A build for another environment sets it at compile time, like the API (https only):
+  ///   --dart-define=BRAND_GAME_PLAY_URL=https://admin.dev.auraarenaplay.com/play.html
+  static final Uri brandGamePage =
+      Uri.tryParse(
+        const String.fromEnvironment('BRAND_GAME_PLAY_URL', defaultValue: 'https://admin.auraarenaplay.com/play.html'),
+      ) ??
+      Uri();
+
   // S3/CDN base URL — prepended to videoKey fields from home endpoints.
   // Set this to the bucket URL once provided by the backend team.
   static const mediaBaseUrl = '';

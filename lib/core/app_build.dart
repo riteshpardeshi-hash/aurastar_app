@@ -2,7 +2,7 @@
 /// screen compares it with Firestore `appConfig/version` to say an update is out. A test keeps
 /// it equal to pubspec.yaml, so bumping one without the other fails CI (it once sat at 12 while
 /// the store had build 16, so "update available" could not be trusted).
-const kAppBuildNumber = 16;
+const kAppBuildNumber = 17;
 
 enum AppVersionStatus { ok, softUpdate, forceUpdate }
 

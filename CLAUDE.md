@@ -38,7 +38,8 @@ The functions need the `GEMINI_API_KEY` param set (via `firebase functions:confi
   paid build). A dev build points at the dev backend at compile time:
   ```bash
   flutter build apk --release --target-platform android-arm64 \
-    --dart-define=API_BASE_URL=https://api.dev.auraarenaplay.com/api/v1
+    --dart-define=API_BASE_URL=https://api.dev.auraarenaplay.com/api/v1 \
+    --dart-define=BRAND_GAME_PLAY_URL=https://admin.dev.auraarenaplay.com/play.html
   ```
   (until the dev DNS record exists: `https://api.65-0-48-211.sslip.io/api/v1`). The dev backend
   runs Mon–Sat 12 pm – 12 am IST on a copy of prod's data (backend ADR 169).

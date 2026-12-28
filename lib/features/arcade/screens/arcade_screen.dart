@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/services/brand_game_id.dart';
+import '../brand/brand_game_screen.dart';
 import '../pop/arcade_clock.dart';
 import '../pop/arcade_toast.dart';
 import '../pop/pop_palette.dart';
@@ -135,9 +137,10 @@ List<GameCardData> arcadeGamesFor({
   ArcadeProgress progress = const ArcadeProgress(),
 }) {
   final words = query.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-  final order = {for (var i = 0; i < kArcadeGames.length; i++) kArcadeGames[i].id: i};
+  final all = [...kArcadeGames, ...arcadeBrandGames.value];
+  final order = {for (var i = 0; i < all.length; i++) all[i].id: i};
   final games =
-      kArcadeGames.where((g) {
+      all.where((g) {
         if (!arcadeGameListed(g)) return false;
         if (category != null && g.category != category) return false;
         final text = '${g.title} ${g.eyebrow} ${g.description} ${g.category}'.toLowerCase();
@@ -160,11 +163,13 @@ List<GameCardData> arcadeGamesFor({
   return games;
 }
 
-/// The daily pick: one game per calendar day, the same for everyone (a hash of the date).
+/// The daily pick: one game per calendar day, the same for everyone (a hash of the date),
+/// so never a brand's game: those come and go during the day.
 class ArcadeScreenPick {
   ArcadeScreenPick._();
 
-  static GameCardData? of(List<GameCardData> games, DateTime day) {
+  static GameCardData? of(List<GameCardData> listed, DateTime day) {
+    final games = listed.where((g) => g.category != kBrandGamesCategory).toList();
     if (games.isEmpty) return null;
     final key = '${day.year}-${day.month}-${day.day}';
     var h = 7;
@@ -240,8 +245,14 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
     await _loadStanding();
     // A game tapped on a brand's page: its sheet opens once the server has answered (or
     // couldn't be reached), so it shows the server's best and the game's brand.
-    final first = kArcadeGames.where((g) => g.id == widget.initialGameId).firstOrNull;
-    if (first != null && mounted) _openSheet(first);
+    if (widget.initialGameId == null || !mounted) return;
+    final first = arcadeGameById(widget.initialGameId);
+    if (first != null) return _openSheet(first);
+    ArcadeToast.show(
+      Navigator.of(context).overlay!,
+      const ArcadeToastText('Can’t open that game', 'It may have ended, or you’re offline.'),
+      key: const Key('arcade-game-missing'),
+    );
   }
 
   /// Runs that couldn't be sent earlier go first, then the server's bests (the source of
@@ -289,35 +300,46 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
   /// over the game for a few seconds.
   Future<void> _recordScore(String gameId, int score, [ValueNotifier<int>? bestShown]) async {
     final overlay = mounted ? Navigator.of(context).overlay : null;
-    final updated = _progress.withScore(gameId, score);
+    final before = _progress;
+    final updated = before.withScore(gameId, score);
     if (mounted) setState(() => _progress = updated);
     _showBest(bestShown, updated.bestScores[gameId]);
     await ArcadeProgressService.save(updated);
     final result = await ArcadeScoreApi.submit(gameId, score);
+    if (result != null && result.gone && identical(_progress, updated)) {
+      // The server has no such run: neither has the phone.
+      if (mounted) setState(() => _progress = before);
+      await ArcadeProgressService.save(before);
+    }
     if (result != null && result.bestScore > (_progress.bestScores[gameId] ?? 0) && mounted) {
       final synced = _progress.withServerBests({gameId: result.bestScore});
       setState(() => _progress = synced);
       await ArcadeProgressService.save(synced);
     }
     if (result != null) _showBest(bestShown, result.bestScore);
-    final title = kArcadeGames.where((g) => g.id == gameId).firstOrNull?.title ?? 'the Arcade';
+    final title = arcadeGameById(gameId)?.title ?? 'the Arcade';
     if (overlay != null && overlay.mounted) {
       ArcadeToast.show(
         overlay,
         ArcadeToastText.run(score, result),
         key: const Key('arcade-aura-result'),
         // A run worth showing off gets a flex card (Christmas edition, ADR 049).
-        onFlex: score >= 50
+        onFlex: score >= 50 && !(result?.gone ?? false)
             ? () => showMyFlexCard(overlay.context, kind: FlexKind.run, headline: '$score in $title', detail: 'Aura Arcade run')
             : null,
       );
     }
     // A proud moment: the store's own rating sheet, once per player ever (ADR 049).
-    if (result != null) unawaited(RatingAsk.maybeAsk(score));
+    if (result != null && !result.gone) unawaited(RatingAsk.maybeAsk(score));
   }
 
   void _openGame(String gameId) {
-    final screen = kArcadeGameScreens[gameId];
+    final game = arcadeGameById(gameId);
+    final screen =
+        kArcadeGameScreens[gameId] ??
+        (game != null && isBrandGameId(gameId)
+            ? (b, back, fin) => BrandGameScreen(game: game, bestScore: b, onBack: back, onFinish: fin)
+            : null);
     if (screen == null) return;
     // The game's "BEST" follows a new best while it stays open (PLAY AGAIN), not just the best
     // it opened with: the game is rebuilt with the new value and keeps its own state.
@@ -353,6 +375,8 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
     final best = _progress.bestScores[game.id] ?? 0;
     final ac = GameCard.accentOf(game);
     final time = ArcadeClock.of(context);
+    // Else the search field takes the focus back, and the keyboard opens, when the sheet closes.
+    FocusManager.instance.primaryFocus?.unfocus();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -388,6 +412,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                   'Aura IQ' => '🧠 BRAIN · ${game.eyebrow}',
                   'Sports' => '🏏 SPORTS · ${game.eyebrow}',
                   kChristmasCategory => '🎄 ${game.eyebrow}',
+                  kBrandGamesCategory => '🛍️ BRAND GAME',
                   _ => '⚡ REFLEX · ${game.eyebrow}',
                 },
                 style: TextStyle(color: pal.mute, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2, fontFamily: 'SpaceGrotesk'),
@@ -496,6 +521,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
       'Sports' => 'Game day 🏏',
       'WeMe' => 'WeMe zone 🍟',
       kChristmasCategory => 'Jingle grind 🎄',
+      kBrandGamesCategory => 'Brand drops 🛍️',
       _ => "Let's play!",
     };
     final pillStyle = TextStyle(color: pal.ink, fontSize: 15, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 3.5);
@@ -613,6 +639,8 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                                 ('🧠 Brain', 'Aura IQ'),
                                 ('🏏 Sports', 'Sports'),
                                 ('🍟 WeMe', 'WeMe'),
+                                if (arcadeBrandGames.value.isNotEmpty || _category == kBrandGamesCategory)
+                                  ('🛍️ Brands', kBrandGamesCategory),
                               ])
                                 Padding(
                                   padding: const EdgeInsets.only(right: 8),
@@ -645,7 +673,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                                   cursorColor: PopPalette.purple,
                                   style: TextStyle(color: pal.ink, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
                                   decoration: InputDecoration(
-                                    hintText: 'Search ${arcadeListedGames.length} games',
+                                    hintText: 'Search ${arcadeListedGames.length + arcadeBrandGames.value.length} games',
                                     hintStyle: TextStyle(color: pal.mute),
                                     prefixIcon: Icon(Icons.search_rounded, color: pal.mute),
                                     suffixIcon: _search.text.isEmpty
