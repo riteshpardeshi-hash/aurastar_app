@@ -29,6 +29,9 @@ class ApiConfig {
   static String get baseUrl =>
       _compileTimeOverride.isNotEmpty ? _compileTimeOverride : production;
 
+  /// Whether this build talks to the live backend.
+  static bool get isProduction => baseUrl == production;
+
   // S3/CDN base URL — prepended to videoKey fields from home endpoints.
   // Set this to the bucket URL once provided by the backend team.
   static const mediaBaseUrl = '';
