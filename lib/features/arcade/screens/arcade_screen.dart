@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../pop/arcade_clock.dart';
+import '../pop/arcade_toast.dart';
 import '../pop/pop_palette.dart';
 import '../pop/pop_widgets.dart';
 import '../pop/sticker_card.dart';
@@ -111,16 +112,6 @@ final Map<String, ArcadeGameBuilder> kArcadeGameScreens = {
   'light-the-tree': (b, back, fin) => LightTheTreeGame(bestScore: b, onBack: back, onFinish: fin),
   'sleigh-dash': (b, back, fin) => SleighDashGame(bestScore: b, onBack: back, onFinish: fin),
 };
-
-/// The line shown after a run: what it earned, or why it earned nothing.
-String arcadeRunMessage(int score, ArcadeRunResult? result) {
-  if (result == null) return 'Score $score saved on this phone. It will be sent when you are online.';
-  if (result.held) return 'New best $score saved. Aura from games is on hold for your account.';
-  if (result.auraGained > 0) {
-    return '+${result.auraGained} Aura · new best ${result.bestScore} / 100';
-  }
-  return 'Best stays ${result.bestScore} / 100. Beat it to earn more Aura.';
-}
 
 /// How the game list can be ordered (the list-page rule: search + sort).
 enum ArcadeSort {
@@ -273,7 +264,6 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
   /// Opens today's chest: the server checks the four quests and pays the Aura (backend ADR 174).
   Future<void> _openChest() async {
     if (_openingChest || _progress.chestOpenedToday) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _openingChest = true);
     final r = await ArcadeScoreApi.openChest();
     if (!mounted) return;
@@ -285,26 +275,20 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
     }
     final text = r.opened
         ? r.held
-              ? 'Chest opened. Aura from games is on hold for your account.'
-              : '+${r.auraGained} Aura from the chest 🔥 You ate'
+              ? const ArcadeToastText('Chest opened', 'Aura from games is on hold for your account.')
+              : ArcadeToastText('+${r.auraGained} Aura', 'From today’s chest. You ate 🔥', aura: r.auraGained)
         : r.alreadyOpen
-        ? "Today's chest is already open. Fresh card at midnight."
-        : r.message ?? "Couldn't reach the server. Try again in a sec.";
-    messenger?.showSnackBar(
-      SnackBar(
-        key: const Key('arcade-chest-result'),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: Text(text),
-      ),
-    );
+        ? const ArcadeToastText('Already open', 'Fresh card at midnight.')
+        : ArcadeToastText('Chest didn’t open', r.message ?? 'Couldn’t reach the server. Try again in a sec.');
+    if (!mounted) return;
+    ArcadeToast.show(Navigator.of(context).overlay!, text, key: const Key('arcade-chest-result'));
   }
 
   /// A run finished with [score] out of 100: kept on the phone (today's progress, streak), then
-  /// sent to the server, which credits a new best's gain as Aura. The answer shows as a bar
-  /// over the game's result.
+  /// sent to the server, which credits a new best's gain as Aura. The answer shows as a card
+  /// over the game for a few seconds.
   Future<void> _recordScore(String gameId, int score, [ValueNotifier<int>? bestShown]) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final overlay = mounted ? Navigator.of(context).overlay : null;
     final updated = _progress.withScore(gameId, score);
     if (mounted) setState(() => _progress = updated);
     _showBest(bestShown, updated.bestScores[gameId]);
@@ -317,28 +301,20 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
     }
     if (result != null) _showBest(bestShown, result.bestScore);
     final title = kArcadeGames.where((g) => g.id == gameId).firstOrNull?.title ?? 'the Arcade';
-    final flexContext = _navigatorContextForFlex;
-    messenger?.showSnackBar(
-      SnackBar(
+    if (overlay != null && overlay.mounted) {
+      ArcadeToast.show(
+        overlay,
+        ArcadeToastText.run(score, result),
         key: const Key('arcade-aura-result'),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: Text(arcadeRunMessage(score, result)),
         // A run worth showing off gets a flex card (Christmas edition, ADR 049).
-        action: score >= 50 && flexContext != null
-            ? SnackBarAction(
-                label: 'Flex',
-                onPressed: () => showMyFlexCard(flexContext, kind: FlexKind.run, headline: '$score in $title', detail: 'Aura Arcade run'),
-              )
+        onFlex: score >= 50
+            ? () => showMyFlexCard(overlay.context, kind: FlexKind.run, headline: '$score in $title', detail: 'Aura Arcade run')
             : null,
-      ),
-    );
+      );
+    }
     // A proud moment: the store's own rating sheet, once per player ever (ADR 049).
     if (result != null) unawaited(RatingAsk.maybeAsk(score));
   }
-
-  /// The game's route context (the game is on top when the run ends), for the flex sheet.
-  BuildContext? get _navigatorContextForFlex => mounted ? Navigator.of(context).overlay?.context : null;
 
   void _openGame(String gameId) {
     final screen = kArcadeGameScreens[gameId];
@@ -357,7 +333,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                       screen(value, () => Navigator.pop(context), (score) => _recordScore(gameId, score, best)),
             ),
       ),
-    );
+    ).then((_) => ArcadeToast.dismiss());
   }
 
   /// Raises the open game's "BEST" to [value] (never lowers it). The notifier holds no

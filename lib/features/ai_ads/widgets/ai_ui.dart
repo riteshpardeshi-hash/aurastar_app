@@ -30,7 +30,7 @@ class AiUi {
   static void toast(BuildContext context, String msg, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(msg), action: action));
+      ..showSnackBar(SnackBar(content: Text(msg), action: action, persist: false));
   }
 }
 

@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:aura_app/features/arcade/pop/arcade_toast.dart';
 import 'package:aura_app/core/services/api_client.dart';
 import 'package:aura_app/features/arcade/arcade_scoring.dart';
 import 'package:aura_app/features/arcade/services/arcade_score_api.dart';
@@ -729,10 +730,14 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(chestOpens, 1);
-      expect(find.text('+50 Aura from the chest 🔥 You ate'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('+50 Aura'), findsOneWidget);
+      expect(find.text('From today’s chest. You ate 🔥'), findsOneWidget);
       expect(find.byKey(const Key('arcade-chest-open')), findsOneWidget);
       expect(open, findsNothing, reason: 'opened: no second tap');
       expect((await ArcadeProgressService.load()).chestOpenedToday, isTrue);
+      ArcadeToast.dismiss();
+      await tester.pump();
     });
 
     testWidgets('the server\'s bests show on the cards, and old local bests (not out of 100) are dropped', (
@@ -770,14 +775,21 @@ void main() {
       expect(arcadeAura('aura-flash-tap', 1200 - 700), kArcadeMinScore, reason: 'slow, but never 0');
     });
 
-    test('the message after a run says what it earned', () {
-      expect(arcadeRunMessage(72, null), contains('saved on this phone'));
+    test('the card after a run says what it earned', () {
+      String say(int score, ArcadeRunResult? r) {
+        final t = ArcadeToastText.run(score, r);
+        return '${t.title} | ${t.detail}';
+      }
+
+      expect(say(72, null), 'Score 72 saved | It will be sent when you are online.');
       const better = ArcadeRunResult(score: 72, bestScore: 72, previousBest: 60, auraGained: 12);
-      expect(arcadeRunMessage(72, better), '+12 Aura · new best 72 / 100');
+      expect(say(72, better), '+12 Aura | New best 72 / 100');
+      const birthday = ArcadeRunResult(score: 100, bestScore: 100, previousBest: 0, auraGained: 200, birthdayBonus: 100);
+      expect(say(100, birthday), '+200 Aura | New best 100 / 100 · birthday double');
       const worse = ArcadeRunResult(score: 50, bestScore: 72, previousBest: 72, auraGained: 0);
-      expect(arcadeRunMessage(50, worse), 'Best stays 72 / 100. Beat it to earn more Aura.');
+      expect(say(50, worse), 'Best stays 72 / 100 | Beat it to earn more Aura.');
       const held = ArcadeRunResult(score: 80, bestScore: 80, previousBest: 72, auraGained: 0, held: true);
-      expect(arcadeRunMessage(80, held), contains('on hold'));
+      expect(say(80, held), contains('on hold'));
     });
   });
 
