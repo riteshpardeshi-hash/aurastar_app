@@ -7,6 +7,7 @@ import '../../core/services/auth_api_service.dart';
 import '../../core/services/connectivity_probe.dart';
 import '../../core/services/challenges_service.dart';
 import '../../core/services/home_service.dart';
+import '../../core/services/meta_ads_service.dart';
 import '../../core/services/push_notification_service.dart';
 import '../../core/services/video_prewarm_cache.dart';
 import '../../core/models/aura_tier.dart';
@@ -328,7 +329,9 @@ class _DashboardState extends State<Dashboard> {
       final uid = _profileUserId;
       if (uid != null && _autoRetryTimer == null) _loadProfile(uid);
     });
-    PushNotificationService().initialize();
+    // One OS prompt at a time: push permission, then (iOS) App Tracking
+    // Transparency for Meta ad attribution (ADR 052).
+    PushNotificationService().initialize().whenComplete(MetaAdsService().start);
     // Blocking / unblocking someone elsewhere reloads this (kept-alive) screen at once.
     _safetySub = SafetyService.changes.listen((_) => _refresh());
     // A game played anywhere (a brand page, the arcade) updates Home's "n / 40 today".

@@ -7,12 +7,11 @@
     <!-- Android 13+ requires this to be declared before the runtime prompt
          (FirebaseMessaging.instance.requestPermission()) can show at all. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- No advertising ID: the app has no ads and shares no data with ad networks
-         (App Store 5.1.2(i) / Play data safety). Firebase Analytics' library would
-         otherwise merge this permission in. -->
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
-    <!-- Nor Android's Privacy Sandbox ad ID / ad attribution, which the measurement
-         library also merges in. -->
+    <!-- The advertising ID: Meta App Events uses it to attribute installs to Meta ad
+         campaigns (ADR 052). Firebase Analytics still never collects it
+         (google_analytics_adid_collection_enabled below). Android's Privacy Sandbox
+         ad ID / ad attribution stay off. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove"/>
     <application
@@ -26,6 +25,14 @@
         <meta-data android:name="google_analytics_default_allow_ad_storage" android:value="false" />
         <meta-data android:name="google_analytics_default_allow_ad_user_data" android:value="false" />
         <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
+        <!-- Meta App Events (ADR 052): held back until MetaAdsService.start() turns it
+             on after sign-in. Nothing reaches Meta before that. -->
+        <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id"/>
+        <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token"/>
+        <meta-data android:name="com.facebook.sdk.AutoInitEnabled" android:value="false"/>
+        <meta-data android:name="com.facebook.sdk.AutoLogAppEventsEnabled" android:value="false"/>
+        <meta-data android:name="com.facebook.sdk.AdvertiserIDCollectionEnabled" android:value="false"/>
+        <meta-data android:name="com.facebook.sdk.AutoLogMetaDataEnabled" android:value="false"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -119,5 +126,8 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Meta Install Referrer: lets Meta attribute installs from ads in these apps. -->
+        <package android:name="com.facebook.katana"/>
+        <package android:name="com.instagram.android"/>
     </queries>
 </manifest>
