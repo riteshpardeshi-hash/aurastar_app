@@ -201,6 +201,7 @@ void main() {
             'data': {
               'submission': {'_id': 'sub-1', 'status': 'scored', 'aiScore': 82},
               'auraBalance': 1240,
+              'birthdayBonus': 82,
               'levelUp': {'leveledUp': true, 'oldLevel': 7, 'newLevel': 8},
               'levelUpOffers': [
                 {
@@ -234,6 +235,7 @@ void main() {
 
       expect(result.submission['_id'], 'sub-1');
       expect(result.auraBalance, 1240);
+      expect(result.submission['birthdayBonus'], 82);
       expect(result.levelUp?['newLevel'], 8);
       expect(result.coupons, hasLength(2));
       expect(result.coupons.first['code'], 'AJIO60'); // level-up first

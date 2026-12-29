@@ -67,6 +67,9 @@ because it's three pages long isn't documented, it's buried.
 | 040 | [Phone sign-in in two steps: number, then code](040-two-step-phone-sign-in.md) | Accepted |
 | 041 | [One saved copy of the categories (CategoryStore)](041-category-store.md) | Accepted |
 | 042 | [AI ad campaigns at the top of a creator's home](042-ai-campaign-spotlight-on-home.md) | Accepted |
+| 050 | [Dev builds report to their own Firebase project](050-dev-builds-use-their-own-firebase-project.md) | Accepted |
+| 051 | [Brand games are played by our own web page in a WebView](051-brand-games-in-a-webview.md) | Accepted |
+| 052 | [Meta App Events for ad attribution, behind consent](052-meta-app-events-ad-attribution.md) | Accepted |
 
 For how a feature works *today* (as opposed to why a decision was made), see
 [`docs/features/`](../features/).

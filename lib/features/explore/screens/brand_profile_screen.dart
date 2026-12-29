@@ -131,8 +131,8 @@ class _BrandProfileScreenState extends State<BrandProfileScreen> {
       // played offline waits on the phone until it can be sent).
       final local = (results[5] as ArcadeProgress).bestScores;
       _games = [
-        for (final g in results[4] as List<({String gameId, int bestScore})>)
-          if (byId[g.gameId] case final game?)
+        for (final g in results[4] as List<({String gameId, int bestScore, GameCardData? card})>)
+          if (byId[g.gameId] ?? g.card case final game?)
             (game: game, bestScore: math.max(g.bestScore, local[g.gameId] ?? 0)),
       ];
       // Open on the first tab that has something in it.

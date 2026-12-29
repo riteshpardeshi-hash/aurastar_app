@@ -7,6 +7,7 @@ import '../../core/services/auth_api_service.dart';
 import '../../core/services/connectivity_probe.dart';
 import '../../core/services/challenges_service.dart';
 import '../../core/services/home_service.dart';
+import '../../core/services/meta_ads_service.dart';
 import '../../core/services/push_notification_service.dart';
 import '../../core/services/video_prewarm_cache.dart';
 import '../../core/models/aura_tier.dart';
@@ -280,7 +281,7 @@ class _DashboardState extends State<Dashboard> {
 
   Future<void> _openArcade({String? gameId, String? category}) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => ArcadeScreen(initialGameId: gameId, initialCategory: category)));
-    if (mounted) setState(() => _arcadeProgress = ArcadeProgressService.load());
+    if (mounted) setState(() { _arcadeProgress = ArcadeProgressService.load(); });
   }
 
   // Pull-to-refresh on the home feed — re-fetches everything the screen shows
@@ -328,7 +329,9 @@ class _DashboardState extends State<Dashboard> {
       final uid = _profileUserId;
       if (uid != null && _autoRetryTimer == null) _loadProfile(uid);
     });
-    PushNotificationService().initialize();
+    // One OS prompt at a time: push permission, then (iOS) App Tracking
+    // Transparency for Meta ad attribution (ADR 052).
+    PushNotificationService().initialize().whenComplete(MetaAdsService().start);
     // Blocking / unblocking someone elsewhere reloads this (kept-alive) screen at once.
     _safetySub = SafetyService.changes.listen((_) => _refresh());
     // A game played anywhere (a brand page, the arcade) updates Home's "n / 40 today".
@@ -341,7 +344,7 @@ class _DashboardState extends State<Dashboard> {
   }
 
   void _reloadArcade() {
-    if (mounted) setState(() => _arcadeProgress = ArcadeProgressService.load());
+    if (mounted) setState(() { _arcadeProgress = ArcadeProgressService.load(); });
   }
 
   StreamSubscription<void>? _safetySub;
@@ -608,6 +611,7 @@ class _DashboardState extends State<Dashboard> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     duration: const Duration(seconds: 5),
+                    persist: false,
                     action: SnackBarAction(
                       label: 'Play',
                       textColor: Colors.amber,
@@ -1816,7 +1820,7 @@ class _DashboardState extends State<Dashboard> {
           builder: (context, snap) {
             final progress = snap.data?.normalized() ?? const ArcadeProgress();
             return SizedBox(
-              height: 196,
+              height: 204,
               child: ListView.separated(
                 key: const Key('home-arcade-games'),
                 scrollDirection: Axis.horizontal,

@@ -2,6 +2,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/widgets.dart';
 
 import 'crash_reporter.dart';
+import 'meta_ads_service.dart';
 
 /// Thin wrapper over Firebase Analytics (Google Analytics for Firebase).
 ///
@@ -166,14 +167,20 @@ class AnalyticsService {
         'source_id': challengeId,
       });
 
-  Future<void> logLevelUp({int? toLevel}) =>
-      logEvent('level_up', {if (toLevel != null) 'level': toLevel});
+  /// Also sent to Meta for ad attribution (ADR 052).
+  Future<void> logLevelUp({int? toLevel}) {
+    MetaAdsService().logLevelAchieved(toLevel);
+    return logEvent('level_up', {if (toLevel != null) 'level': toLevel});
+  }
 
   Future<void> logLogin(String method) =>
       logEvent('login', {'method': method});
 
-  Future<void> logSignUp(String method) =>
-      logEvent('sign_up', {'method': method});
+  /// Also sent to Meta for ad attribution (ADR 052).
+  Future<void> logSignUp(String method) {
+    MetaAdsService().logCompletedRegistration(method);
+    return logEvent('sign_up', {'method': method});
+  }
 
   Future<void> logLogout() => logEvent('logout');
 
@@ -188,13 +195,15 @@ class AnalyticsService {
     String source = 'unknown',
     String? ownerType,
     String? ownerId,
-  }) =>
-      logEvent('challenge_view', {
-        'challenge_id': challengeId,
-        'source': source,
-        if (ownerType != null && ownerType.isNotEmpty) 'owner_type': ownerType,
-        if (ownerId != null && ownerId.isNotEmpty) 'owner_id': ownerId,
-      });
+  }) {
+    MetaAdsService().logChallengeViewed(); // ADR 052, without the ids
+    return logEvent('challenge_view', {
+      'challenge_id': challengeId,
+      'source': source,
+      if (ownerType != null && ownerType.isNotEmpty) 'owner_type': ownerType,
+      if (ownerId != null && ownerId.isNotEmpty) 'owner_id': ownerId,
+    });
+  }
 
   Future<void> logShare({
     required String contentType,
@@ -221,8 +230,14 @@ class AnalyticsService {
   Future<void> logCenterFabClick() => logEvent('center_fab_click');
 
   /// [step] is a stable name (profile, city, interests); [index] its order.
-  Future<void> logOnboardingStep(String step, int index) =>
-      logEvent('onboarding_step', {'step': step, 'step_index': index});
+  /// The last step, [lastOnboardingStep], also tells Meta onboarding is done
+  /// (ADR 052).
+  Future<void> logOnboardingStep(String step, int index) {
+    if (step == lastOnboardingStep) MetaAdsService().logTutorialCompleted();
+    return logEvent('onboarding_step', {'step': step, 'step_index': index});
+  }
+
+  static const lastOnboardingStep = 'interests';
 
   /// GA4's recommended `search` event. The term is truncated to Firebase's
   /// 100-char param limit.
@@ -256,8 +271,11 @@ class AnalyticsService {
       logEvent(following ? 'follow' : 'unfollow',
           {'target_id': targetId, 'target_type': targetType});
 
-  Future<void> logSubmissionUploaded(String challengeId) =>
-      logEvent('submission_uploaded', {'challenge_id': challengeId});
+  /// Also sent to Meta for ad attribution (ADR 052), without the challenge id.
+  Future<void> logSubmissionUploaded(String challengeId) {
+    MetaAdsService().logChallengeSubmitted();
+    return logEvent('submission_uploaded', {'challenge_id': challengeId});
+  }
 }
 
 /// Reports `screen_view` for pushed routes that carry a

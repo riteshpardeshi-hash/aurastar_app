@@ -131,6 +131,7 @@ class _PostScoreActionScreenState extends State<PostScoreActionScreen> {
     final netAwarded = (_submission?['netAurasAwarded'] as num?)?.toInt() ??
         (_submission?['auraPoints'] as num?)?.toInt() ??
         0;
+    final birthdayBonus = (_submission?['birthdayBonus'] as num?)?.toInt() ?? 0;
     final isBest = _submission?['isBestForChallenge'] as bool? ?? false;
     final status = _submission?['status'] as String? ?? 'pending';
 
@@ -154,7 +155,7 @@ class _PostScoreActionScreenState extends State<PostScoreActionScreen> {
               if (score != null && status != 'pending')
                 RepaintBoundary(
                   key: _cardKey,
-                  child: _buildScoreCard(score, netAwarded, isBest, status),
+                  child: _buildScoreCard(score, netAwarded, birthdayBonus, isBest, status),
                 ),
               const SizedBox(height: 28),
               if (status != 'rejected') ...[
@@ -178,7 +179,7 @@ class _PostScoreActionScreenState extends State<PostScoreActionScreen> {
     );
   }
 
-  Widget _buildScoreCard(int score, int netAwarded, bool isBest, String status) {
+  Widget _buildScoreCard(int score, int netAwarded, int birthdayBonus, bool isBest, String status) {
     final approved = status == 'approved';
     final rawBreakdown = _submission?['scoreBreakdown'];
     final breakdown = rawBreakdown is Map ? rawBreakdown : null;
@@ -238,7 +239,9 @@ class _PostScoreActionScreenState extends State<PostScoreActionScreen> {
               ),
               child: Text(
                 isBest
-                    ? '+$netAwarded Auras earned ✓ New best!'
+                    ? birthdayBonus > 0
+                        ? '+${netAwarded + birthdayBonus} Auras earned ✓ Birthday double Aura 🎂'
+                        : '+$netAwarded Auras earned ✓ New best!'
                     : 'Not your best — no Auras earned',
                 style: TextStyle(
                   color: isBest ? Colors.greenAccent : Colors.orange,

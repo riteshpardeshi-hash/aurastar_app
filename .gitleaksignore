@@ -1,0 +1,3 @@
+# The dev app's Firebase client key: an identifier shipped in every APK, like the one in
+# google-services.json. Allowed by the user on 28 Dec 2026 (ADR 050).
+android/app/google-services.dev.json:gcp-api-key:18

@@ -10,6 +10,7 @@ import '../../core/services/safety_service.dart';
 import '../../core/services/screen_cache.dart';
 import '../../shared/theme/app_colors.dart';
 import '../arcade/screens/arcade_screen.dart';
+import '../arcade/services/arcade_score_api.dart';
 import '../arcade/widgets/game_card.dart';
 import '../dashboard/widgets/home_arcade_grid.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
@@ -240,8 +241,8 @@ class _GlobalBoardState extends State<_GlobalBoard>
 
   /// The game shown on the Games board: today's daily pick to start with, like the Arcade.
   late String _gameId = (ArcadeScreenPick.of(_boardGames, DateTime.now()) ?? _boardGames.first).id;
-  // The games listed now (seasonal games only while their season is on).
-  static List<GameCardData> get _boardGames => arcadeListedGames;
+  // The games listed now (seasonal games only while their season is on, brand games while live).
+  static List<GameCardData> get _boardGames => [...arcadeListedGames, ...arcadeBrandGames.value];
   GameCardData get _game => _boardGames.firstWhere((g) => g.id == _gameId, orElse: () => _boardGames.first);
 
   Future<GlobalBoardPage> _fetch(int page) =>
@@ -326,6 +327,8 @@ class _GlobalBoardState extends State<_GlobalBoard>
   @override
   void initState() {
     super.initState();
+    // The Arcade may not have been opened yet: the picker needs the live brand games.
+    if (widget.games) ArcadeScoreApi.fetchStanding();
     ApiClient().userId.then((id) {
       if (mounted) setState(() => _myId = id);
     });

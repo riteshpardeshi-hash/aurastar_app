@@ -163,6 +163,7 @@ class _MyAppState extends State<MyApp> {
           content: Text(text),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 5),
+          persist: false,
           action: SnackBarAction(
             label: 'View',
             onPressed: _openNotifications,

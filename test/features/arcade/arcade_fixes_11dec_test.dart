@@ -89,6 +89,6 @@ void main() {
     expect(find.text('Not tried yet'), findsOneWidget);
     await card(tried: true);
     expect(find.text('Not tried yet'), findsNothing);
-    expect(find.text('Best 0 · +100 to farm'), findsOneWidget);
+    expect(find.text('Best 0 / 100'), findsOneWidget);
   });
 }

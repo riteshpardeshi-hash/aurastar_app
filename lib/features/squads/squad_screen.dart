@@ -23,8 +23,6 @@ String squadEndsLabel(DateTime? at) {
   return 'ends ${t.day} ${months[t.month - 1]}, $h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'am' : 'pm'}';
 }
 
-GameCardData? arcadeGameById(String id) => kArcadeGames.where((g) => g.id == id).firstOrNull;
-
 /// One squad: its season and prizes, the live match, its board (season / week / today, with
 /// search; ranked by Aura, no sort, like every Aura Farmers board), the feed and the members.
 class SquadScreen extends StatefulWidget {

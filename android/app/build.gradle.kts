@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -14,6 +15,24 @@ val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
+// A dev build (a --dart-define=API_BASE_URL other than the live one) reports to the dev Firebase
+// project, by the same rule as lib/firebase_options.dart (ADR 050). The Google Services plugin
+// reads src/<build type>/google-services.json before google-services.json, so dev builds get a
+// generated copy there (git-ignored) and live builds make sure none is left behind.
+val apiBaseUrl = (project.findProperty("dart-defines") as String?).orEmpty().split(",")
+    .filter { it.isNotEmpty() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .firstOrNull { it.startsWith("API_BASE_URL=") }?.substringAfter("=").orEmpty()
+val isDevBuild = apiBaseUrl.isNotEmpty() && apiBaseUrl != "https://backend.auraarenaplay.com/api/v1"
+listOf("debug", "profile", "release").forEach { buildType ->
+    val generated = file("src/$buildType/google-services.json")
+    if (isDevBuild) {
+        file("google-services.dev.json").copyTo(generated, overwrite = true)
+    } else {
+        generated.delete()
+    }
 }
 
 android {
