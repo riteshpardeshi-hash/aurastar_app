@@ -39,6 +39,21 @@ void main() {
     expect(pending.videoPath, videoFile.path);
   });
 
+  test("an unanswered upload's id is kept, and doesn't stick to the next take", () async {
+    Future<PendingUpload?> save(String? id) async {
+      await UploadQueueService.save(
+        videoPath: videoFile.path,
+        challengeId: 'c1',
+        challengeTitle: 'Head Tilt',
+        videoId: id,
+      );
+      return UploadQueueService.getPending();
+    }
+
+    expect((await save('v1'))!.videoId, 'v1');
+    expect((await save(null))!.videoId, isNull);
+  });
+
   test('mirrored defaults to false when not saved', () async {
     await UploadQueueService.save(
       videoPath: videoFile.path,

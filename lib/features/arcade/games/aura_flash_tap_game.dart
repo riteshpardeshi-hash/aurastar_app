@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 
+import '../after_hours/after_hours.dart';
 import '../arcade_scoring.dart';
+import '../pop/pop_widgets.dart' show popReduceMotion;
 
 enum _Phase { intro, waiting, ready, rest, result }
 
@@ -26,13 +28,6 @@ class AuraFlashTapGame extends StatefulWidget {
 
 class _AuraFlashTapGameState extends State<AuraFlashTapGame> with SingleTickerProviderStateMixin {
   static const _totalRounds = 5;
-  static const _violet = Color(0xFF8C6CFF);
-  static const _cyan = Color(0xFF48D7FF);
-  static const _text = Color(0xFFF7F8FF);
-  static const _textMuted = Color(0xFF9CA8C7);
-  static const _surface = Color(0xFF11172B);
-  static const _border = Color(0xFF293455);
-  static const _bg = Color(0xFF070B18);
 
   _Phase _phase = _Phase.intro;
   int _round = 1;
@@ -40,26 +35,28 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame> with SingleTickerPr
   String _message = 'Wait for the flash';
   DateTime? _readyAt;
   Timer? _timer;
-  late final AnimationController _pulse;
+
+  /// Seconds since the game opened: everything drawn moves by it.
+  final _time = ValueNotifier<double>(0);
+  late final _ticker = createTicker((d) => _time.value = d.inMicroseconds / 1e6);
+
+  /// When the bolt last lit and went out again, on [_time].
+  double _litAt = -9;
+  double _outAt = -9;
+  AfterHoursBurst? _burst;
 
   @override
   void initState() {
     super.initState();
-    _pulse = AnimationController(vsync: this, lowerBound: 0.5, upperBound: 1.5, value: 0.82);
+    _ticker.start();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _pulse.dispose();
+    _ticker.dispose();
+    _time.dispose();
     super.dispose();
-  }
-
-  void _animateAura() {
-    _pulse.value = 0.78;
-    _pulse.animateWith(
-      SpringSimulation(const SpringDescription(mass: 1, stiffness: 90, damping: 6), 0.78, 1.0, 0),
-    );
   }
 
   void _scheduleRound() {
@@ -75,8 +72,8 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame> with SingleTickerPr
       setState(() {
         _phase = _Phase.ready;
         _message = 'TAP!';
+        _litAt = _time.value;
       });
-      _animateAura();
       // A missed flash counts as [_slowMs], so one look away can't drag the average out to
       // seconds (Ritesh, 11 Dec 2026: "9802 ms average reaction").
       _timer = Timer(const Duration(milliseconds: _slowMs), () {
@@ -100,6 +97,11 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame> with SingleTickerPr
   void _finishRound(int reactionMs, {String? label}) {
     _timer?.cancel();
     _reactionTimes.add(reactionMs);
+    _outAt = _time.value;
+    if (label == null) {
+      HapticFeedback.lightImpact();
+      _burst = AfterHoursBurst(at: Offset.zero, born: _time.value, color: AfterHours.violet, size: 2.4);
+    }
 
     if (_round == _totalRounds) {
       final avg = _reactionTimes.reduce((a, b) => a + b) ~/ _reactionTimes.length;
@@ -154,252 +156,183 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame> with SingleTickerPr
     final isPlaying = _phase == _Phase.waiting || _phase == _Phase.ready;
     final canStart = _phase == _Phase.intro || _phase == _Phase.result;
 
-    return Scaffold(
-      backgroundColor: _bg,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 16, 22, 22),
-          child: Column(
-            children: [
-              // ── Nav ──────────────────────────────────────────────────────────
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  GestureDetector(
-                    onTap: widget.onBack,
-                    child: const Text(
-                      'BACK',
-                      style: TextStyle(
-                        color: _textMuted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.4,
-                        fontFamily: 'SpaceGrotesk',
-                      ),
-                    ),
-                  ),
-                  Text(
-                    _phase == _Phase.intro ? 'REACTION' : 'ROUND $_round / $_totalRounds',
-                    style: const TextStyle(
-                      color: _violet,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
-                      fontFamily: 'SpaceGrotesk',
-                    ),
-                  ),
-                  Text(
-                    'BEST ${widget.bestScore}',
-                    style: const TextStyle(
-                      color: _textMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'SpaceGrotesk',
-                    ),
-                  ),
-                ],
-              ),
-
-              // ── Centre ───────────────────────────────────────────────────────
-              // The whole middle of the screen takes the tap, not just the orb: a tap beside it
-              // used to do nothing while the clock ran on (Ritesh, 11 Dec 2026: 9.8 s average).
-              // Full width too: the column alone is only as wide as the orb, so a tap near the
-              // screen's edge still missed (phone test, 14 Dec 2026).
-              Expanded(
-                child: GestureDetector(
-                  key: const Key('flash-area'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: isPlaying ? _handleTap : null,
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          'Aura Flash Tap',
-                          style: TextStyle(
-                            color: _text,
-                            fontSize: 31,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                            wordSpacing: 7,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          _message,
-                          style: const TextStyle(
-                            color: _textMuted,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'SpaceGrotesk',
-                          ),
-                        ),
-                        const SizedBox(height: 30),
-
-                        // Orb tap target
-                        SizedBox(
-                          width: 270,
-                          height: 270,
-                          child: Center(
-                            child: ScaleTransition(
-                              scale: _pulse,
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 120),
-                                width: 210,
-                                height: 210,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color:
-                                      _phase == _Phase.ready
-                                          ? const Color(0xFF6F4EFF)
-                                          : const Color(0xFF202647),
-                                  border: Border.all(
-                                    color:
-                                        _phase == _Phase.ready ? const Color(0xFFB7A7FF) : _border,
-                                    width: 2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: _violet.withValues(
-                                        alpha: _phase == _Phase.ready ? 0.95 : 0.2,
-                                      ),
-                                      blurRadius: _phase == _Phase.ready ? 34 : 24,
-                                      spreadRadius: _phase == _Phase.ready ? 4 : 0,
-                                    ),
-                                  ],
-                                ),
-                                child: Center(
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 120),
-                                    width: 92,
-                                    height: 92,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color:
-                                          _phase == _Phase.ready
-                                              ? Colors.white
-                                              : const Color(0xFF333B68),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        if (_phase == _Phase.intro)
-                          Column(
-                            children: const [
-                              Text(
-                                'HOW TO PLAY',
-                                style: TextStyle(
-                                  color: _cyan,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 1.6,
-                                  fontFamily: 'SpaceGrotesk',
-                                ),
-                              ),
-                              SizedBox(height: 8),
-                              SizedBox(
-                                width: 300,
-                                child: Text(
-                                  'Tap only when the aura turns bright. Five flashes. Fastest average wins.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: _textMuted,
-                                    fontSize: 14,
-                                    height: 1.5,
-                                    fontFamily: 'SpaceGrotesk',
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                        if (_phase == _Phase.result)
-                          Container(
-                            constraints: const BoxConstraints(minWidth: 250),
-                            padding: const EdgeInsets.all(18),
-                            decoration: BoxDecoration(
-                              color: _surface,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: _border),
-                            ),
-                            child: Column(
-                              children: [
-                                const Text(
-                                  'AURA SCORE',
-                                  style: TextStyle(
-                                    color: _cyan,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.7,
-                                    fontFamily: 'SpaceGrotesk',
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${arcadeAura('aura-flash-tap', _finalScore)} / 100',
-                                  style: const TextStyle(
-                                    color: _text,
-                                    fontSize: 44,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'ClashDisplay',
-                                    wordSpacing: 9.5,
-                                  ),
-                                ),
-                                Text(
-                                  '$_avgMs ms average reaction',
-                                  style: const TextStyle(
-                                    color: _textMuted,
-                                    fontSize: 13,
-                                    fontFamily: 'SpaceGrotesk',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AfterHours.overlay,
+      child: Scaffold(
+      backgroundColor: AfterHours.page,
+      body: CustomPaint(
+        painter: _FlashPainter(
+          time: _time,
+          lit: _phase == _Phase.ready,
+          litAt: _litAt,
+          outAt: _outAt,
+          burst: _burst,
+          idle: canStart,
+          still: popReduceMotion(context),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+            child: Column(
+              children: [
+                AfterHoursBar(
+                  status: _phase == _Phase.intro ? 'REACTION' : 'ROUND $_round / $_totalRounds',
+                  bestScore: widget.bestScore,
+                  onBack: widget.onBack,
                 ),
-              ),
+                const SizedBox(height: 8),
+                _RoundDots(times: _reactionTimes, total: _totalRounds),
 
-              // ── Primary button ────────────────────────────────────────────────
-              AnimatedOpacity(
-                opacity: canStart ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 150),
-                child: GestureDetector(
-                  onTap: canStart ? _start : null,
-                  child: Container(
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: _violet,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Center(
-                      child: Text(
-                        _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
-                        style: const TextStyle(
-                          color: _text,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
-                          fontFamily: 'SpaceGrotesk',
-                        ),
+                // The whole middle of the screen takes the tap, not just the bolt: a tap beside it
+                // used to do nothing while the clock ran on (a tester, 11 Dec 2026: 9.8 s average).
+                // Full width too (phone test, 14 Dec 2026).
+                Expanded(
+                  child: GestureDetector(
+                    key: const Key('flash-area'),
+                    behavior: HitTestBehavior.opaque,
+                    // On touch, not on release: the reaction is what is timed.
+                    onTapDown: isPlaying ? (_) => _handleTap() : null,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 18),
+                          Text('Aura Flash Tap', textAlign: TextAlign.center, style: AfterHours.title.copyWith(fontSize: 32)),
+                          const SizedBox(height: 6),
+                          Text(
+                            _message,
+                            style: TextStyle(
+                              color: _phase == _Phase.ready ? AfterHours.ink : AfterHours.mute,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'SpaceGrotesk',
+                            ),
+                          ),
+                          const Spacer(),
+                          if (_phase == _Phase.intro) ...[
+                            const Text('HOW TO PLAY', style: AfterHours.label),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Tap only when the bolt lights up. Five flashes. Fastest average wins.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AfterHours.ink, fontSize: 15, height: 1.45, fontFamily: 'SpaceGrotesk'),
+                            ),
+                          ],
+                          if (_phase == _Phase.result) ...[
+                            const Text('AURA SCORE', style: AfterHours.label),
+                            Text(
+                              '${arcadeAura('aura-flash-tap', _finalScore)} / 100',
+                              style: AfterHours.title.copyWith(fontSize: 50, wordSpacing: 9),
+                            ),
+                            Text(
+                              '$_avgMs ms average reaction',
+                              style: const TextStyle(color: AfterHours.mute, fontSize: 15, fontFamily: 'SpaceGrotesk'),
+                            ),
+                          ],
+                          const SizedBox(height: 18),
+                        ],
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+                AfterHoursButton(
+                  label: _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
+                  visible: canStart,
+                  onTap: _start,
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    ),
     );
   }
+}
+
+/// The five flashes: one bar each, filled by how fast the tap was.
+class _RoundDots extends StatelessWidget {
+  final List<int> times;
+  final int total;
+  const _RoundDots({required this.times, required this.total});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (var i = 0; i < total; i++)
+        Expanded(
+          child: Container(
+            height: 6,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            alignment: Alignment.centerLeft,
+            decoration: BoxDecoration(color: AfterHours.line, borderRadius: BorderRadius.circular(3)),
+            child: i < times.length
+                ? FractionallySizedBox(
+                    widthFactor: ((1000 - times[i]) / 800).clamp(.08, 1),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [AfterHours.magenta, AfterHours.violet, AfterHours.blue]),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+                  )
+                : null,
+          ),
+        ),
+    ],
+  );
+}
+
+/// The metal bolt in its ring: cold steel while you wait, charged the moment you may tap.
+class _FlashPainter extends CustomPainter {
+  final ValueNotifier<double> time;
+  final bool lit;
+  final double litAt;
+  final double outAt;
+  final AfterHoursBurst? burst;
+  final bool idle;
+  final bool still;
+  _FlashPainter({
+    required this.time,
+    required this.lit,
+    required this.litAt,
+    required this.outAt,
+    required this.burst,
+    required this.idle,
+    required this.still,
+  }) : super(repaint: time);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = time.value;
+    final move = still ? 0.0 : t;
+    // Full light at once, so the picture never costs anyone reaction time; then it breathes.
+    final power = idle ? .55 : lit ? .9 + .1 * cos((t - litAt) * 14) : (1 - (t - outAt) / .35).clamp(0.0, 1.0);
+    final c = Offset(size.width / 2, size.height * .46);
+    final r = min(size.width * .36, size.height * .2);
+    AfterHours.paintBackdrop(canvas, size, move, glow: power * 1.6);
+    AfterHours.paintGlow(canvas, c, r * (1.5 + .6 * power), AfterHours.violet, .15 + .85 * power);
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xE6050308));
+    AfterHours.paintRing(canvas, c, r, r * .13, move * .35, lit: power);
+    AfterHours.paintGlow(canvas, c, r * .95, AfterHours.magenta, power * 1.1);
+    final kick = lit && !still ? .12 * exp(-(t - litAt) * 9) : 0.0;
+    AfterHours.paintBolt(
+      canvas,
+      c,
+      r * (.86 + kick),
+      lit: power,
+      // The shine only crosses it between runs: while waiting it would look like the flash.
+      sheen: idle && !still ? (t % 3.2) / .8 : -1,
+    );
+    if (burst case final b? when !still) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      b.paint(canvas, t);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FlashPainter old) => true;
 }

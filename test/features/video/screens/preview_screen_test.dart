@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,6 +12,7 @@ import 'package:video_player/video_player.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import 'package:aura_app/core/services/api_client.dart';
+import 'package:aura_app/core/services/upload_queue_service.dart';
 import 'package:aura_app/features/video/screens/preview_screen.dart';
 
 // Regression coverage: a network drop mid-upload puts the screen into the
@@ -92,6 +94,15 @@ void main() {
     if (await videoFile.exists()) await videoFile.delete();
   });
 
+  // Submit asks "are you sure?" first (client, 29 Dec 2026). Inside runAsync: real time.
+  Future<void> sayYes(WidgetTester tester) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('scoring-yes')));
+    await tester.pump();
+  }
+
   testWidgets(
       'tapping Submit twice back-to-back only runs one upload, not two',
       (tester) async {
@@ -120,6 +131,7 @@ void main() {
     await tester.runAsync(() async {
       await tester.tap(submitButton);
       await tester.tap(submitButton);
+      await sayYes(tester);
       await Future<void>.delayed(const Duration(seconds: 2));
     });
     await tester.pump();
@@ -129,6 +141,137 @@ void main() {
             'while one is already in flight');
     expect(s3PutCalls, 1);
     expect(createSubmissionCalls, 1);
+  });
+
+  // The scoring's answer got lost, but the server may have scored the take: a retry must send the
+  // same upload again, never a new one, which would use another of the day's scorings.
+  group('a scoring answer', () {
+    late List<String> sent;
+
+    // The first answer is lost; [then] are the ones after it.
+    void server(List<http.Response> then) {
+      sent = [];
+      ApiClient.httpClient = MockClient((request) async {
+        if (request.method == 'PUT') {
+          s3PutCalls++;
+          return http.Response('', 200);
+        }
+        if (request.url.path.endsWith('/submissions/presign')) {
+          presignCalls++;
+          return http.Response(
+              '{"status":"success","data":{"uploadUrl":"https://mock-upload.example/put","videoId":"video-$presignCalls"}}',
+              200);
+        }
+        if (request.method == 'POST' && request.url.path.endsWith('/submissions')) {
+          sent.add((jsonDecode(request.body) as Map)['videoId'] as String);
+          if (sent.length == 1) throw http.ClientException('connection dropped');
+          return then[sent.length - 2];
+        }
+        return http.Response('{"status":"fail"}', 404);
+      });
+    }
+
+    final already =
+        http.Response('{"status":"fail","message":"This video has already been submitted."}', 409);
+
+    Future<void> open(WidgetTester tester, String path) async {
+      await tester.pumpWidget(MaterialApp(
+        home: PreviewScreen(
+          key: UniqueKey(),
+          videoPath: path,
+          challengeTitle: 'Test Challenge',
+          challengeId: 'challenge-1',
+        ),
+      ));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Future<void> tapAndWait(WidgetTester tester, String label) async {
+      await tester.tap(find.text(label));
+      await Future<void>.delayed(const Duration(seconds: 2));
+      await tester.pump();
+    }
+
+    testWidgets('is not at stake when the player leaves during the upload: nothing is scored',
+        (tester) async {
+      server([]);
+      final inner = ApiClient.httpClient;
+      final uploading = Completer<void>();
+      ApiClient.httpClient = MockClient((request) async {
+        if (request.method == 'PUT') await uploading.future;
+        return http.Response.fromStream(await inner.send(http.Request(request.method, request.url)
+          ..headers.addAll(request.headers)
+          ..bodyBytes = request.bodyBytes));
+      });
+      await open(tester, videoFile.path);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Submit for Aura Score'));
+        await sayYes(tester);
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await tester.pump();
+        expect(tester.widget<PopScope>(find.byType(PopScope).first).canPop, isTrue);
+        await tester.pumpWidget(const SizedBox());
+        uploading.complete();
+        for (var i = 0; i < 5; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+          await tester.pump();
+        }
+        final pending = await UploadQueueService.getPending();
+        expect(pending?.videoPath, videoFile.path);
+        expect(pending?.videoId, isNull);
+      });
+      expect(s3PutCalls, 1);
+      expect(sent, isEmpty);
+    });
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 1)); // the home screen's own timers run out
+    }
+
+    testWidgets('that got lost is retried with the same upload, even after a worded server error',
+        (tester) async {
+      server([http.Response('{"status":"fail","message":"Scoring is busy."}', 503), already]);
+      await open(tester, videoFile.path);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Submit for Aura Score'));
+        await sayYes(tester);
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await tester.pump();
+        await tapAndWait(tester, 'Retry Upload');
+        await tapAndWait(tester, 'Retry Upload');
+      });
+
+      expect(sent, ['video-1', 'video-1', 'video-1']);
+      expect(presignCalls, 1);
+      expect(s3PutCalls, 1);
+      expect(find.text('This take was already sent. See it in My Videos.'), findsOneWidget);
+      expect(await tester.runAsync(UploadQueueService.getPending), isNull);
+      await close(tester);
+    });
+
+    testWidgets('that got lost is retried with the same upload after leaving the screen, without asking again',
+        (tester) async {
+      server([already]);
+      await open(tester, videoFile.path);
+      late PendingUpload pending;
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Submit for Aura Score'));
+        await sayYes(tester);
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await tester.pumpWidget(const SizedBox());
+        pending = (await UploadQueueService.getPending())!;
+      });
+      expect(pending.videoId, 'video-1');
+
+      await open(tester, pending.videoPath); // as the home screen's banner does
+      await tester.runAsync(() => tapAndWait(tester, 'Submit for Aura Score'));
+
+      expect(sent, ['video-1', 'video-1']);
+      expect(presignCalls, 1);
+      await close(tester);
+    });
   });
 
   // Regression coverage: the backend rejects create-submission with
@@ -206,6 +349,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Submit for Aura Score'));
+      await sayYes(tester);
       await Future<void>.delayed(const Duration(seconds: 2));
     });
     await tester.pump();
@@ -287,6 +431,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Submit for Aura Score'));
+      await sayYes(tester);
       await Future<void>.delayed(const Duration(seconds: 2));
     });
     await tester.pump();
@@ -381,6 +526,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Submit for Aura Score'));
+      await sayYes(tester);
       await Future<void>.delayed(const Duration(seconds: 2));
     });
     await tester.pump();

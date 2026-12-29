@@ -9,18 +9,23 @@ class UploadQueueService {
   static const _keyChallengId     = 'uq_challenge_id';
   static const _keyChallengeTitle = 'uq_challenge_title';
   static const _keyMirrored       = 'uq_mirrored';
+  static const _keyVideoId        = 'uq_video_id';
 
   static Future<void> save({
     required String videoPath,
     required String challengeId,
     required String challengeTitle,
     bool mirrored = false,
+    String? videoId,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyVideoPath,      videoPath);
     await prefs.setString(_keyChallengId,     challengeId);
     await prefs.setString(_keyChallengeTitle, challengeTitle);
     await prefs.setBool(_keyMirrored,         mirrored);
+    videoId == null
+        ? await prefs.remove(_keyVideoId)
+        : await prefs.setString(_keyVideoId,  videoId);
   }
 
   static Future<void> clear() async {
@@ -29,6 +34,7 @@ class UploadQueueService {
     await prefs.remove(_keyChallengId);
     await prefs.remove(_keyChallengeTitle);
     await prefs.remove(_keyMirrored);
+    await prefs.remove(_keyVideoId);
   }
 
   /// Returns null if nothing is queued or the file no longer exists on disk.
@@ -50,6 +56,7 @@ class UploadQueueService {
       challengeId:    challengeId,
       challengeTitle: challengeTitle,
       mirrored:       prefs.getBool(_keyMirrored) ?? false,
+      videoId:        prefs.getString(_keyVideoId),
     );
   }
 
@@ -96,10 +103,15 @@ class PendingUpload {
   /// a platform that records the front camera un-mirrored). See ADR 026.
   final bool mirrored;
 
+  /// The finished upload that was sent for scoring but never answered (ADR 053); null when the
+  /// take still has to be uploaded.
+  final String? videoId;
+
   const PendingUpload({
     required this.videoPath,
     required this.challengeId,
     required this.challengeTitle,
     this.mirrored = false,
+    this.videoId,
   });
 }

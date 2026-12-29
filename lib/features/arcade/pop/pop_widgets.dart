@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../after_hours/after_hours.dart';
 import '../../../shared/widgets/app_network_image.dart';
 import '../widgets/game_card.dart';
 import 'pop_palette.dart';
@@ -346,7 +347,7 @@ class PopGameArt extends StatelessWidget {
     return RepaintBoundary(
       child: ClipRRect(
         borderRadius: radius,
-        child: LayoutBuilder(
+        child: AfterHours.games.contains(game.id) ? AfterHoursArt(gameId: game.id, time: time) : LayoutBuilder(
           builder: (context, box) {
             final side = math.min(box.maxWidth, box.maxHeight.isFinite ? box.maxHeight : box.maxWidth);
             return ValueListenableBuilder<double>(

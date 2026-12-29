@@ -4,7 +4,13 @@ import 'dart:io';
 import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:aura_app/core/services/api_client.dart';
 import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
@@ -28,7 +34,16 @@ void main() {
   late _FakeCameraPlatform fakeCamera;
   late _FakeVideoPlayerPlatform fakeVideoPlayer;
 
+  late int scoringLeft;
+
+  tearDown(() => ApiClient.httpClient = http.Client());
+
   setUp(() {
+    scoringLeft = 3;
+    FlutterSecureStorage.setMockInitialValues({'api_access_token': 'test-access-token'});
+    SharedPreferences.setMockInitialValues({});
+    ApiClient.httpClient = MockClient((_) async => http.Response(
+        '{"status":"success","data":{"limit":5,"used":2,"left":$scoringLeft,"resetsAt":"2099-01-01T18:30:00.000Z"}}', 200));
     fakeCamera = _FakeCameraPlatform();
     CameraPlatform.instance = fakeCamera;
     fakeVideoPlayer = _FakeVideoPlayerPlatform();
@@ -63,6 +78,26 @@ void main() {
     }
     return fakeVideoPlayer.callLog;
   }
+
+  // Client, 29 Dec 2026: a daily limit on scoring. With none left, the player hears it before
+  // recording a take that can't be scored.
+  testWidgets('with no scorings left today it says so before recording', (tester) async {
+    Future<void> open() async {
+      await tester.pumpWidget(const MaterialApp(
+        home: CameraScreen(challengeTitle: 'Test Challenge', challengeId: 'challenge-1'),
+      ));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await open();
+    expect(find.text("That's a wrap for today"), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    scoringLeft = 0;
+    await open();
+    expect(find.text("That's a wrap for today"), findsOneWidget);
+  });
 
   // Regression: the top bar (back, flip) was a plain child of the camera's
   // StackFit.expand Stack, so it was stretched to the full screen height and

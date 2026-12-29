@@ -19,6 +19,7 @@ import '../../account/screens/settings_screen.dart';
 import '../../account/screens/edit_profile_screen.dart';
 import '../../shell/main_shell.dart';
 import '../../../core/services/app_config_service.dart';
+import '../widgets/scoring_confirm_sheet.dart';
 
 class PreviewScreen extends StatefulWidget {
   final String videoPath;
@@ -79,9 +80,27 @@ class _PreviewScreenState extends State<PreviewScreen> {
   // having actually gone through.
   bool _uploadInFlight = false;
 
+  // Asked for while the player reviews the take, so the question opens at once.
+  late Future<ScoringAllowance?> _allowance = ChallengesService().fetchScoringAllowance();
+  bool _asking = false;
+
+  /// The upload sent for scoring whose answer never came. A retry sends this one again: the server
+  /// scores a video once, so a slow answer can't use a second of the day's scorings. Kept in the
+  /// upload queue too, so it outlives this screen and the app.
+  String? _unansweredVideoId;
+
+  Future<void> _saveForLater({String? videoId}) => UploadQueueService.save(
+        videoPath: widget.videoPath,
+        challengeId: widget.challengeId,
+        challengeTitle: widget.challengeTitle,
+        mirrored: widget.mirrored,
+        videoId: videoId ?? _unansweredVideoId,
+      );
+
   @override
   void initState() {
     super.initState();
+    _allowance;
     _player = VideoPlayerController.file(File(widget.videoPath))
       ..initialize().then((_) {
         if (!mounted) return;
@@ -150,6 +169,36 @@ class _PreviewScreenState extends State<PreviewScreen> {
     );
   }
 
+  /// Submit: asks first, because a scoring is one of the day's few. Retries don't ask again.
+  Future<void> _submit() async {
+    if (_asking) return;
+    _asking = true;
+    try {
+      final saved = await UploadQueueService.getPending();
+      if (saved?.videoPath == widget.videoPath) _unansweredVideoId = saved?.videoId;
+      // Asked already, and perhaps scored already: only its answer is missing.
+      if (_unansweredVideoId != null) {
+        if (mounted) unawaited(_upload());
+        return;
+      }
+      Future<ScoringAllowance?> ask() =>
+          _allowance.timeout(const Duration(seconds: 3), onTimeout: () => null);
+      var allowance = await ask();
+      // Midnight passed while the take was on screen: a new day, new scorings.
+      if (allowance != null && !allowance.resetsAt.isAfter(DateTime.now())) {
+        _allowance = ChallengesService().fetchScoringAllowance();
+        allowance = await ask();
+      }
+      if (!mounted) return;
+      _player.pause();
+      final yes = await confirmScoring(context, allowance);
+      if (allowance?.left == 0) await _saveForLater(); // the home screen offers it again
+      if (yes && mounted) unawaited(_upload());
+    } finally {
+      _asking = false;
+    }
+  }
+
   Future<void> _upload({bool isAutoRetry = false}) async {
     if (_uploadInFlight) return;
     _uploadInFlight = true;
@@ -161,20 +210,15 @@ class _PreviewScreenState extends State<PreviewScreen> {
   }
 
   Future<void> _doUpload({bool isAutoRetry = false}) async {
+    await _saveForLater(); // leaving or closing the app from here on must not lose the take
     final online = await UploadQueueService.hasInternet();
+    if (!mounted) return;
     if (!online) {
-      if (!mounted) return;
       setState(() {
         _uploadState = _UploadState.failed;
         _isNetworkError = true;
         _lastError = null;
       });
-      await UploadQueueService.save(
-        videoPath: widget.videoPath,
-        challengeId: widget.challengeId,
-        challengeTitle: widget.challengeTitle,
-        mirrored: widget.mirrored,
-      );
       _startAutoRetry();
       if (!isAutoRetry && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -195,26 +239,31 @@ class _PreviewScreenState extends State<PreviewScreen> {
     });
 
     var stage = 'presign';
+    var videoId = _unansweredVideoId;
     final uploadWatch = Stopwatch()..start();
     try {
       final service = ChallengesService();
       AnalyticsService().logUploadStarted(widget.challengeId,
           fileSizeBytes: await File(widget.videoPath).length());
 
-      // Step 1: get presigned S3 URL + claim an unclaimed Video placeholder
-      final presign = await service.presignSubmission(widget.challengeId);
-      final uploadUrl = presign['uploadUrl'] as String;
-      final videoId = presign['videoId'] as String;
+      if (videoId == null) {
+        // Step 1: get presigned S3 URL + claim an unclaimed Video placeholder
+        final presign = await service.presignSubmission(widget.challengeId);
+        final uploadUrl = presign['uploadUrl'] as String;
+        videoId = presign['videoId'] as String;
 
-      // Step 2: upload directly to S3
-      stage = 'upload';
-      await ApiClient().uploadToS3(
-        uploadUrl,
-        File(widget.videoPath),
-        onProgress: (p) {
-          if (mounted) setState(() => _progress = p * 0.9);
-        },
-      );
+        // Step 2: upload directly to S3
+        stage = 'upload';
+        await ApiClient().uploadToS3(
+          uploadUrl,
+          File(widget.videoPath),
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p * 0.9);
+          },
+        );
+        // Left during the upload: the take is saved, and may already be on its way again.
+        if (!mounted) return;
+      }
 
       // Step 3: create submission record + get AI score — claims the
       // presigned Video placeholder by videoId (ADR 036), not by S3 key.
@@ -226,6 +275,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       AnalyticsService().logUploadSucceeded(widget.challengeId,
           durationMs: uploadWatch.elapsedMilliseconds);
       stage = 'submission';
+      await _saveForLater(videoId: videoId);
       if (mounted) {
         setState(() => _uploadState = _UploadState.scoring);
         _player.pause();
@@ -233,6 +283,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       final result =
           await service.createSubmission(widget.challengeId, videoId);
       final submission = result.submission;
+      _unansweredVideoId = null;
 
       await UploadQueueService.clear();
       // The uploaded file itself stays un-mirrored (ADR 026), but nothing in
@@ -330,7 +381,23 @@ class _PreviewScreenState extends State<PreviewScreen> {
                     : 'other',
       );
       debugPrint('[Upload] failed: $e\n$st');
+      final alreadyIn = _unansweredVideoId != null && '$e'.contains('already been submitted');
+      if (stage == 'submission' && e is! String) {
+        _unansweredVideoId = videoId; // no answer: it may have been scored
+      } else if (alreadyIn || '$e'.contains('Invalid video ID')) {
+        _unansweredVideoId = null;
+      }
+      // Left before scoring began: it was saved then, and a newer try may own the queue now.
+      if (!mounted && stage != 'submission') return;
+      await (alreadyIn ? UploadQueueService.clear() : _saveForLater());
       if (!mounted) return;
+      if (alreadyIn) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('This take was already sent. See it in My Videos.')),
+        );
+        _exitCaptureFlow();
+        return;
+      }
       // A dropped/stalled connection can surface as any of these — not just
       // SocketException — depending on which step (presign, S3 PUT, or
       // create-submission) it hit. Misclassifying it as a server error meant
@@ -343,12 +410,6 @@ class _PreviewScreenState extends State<PreviewScreen> {
         _isNetworkError = isNetworkError;
         _lastError = _describeError(e);
       });
-      await UploadQueueService.save(
-        videoPath: widget.videoPath,
-        challengeId: widget.challengeId,
-        challengeTitle: widget.challengeTitle,
-        mirrored: widget.mirrored,
-      );
       // Only auto-retry connectivity failures — server-rejected requests
       // (e.g. incomplete profile) will just fail the same way again.
       if (isNetworkError) _startAutoRetry();
@@ -416,6 +477,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
     return text.contains('not accepting submissions');
   }
 
+  // The day's scorings are used up (backend ADR 201): retrying can't help before midnight.
+  bool get _isDailyLimit => (_lastError ?? '').toLowerCase().contains('daily scoring limit');
+
   // ── Build ───────────────────────────────────────────────────────────────────
 
   // Leave the whole capture flow (this screen + the CameraScreen underneath)
@@ -431,8 +495,15 @@ class _PreviewScreenState extends State<PreviewScreen> {
     );
   }
 
+  // The phone's Back waits for the score (90 s at most): leaving then could send the take twice.
+  // Never for the upload, which can hang on a dead network.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+        canPop: _uploadState != _UploadState.scoring,
+        child: _screen(context),
+      );
+
+  Widget _screen(BuildContext context) {
     if (_uploadState == _UploadState.scoring) {
       return Scaffold(
         backgroundColor: Colors.black,
@@ -582,7 +653,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                 Expanded(
                   flex: 2,
                   child: GestureDetector(
-                    onTap: _upload,
+                    onTap: _submit,
                     child: Container(
                       height: 52,
                       decoration: BoxDecoration(
@@ -675,10 +746,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         ? Icons.pause_circle_outline_rounded
                         : _isMissingRubric
                             ? Icons.rule_folder_outlined
+                            : _isDailyLimit
+                            ? Icons.hourglass_bottom_rounded
                             : _isNetworkError
                                 ? Icons.wifi_off_rounded
                                 : Icons.error_outline_rounded,
-                    color: (_isMissingRubric || _isChallengeNotAccepting)
+                    color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
                         ? Colors.amber
                         : Colors.redAccent,
                     size: 18),
@@ -688,9 +761,11 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         ? 'Submissions closed'
                         : _isMissingRubric
                             ? 'Challenge not ready'
+                            : _isDailyLimit
+                            ? 'Daily limit reached'
                             : 'Upload failed',
                     style: TextStyle(
-                        color: (_isMissingRubric || _isChallengeNotAccepting)
+                        color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
                             ? Colors.amber
                             : Colors.redAccent,
                         fontSize: 14,
@@ -834,19 +909,19 @@ class _PreviewScreenState extends State<PreviewScreen> {
                           // both challenge-state problems, not something a
                           // retry can fix — send the user back instead of
                           // re-running the same failing upload.
-                          : (_isMissingRubric || _isChallengeNotAccepting)
+                          : (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
                               ? () => Navigator.pop(context)
                               : _upload,
                       child: Container(
                         height: 52,
                         decoration: BoxDecoration(
-                          color: (_isMissingRubric || _isChallengeNotAccepting)
+                          color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
                               ? Colors.amber
                               : Colors.redAccent,
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(
-                              color: (_isMissingRubric || _isChallengeNotAccepting
+                              color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit
                                       ? Colors.amber
                                       : Colors.redAccent)
                                   .withValues(alpha: 0.40),
@@ -859,11 +934,13 @@ class _PreviewScreenState extends State<PreviewScreen> {
                           child: Text(
                               _isProfileIncomplete
                                   ? 'Complete Your Profile'
+                                  : _isDailyLimit
+                                  ? 'Got it'
                                   : (_isMissingRubric || _isChallengeNotAccepting)
                                       ? 'Choose Another Challenge'
                                       : 'Retry Upload',
                               style: TextStyle(
-                                  color: (_isMissingRubric || _isChallengeNotAccepting)
+                                  color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
                                       ? Colors.black87
                                       : Colors.white,
                                   fontSize: 15,

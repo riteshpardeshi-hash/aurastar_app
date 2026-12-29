@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/services/brand_game_id.dart';
 import '../brand/brand_game_screen.dart';
+import '../after_hours/after_hours.dart';
 import '../pop/arcade_clock.dart';
 import '../pop/arcade_toast.dart';
 import '../pop/pop_palette.dart';
@@ -398,7 +399,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
               Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24),
-                  boxShadow: [BoxShadow(color: PopPalette.edgeOf(ac), offset: const Offset(0, 6))],
+                  boxShadow: [BoxShadow(color: AfterHours.games.contains(game.id) ? AfterHours.line : PopPalette.edgeOf(ac), offset: const Offset(0, 6))],
                 ),
                 child: AspectRatio(
                   aspectRatio: 1.9,

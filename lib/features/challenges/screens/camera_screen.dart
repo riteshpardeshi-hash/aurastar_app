@@ -7,10 +7,12 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:video_player/video_player.dart';
 import '../../../core/globals.dart';
 import '../../../core/services/analytics_service.dart';
+import '../../../core/services/challenges_service.dart';
 import '../../../core/services/video_cache_service.dart';
 import '../../../core/utils/video_diag.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../video/screens/preview_screen.dart';
+import '../../video/widgets/scoring_confirm_sheet.dart';
 import '../models/challenge_type.dart';
 import '../widgets/lyrics_prompter.dart';
 
@@ -123,6 +125,15 @@ class _CameraScreenState extends State<CameraScreen>
     // Voice and performance takes always get a 3-2-1, so the player can get
     // set after tapping record (they just left the listening screen).
     if (_hasVoice) _timerSeconds = 3;
+    unawaited(_checkScoringLeft());
+  }
+
+  /// Nothing left to score today: said before the player records, not after.
+  Future<void> _checkScoringLeft() async {
+    final allowance = await ChallengesService().fetchScoringAllowance();
+    if (!mounted || _recording || _countdown != null || allowance?.left != 0) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return; // already reviewing a take
+    await confirmScoring(context, allowance);
   }
 
   @override
@@ -448,11 +459,11 @@ class _CameraScreenState extends State<CameraScreen>
     await _initCamera(_camIndex == 0 ? 1 : 0);
   }
 
-  void _goToPreview() {
+  Future<void> _goToPreview() async {
     if (_videoFile == null) return;
     _takeAwaitingReview = false;
     final myRoute = ModalRoute.of(context);
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => PreviewScreen(
@@ -470,6 +481,8 @@ class _CameraScreenState extends State<CameraScreen>
         ),
       ),
     );
+    // Back for another take: the last one may have used the day's last scoring.
+    if (mounted && (myRoute?.isCurrent ?? false)) unawaited(_checkScoringLeft());
   }
 
   @override
