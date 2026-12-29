@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -165,13 +166,13 @@ class _GolfPuttGameState extends State<GolfPuttGame> with SingleTickerProviderSt
           _rolling = false;
           _ball = _cup;
           _v = Offset.zero;
-          _holeDone(_strokes, _strokes == 1 ? 'HOLE IN ONE!' : 'IN!', _strokes == 1 ? const Color(0xFFF59E0B) : const Color(0xFF36DCA2));
+          _holeDone(_strokes, _strokes == 1 ? 'HOLE IN ONE!' : 'IN!', _strokes == 1 ? AfterHours.gold : AfterHours.good);
           break;
         }
         if (_v.distance < 9) {
           _rolling = false;
           _v = Offset.zero;
-          if (_strokes >= maxStrokes) _holeDone(maxStrokes + 1, 'PICKED UP', const Color(0xFFFF6577));
+          if (_strokes >= maxStrokes) _holeDone(maxStrokes + 1, 'PICKED UP', AfterHours.bad);
           break;
         }
       }
@@ -187,7 +188,6 @@ class _GolfPuttGameState extends State<GolfPuttGame> with SingleTickerProviderSt
       eyebrow: 'PUTT',
       howTo:
           'Six greens. Drag back from the ball and let go to putt. The arrows show the slope, which bends your roll, and a ball rolling too fast lips out. Hole in one 10, two putts 6, three 3, four 1.',
-      accent: const Color(0xFF22C55E),
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'HOLE ${_hole + 1}/${_holes.length}  ·  $score',
@@ -221,9 +221,9 @@ class _GolfPainter extends VBoardPainter {
   @override
   void paintBoard(Canvas canvas, double w, double h) {
     final g = s.green;
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF0B3B1E));
-    canvas.drawRRect(RRect.fromRectAndRadius(g.inflate(10), const Radius.circular(40)), Paint()..color = const Color(0xFF166534));
-    canvas.drawRRect(RRect.fromRectAndRadius(g, const Radius.circular(32)), Paint()..color = const Color(0xFF22A355));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = AfterHours.page);
+    canvas.drawRRect(RRect.fromRectAndRadius(g.inflate(10), const Radius.circular(40)), Paint()..color = const Color(0xFF3A3152));
+    canvas.drawRRect(RRect.fromRectAndRadius(g, const Radius.circular(32)), Paint()..color = AfterHours.floor);
     for (var i = 0; i < 10; i++) {
       canvas.drawRect(Rect.fromLTWH(g.left, g.top + i * 52, g.width, 26), Paint()..color = Colors.white.withValues(alpha: .035));
     }
@@ -246,9 +246,10 @@ class _GolfPainter extends VBoardPainter {
       }
     }
     for (final b in s._blocks) {
-      canvas.drawRRect(RRect.fromRectAndRadius(b, const Radius.circular(10)), Paint()..color = const Color(0xFFE9D8A6));
+      canvas.drawRRect(RRect.fromRectAndRadius(b, const Radius.circular(10)), Paint()..color = AfterHours.steel);
     }
-    canvas.drawCircle(s._cup, 11, Paint()..color = const Color(0xFF052E16));
+    canvas.drawCircle(s._cup, 11, Paint()..color = AfterHours.violet);
+    canvas.drawCircle(s._cup, 9, Paint()..color = AfterHours.page);
     limb(canvas, s._cup, s._cup - const Offset(0, 46), Colors.white, 2);
     canvas.drawPath(
       Path()
@@ -256,7 +257,7 @@ class _GolfPainter extends VBoardPainter {
         ..lineTo(s._cup.dx + 22, s._cup.dy - 39)
         ..lineTo(s._cup.dx, s._cup.dy - 32)
         ..close(),
-      Paint()..color = const Color(0xFFE11D48),
+      Paint()..color = AfterHours.magenta,
     );
     final pull = s._pull;
     if (pull != null) {
@@ -274,9 +275,9 @@ class _GolfPainter extends VBoardPainter {
       }
     }
     canvas.drawCircle(s._ball + const Offset(2, 3), 7, Paint()..color = Colors.black26);
-    canvas.drawCircle(s._ball, 7, Paint()..color = Colors.white);
+    AfterHours.paintBall(canvas, s._ball, 7);
     if (s._ready) sportsLabel(canvas, 'drag back from the ball · let go', Offset(w / 2, g.bottom + 34), Colors.white70);
-    sportsLabel(canvas, 'STROKES ${s._strokes}', Offset(w / 2, g.bottom + 60), const Color(0xFF9CA8C7), size: 12);
+    sportsLabel(canvas, 'STROKES ${s._strokes}', Offset(w / 2, g.bottom + 60), AfterHours.mute, size: 12);
     paintFloats(canvas, s._floats);
   }
 }

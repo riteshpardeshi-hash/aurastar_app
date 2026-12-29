@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../weme/weme_common.dart';
 
 // The frame ticker, the rising notes and centred text are the same as the WeMe games'.
@@ -75,6 +76,9 @@ class SportsBoard extends StatelessWidget {
   final ValueChanged<Offset>? onUp;
   final CustomPainter painter;
 
+  /// The fine line round the board.
+  final Color edge;
+
   const SportsBoard({
     super.key,
     required this.boardKey,
@@ -83,6 +87,7 @@ class SportsBoard extends StatelessWidget {
     this.onDown,
     this.onMove,
     this.onUp,
+    this.edge = AfterHours.line,
   });
 
   @override
@@ -96,8 +101,10 @@ class SportsBoard extends StatelessWidget {
           onPointerDown: (e) => onDown?.call(e.localPosition),
           onPointerMove: (e) => onMove?.call(e.localPosition),
           onPointerUp: (e) => onUp?.call(e.localPosition),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(24)),
+            foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: edge)),
             child: CustomPaint(size: box.biggest, painter: painter),
           ),
         );

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -125,7 +126,7 @@ class _BowlingGameState extends State<BowlingGame> with SingleTickerProviderStat
     } else {
       msg = knocked == 0 ? 'GUTTER' : '$knocked PIN${knocked > 1 ? 'S' : ''}';
     }
-    _floats.add(WemeFloat(add > 0 ? '$msg +$add' : msg, Offset(VBoard.width / 2, _vb.height * .45), standing == 0 ? const Color(0xFFF59E0B) : Colors.white));
+    _floats.add(WemeFloat(add > 0 ? '$msg +$add' : msg, Offset(VBoard.width / 2, _vb.height * .45), standing == 0 ? AfterHours.gold : Colors.white));
     _nextIn = 1.1;
     _strikeOrSpare = standing == 0;
   }
@@ -195,7 +196,6 @@ class _BowlingGameState extends State<BowlingGame> with SingleTickerProviderStat
       eyebrow: 'SWIPE',
       howTo:
           '6 frames. Swipe up the lane to roll: your swipe sets the line, and a sideways flick at the end adds hook. Knock down all 10 for a STRIKE (+5); clear the rest with your second ball for a SPARE (+2).',
-      accent: const Color(0xFFB46CFF),
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'FRAME ${min(frames, _frame)}/$frames · $score',
@@ -227,7 +227,7 @@ class _BowlingPainter extends VBoardPainter {
   @override
   void paintBoard(Canvas canvas, double w, double h) {
     const lx = _BowlingGameState.laneLeft, lw = _BowlingGameState.laneWidth, top = _BowlingGameState.pinsTop;
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF120A1E));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = AfterHours.page);
     for (var i = 0; i < 14; i++) {
       canvas.drawRect(
         Rect.fromLTWH(0, i * 60.0, w, 30),
@@ -239,15 +239,15 @@ class _BowlingPainter extends VBoardPainter {
     canvas.drawRect(
       lane,
       Paint()
-        ..shader = const LinearGradient(colors: [Color(0xFFC99158), Color(0xFFE7B97C), Color(0xFFC99158)]).createShader(lane),
+        ..shader = const LinearGradient(colors: [Color(0xFF1D1238), Color(0xFF3A2766), Color(0xFF1D1238)]).createShader(lane),
     );
     final board = Paint()
-      ..color = const Color(0x405A3214)
+      ..color = const Color(0x40A24BFF)
       ..strokeWidth = 1;
     for (var x = lx; x < lx + lw; x += 12) {
       canvas.drawLine(Offset(x, top - 40), Offset(x, h), board);
     }
-    final arrow = Paint()..color = const Color(0xFF7A4A24);
+    final arrow = Paint()..color = AfterHours.violet;
     for (var i = 0; i < 5; i++) {
       final x = lx + 30 + i * 30, y = h * .62;
       canvas.drawPath(Path()..moveTo(x, y)..lineTo(x - 6, y + 16)..lineTo(x + 6, y + 16)..close(), arrow);
@@ -257,12 +257,12 @@ class _BowlingPainter extends VBoardPainter {
       canvas.save();
       canvas.translate(p.x, p.y);
       if (p.down) canvas.rotate(atan2(p.vy, p.vx));
-      canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: p.r * 2, height: p.down ? p.r * 3.2 : p.r * 2), Paint()..color = Colors.white);
-      canvas.drawRect(Rect.fromLTWH(-p.r * .7, -2, p.r * 1.4, 3), Paint()..color = const Color(0xFFE11D48));
+      canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: p.r * 2, height: p.down ? p.r * 3.2 : p.r * 2), Paint()..color = AfterHours.silver);
+      canvas.drawRect(Rect.fromLTWH(-p.r * .7, -2, p.r * 1.4, 3), Paint()..color = AfterHours.magenta);
       canvas.restore();
     }
     final b = s._bowl;
-    canvas.drawCircle(b.at, b.r, Paint()..color = const Color(0xFF7B2FF7));
+    AfterHours.paintBall(canvas, b.at, b.r);
     for (final hole in const [Offset(-4, -4), Offset(3, -6), Offset(0, 2)]) {
       canvas.drawCircle(b.at + hole, 2.2, Paint()..color = const Color(0xFF1A0838));
     }

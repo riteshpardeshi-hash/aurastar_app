@@ -7,6 +7,7 @@ import '../../widgets/arcade_demo.dart';
 import '../../widgets/arcade_game_shell.dart';
 import '../sports/sports_common.dart';
 import 'xmas_common.dart';
+import 'xmas_game_shell.dart';
 
 /// Gift Catch (Christmas, 18 Dec 2026): drag Santa's sack along the bottom to catch falling
 /// gifts for 30 seconds. A gift is +2, a gold gift +6, a lump of coal −5 (points never go below
@@ -158,7 +159,7 @@ class GiftCatchGameState extends State<GiftCatchGame> with SingleTickerProviderS
   @override
   Widget build(BuildContext context) {
     final score = arcadeAura(id, _points);
-    return ArcadeGameShell(
+    return XmasGameShell(
       demo: const ArcadeDemo([
         ArcadeDemoStep.swipe(Offset(.3, .86), Offset(.7, .86), 'Drag the sack'),
         ArcadeDemoStep.swipe(Offset(.7, .86), Offset(.4, .86), 'Dodge the coal'),
@@ -177,6 +178,7 @@ class GiftCatchGameState extends State<GiftCatchGame> with SingleTickerProviderS
       onBack: widget.onBack,
       onStart: _start,
       board: SportsBoard(
+        edge: Colors.transparent,
         boardKey: const Key('gift-catch-board'),
         onSize: (s) => _vb = VBoard(s),
         onDown: _moveTo,

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -104,7 +105,7 @@ class _ArcheryGameState extends State<ArcheryGame> with SingleTickerProviderStat
         _floats.add(WemeFloat(
           ring == 10 ? 'BULLSEYE! 10' : (ring > 0 ? '$ring' : 'MISS'),
           tg - const Offset(0, 110),
-          ring >= 9 ? const Color(0xFFF59E0B) : Colors.white,
+          ring >= 9 ? AfterHours.gold : Colors.white,
         ));
         _fly = null;
         _shot++;
@@ -128,7 +129,6 @@ class _ArcheryGameState extends State<ArcheryGame> with SingleTickerProviderStat
       eyebrow: 'AIM',
       howTo:
           '8 arrows. Drag to aim and release to shoot; your aim sways a little, like breathing. Watch the wind: it pushes the arrow. After 3 arrows the target starts moving. Bullseye scores 10.',
-      accent: const Color(0xFFF59E0B),
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'ARROW ${min(arrows, _shot + 1)}/$arrows  ·  $score',
@@ -154,8 +154,8 @@ class _ArcheryPainter extends VBoardPainter {
   _ArcheryPainter(this.s);
 
   static const _rings = [
-    Colors.white, Colors.white, Color(0xFF111111), Color(0xFF111111), Color(0xFF1D9BF0),
-    Color(0xFF1D9BF0), Color(0xFFEF4444), Color(0xFFEF4444), Color(0xFFF59E0B), Color(0xFFF59E0B),
+    AfterHours.silver, AfterHours.silver, AfterHours.gun, AfterHours.gun, AfterHours.blue,
+    AfterHours.blue, AfterHours.magenta, AfterHours.magenta, AfterHours.gold, AfterHours.gold,
   ];
 
   @override
@@ -167,54 +167,61 @@ class _ArcheryPainter extends VBoardPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF7EC8FF), Color(0xFFCFE9FF), Color(0xFF4A9A3E), Color(0xFF2D6B25)],
+          colors: AfterHours.field,
           stops: [0, .55, .56, 1],
         ).createShader(all),
     );
-    final cloud = Paint()..color = Colors.white.withValues(alpha: .8);
+    final cloud = Paint()..color = AfterHours.violet.withValues(alpha: .14);
     for (var i = 0; i < 4; i++) {
       final x = (i * 140 + s.clock * 12) % (w + 120) - 60;
       canvas.drawOval(Rect.fromCenter(center: Offset(x, 60.0 + i * 20), width: 80, height: 24), cloud);
     }
     final tg = s._target();
-    canvas.drawRect(Rect.fromLTWH(tg.dx - 6, tg.dy, 12, 160), Paint()..color = const Color(0xFF6B4A2A));
+    canvas.drawRect(Rect.fromLTWH(tg.dx - 6, tg.dy, 12, 160), Paint()..color = AfterHours.steel);
     for (var i = 0; i < 10; i++) {
       canvas.drawCircle(tg, _ArcheryGameState.radius * (1 - i / 10), Paint()..color = _rings[i]);
     }
     for (final (d, _) in s._hits) {
       final at = tg + d;
-      limb(canvas, at, at + const Offset(10, 14), const Color(0xFF5A3A1A), 3);
-      canvas.drawRect(Rect.fromLTWH(at.dx + 8, at.dy + 12, 6, 6), Paint()..color = const Color(0xFFF107A3));
+      limb(canvas, at, at + const Offset(10, 14), AfterHours.steel, 3);
+      canvas.drawRect(Rect.fromLTWH(at.dx + 8, at.dy + 12, 6, 6), Paint()..color = AfterHours.magenta);
     }
 
     // Wind.
     canvas.drawRRect(
       RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(w / 2, 22), width: 150, height: 34), const Radius.circular(14)),
-      Paint()..color = const Color(0xBF070B18),
+      Paint()..color = const Color(0xCC05030A),
     );
     sportsLabel(canvas, 'WIND', Offset(w / 2 - 42, 22), Colors.white, size: 12);
     final len = 10 + s._wind.abs() * 30, dir = s._wind < 0 ? -1.0 : 1.0;
     final from = Offset(w / 2 + 22 - dir * len / 2, 22), to = Offset(w / 2 + 22 + dir * len / 2, 22);
-    limb(canvas, from, to, const Color(0xFF06B6D4), 5);
+    limb(canvas, from, to, AfterHours.blue, 5);
     canvas.drawPath(
       Path()
         ..moveTo(to.dx, to.dy - 8)
         ..lineTo(to.dx + dir * 10, to.dy)
         ..lineTo(to.dx, to.dy + 8)
         ..close(),
-      Paint()..color = const Color(0xFF06B6D4),
+      Paint()..color = AfterHours.blue,
     );
 
     if (s._fly == null) {
       if (s._phase == ArcadePhase.playing && s._shot < _ArcheryGameState.arrows) {
         final c = s._aim + s._sway;
-        final sight = Paint()
-          ..color = s._aiming ? const Color(0xFFF107A3) : Colors.white.withValues(alpha: .85)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3;
-        canvas.drawCircle(c, 16, sight);
-        for (final d in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) {
-          canvas.drawLine(c + d * 8, c + d * 26, sight);
+        // Green, which no ring is, on a dark edge: seen on every ring.
+        for (final sight in [
+          Paint()
+            ..color = AfterHours.page
+            ..strokeWidth = 7,
+          Paint()
+            ..color = s._aiming ? AfterHours.good : Colors.white
+            ..strokeWidth = 3,
+        ]) {
+          sight.style = PaintingStyle.stroke;
+          canvas.drawCircle(c, 16, sight);
+          for (final d in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) {
+            canvas.drawLine(c + d * 8, c + d * 26, sight);
+          }
         }
       }
     } else {
@@ -224,8 +231,8 @@ class _ArcheryPainter extends VBoardPainter {
       canvas.save();
       canvas.translate(at.dx, at.dy);
       canvas.scale(1 - t * .7);
-      limb(canvas, Offset.zero, const Offset(0, 46), const Color(0xFF5A3A1A), 4);
-      canvas.drawRect(const Rect.fromLTWH(-5, 40, 10, 10), Paint()..color = const Color(0xFFF107A3));
+      limb(canvas, Offset.zero, const Offset(0, 46), AfterHours.steel, 4);
+      canvas.drawRect(const Rect.fromLTWH(-5, 40, 10, 10), Paint()..color = AfterHours.magenta);
       canvas.restore();
     }
 
@@ -238,7 +245,7 @@ class _ArcheryPainter extends VBoardPainter {
       pi * .64,
       false,
       Paint()
-        ..color = const Color(0xFF5A3A1A)
+        ..color = AfterHours.steel
         ..style = PaintingStyle.stroke
         ..strokeWidth = 8,
     );

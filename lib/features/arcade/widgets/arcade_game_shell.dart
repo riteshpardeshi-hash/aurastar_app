@@ -2,31 +2,31 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../after_hours/after_hours.dart';
 import 'arcade_demo.dart';
 
 /// The screen every Aura Arcade game shares (7 Dec 2026, when the arcade went from 6 games to
 /// 16): the BACK / status / BEST bar, the title and live message, the game's own board, then
 /// "how to play" before a run, the score after it, and the START / PLAY AGAIN button. A game
-/// only builds its board and keeps its own rules.
+/// only builds its board and keeps its own rules. It wears After Hours (ADR 053); the
+/// Christmas games have their own frame (xmas_game_shell.dart).
 enum ArcadePhase { intro, playing, result }
 
 class ArcadeColors {
-  static const bg = Color(0xFF070B18);
-  static const surface = Color(0xFF11172B);
-  static const surfaceHigh = Color(0xFF18203A);
-  static const border = Color(0xFF293455);
-  static const text = Color(0xFFF7F8FF);
-  static const muted = Color(0xFF9CA8C7);
-  static const cyan = Color(0xFF48D7FF);
-  static const good = Color(0xFF36DCA2);
-  static const bad = Color(0xFFFF6577);
+  static const bg = AfterHours.page;
+  static const surface = Color(0xFF120E1C);
+  static const surfaceHigh = Color(0xFF1D1730);
+  static const border = Color(0xFF3A3152);
+  static const text = AfterHours.ink;
+  static const muted = AfterHours.mute;
+  static const good = AfterHours.good;
+  static const bad = AfterHours.bad;
 }
 
 class ArcadeGameShell extends StatelessWidget {
   final String title;
   final String eyebrow;
   final String howTo;
-  final Color accent;
   final int bestScore;
   final ArcadePhase phase;
 
@@ -51,7 +51,6 @@ class ArcadeGameShell extends StatelessWidget {
     required this.title,
     required this.eyebrow,
     required this.howTo,
-    required this.accent,
     required this.bestScore,
     required this.phase,
     required this.status,
@@ -64,172 +63,71 @@ class ArcadeGameShell extends StatelessWidget {
     this.demo,
   });
 
-  static const _label = TextStyle(
-    color: ArcadeColors.muted,
-    fontSize: 11,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 1.4,
-    fontFamily: 'SpaceGrotesk',
-  );
-
   @override
   Widget build(BuildContext context) {
-    final playing = phase == ArcadePhase.playing;
-    return Scaffold(
-      backgroundColor: ArcadeColors.bg,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  GestureDetector(
-                    key: const Key('arcade-back'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onBack,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 10),
-                      child: Text('BACK', style: _label),
-                    ),
-                  ),
-                  Text(
-                    phase == ArcadePhase.intro ? eyebrow : status,
-                    style: _label.copyWith(color: accent, fontWeight: FontWeight.w900),
-                  ),
-                  Text('BEST $bestScore', style: _label),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: ArcadeColors.text,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'ClashDisplay',
-                  wordSpacing: 6,
-                ),
-              ),
+    return AfterHoursPage(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
+        child: Column(
+          children: [
+            AfterHoursBar(status: phase == ArcadePhase.intro ? eyebrow : status, bestScore: bestScore, onBack: onBack),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: AfterHours.title.copyWith(fontSize: 28),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              key: const Key('arcade-message'),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              style: const TextStyle(color: AfterHours.mute, fontSize: 15, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
+            ),
+            const SizedBox(height: 14),
+            Expanded(
+              child: phase == ArcadePhase.intro && demo != null
+                  ? Stack(
+                      children: [
+                        Positioned.fill(child: Center(child: board)),
+                        Positioned.fill(child: ArcadeDemoOverlay(demo: demo!, accent: AfterHours.violet)),
+                      ],
+                    )
+                  : Center(child: board),
+            ),
+            const SizedBox(height: 14),
+            if (phase == ArcadePhase.intro) ...[
+              const Text('HOW TO PLAY', style: AfterHours.label),
               const SizedBox(height: 6),
               Text(
-                message,
-                key: const Key('arcade-message'),
+                howTo,
                 textAlign: TextAlign.center,
-                maxLines: 2,
-                style: const TextStyle(
-                  color: ArcadeColors.muted,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'SpaceGrotesk',
-                ),
+                style: const TextStyle(color: AfterHours.ink, fontSize: 14, height: 1.45, fontFamily: 'SpaceGrotesk'),
               ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: phase == ArcadePhase.intro && demo != null
-                    ? Stack(
-                        children: [
-                          Positioned.fill(child: Center(child: board)),
-                          Positioned.fill(child: ArcadeDemoOverlay(demo: demo!, accent: accent)),
-                        ],
-                      )
-                    : Center(child: board),
-              ),
-              const SizedBox(height: 14),
-              if (phase == ArcadePhase.intro) ...[
-                const Text(
-                  'HOW TO PLAY',
-                  style: TextStyle(
-                    color: ArcadeColors.cyan,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.6,
-                    fontFamily: 'SpaceGrotesk',
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  howTo,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: ArcadeColors.muted,
-                    fontSize: 14,
-                    height: 1.45,
-                    fontFamily: 'SpaceGrotesk',
-                  ),
-                ),
-              ],
-              if (phase == ArcadePhase.result)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: ArcadeColors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: ArcadeColors.border),
-                  ),
-                  child: Column(
-                    children: [
-                      const Text(
-                        'AURA SCORE',
-                        style: TextStyle(
-                          color: ArcadeColors.cyan,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.7,
-                          fontFamily: 'SpaceGrotesk',
-                        ),
-                      ),
-                      Text(
-                        '$score / 100',
-                        key: const Key('arcade-score'),
-                        style: const TextStyle(
-                          color: ArcadeColors.text,
-                          fontSize: 40,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'ClashDisplay', wordSpacing: 8.8,
-                        ),
-                      ),
-                      Text(
-                        resultLine,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: ArcadeColors.muted, fontSize: 13, fontFamily: 'SpaceGrotesk'),
-                      ),
-                    ],
-                  ),
-                ),
-              if (!playing) ...[
-                const SizedBox(height: 14),
-                Material(
-                  color: accent,
-                  borderRadius: BorderRadius.circular(18),
-                  child: InkWell(
-                    key: const Key('arcade-start'),
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: onStart,
-                    child: SizedBox(
-                      height: 56,
-                      width: double.infinity,
-                      child: Center(
-                        child: Text(
-                          phase == ArcadePhase.result ? 'PLAY AGAIN' : 'START RUN',
-                          style: const TextStyle(
-                            color: Color(0xFF0B0718),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.4,
-                            fontFamily: 'SpaceGrotesk',
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ],
-          ),
+            if (phase == ArcadePhase.result) ...[
+              const Text('AURA SCORE', style: AfterHours.label),
+              Text(
+                '$score / 100',
+                key: const Key('arcade-score'),
+                style: AfterHours.title.copyWith(fontSize: 44, wordSpacing: 8.8),
+              ),
+              Text(
+                resultLine,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AfterHours.mute, fontSize: 14, fontFamily: 'SpaceGrotesk'),
+              ),
+            ],
+            if (phase != ArcadePhase.playing) ...[
+              const SizedBox(height: 14),
+              AfterHoursButton(
+                key: const Key('arcade-start'),
+                label: phase == ArcadePhase.result ? 'PLAY AGAIN' : 'START RUN',
+                visible: true,
+                onTap: onStart,
+              ),
+            ],
+          ],
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../after_hours/after_hours.dart';
 import '../arcade_scoring.dart';
 
 // ── Data model ────────────────────────────────────────────────────────────────
@@ -196,17 +197,16 @@ class PatternRushGame extends StatefulWidget {
 class _PatternRushGameState extends State<PatternRushGame> {
   static const _kRounds = 10;
   static const _kRoundSeconds = 10;
-  static const _bg = Color(0xFF070B18);
-  static const _surface = Color(0xFF0F1629);
-  static const _surfaceElevated = Color(0xFF18203A);
-  static const _surfacePurple = Color(0xFF1A0D38);
-  static const _borderBright = Color(0xFF3A4870);
-  static const _text = Color(0xFFF7F8FF);
-  static const _textMuted = Color(0xFF9CA8C7);
-  static const _violet = Color(0xFF8C6CFF);
-  static const _warning = Color(0xFFFFCE67);
-  static const _green = Color(0xFF36DCA2);
-  static const _danger = Color(0xFFFF6577);
+  static const _surface = Color(0xFF120E1C);
+  static const _surfaceElevated = Color(0xFF1D1730);
+  static const _surfacePurple = Color(0xFF24123F);
+  static const _borderBright = Color(0xFF3A3152);
+  static const _text = AfterHours.ink;
+  static const _textMuted = AfterHours.mute;
+  static const _violet = AfterHours.violet;
+  static const _warning = AfterHours.gold;
+  static const _green = AfterHours.good;
+  static const _danger = AfterHours.bad;
 
   _Phase _phase = _Phase.intro;
   int _round = 0;
@@ -304,44 +304,30 @@ class _PatternRushGameState extends State<PatternRushGame> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 16, 22, 22),
-          child: Column(
-            children: [
-              _buildNav(),
-              const SizedBox(height: 18),
-              _buildHeader(),
-              const SizedBox(height: 20),
-              Expanded(child: _buildContent()),
-              if (_phase == _Phase.intro || _phase == _Phase.result) ...[
-                const SizedBox(height: 16),
-                _buildButton(),
-              ],
+    return AfterHoursPage(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: Column(
+          children: [
+            _buildNav(),
+            const SizedBox(height: 18),
+            _buildHeader(),
+            const SizedBox(height: 20),
+            Expanded(child: _buildContent()),
+            if (_phase == _Phase.intro || _phase == _Phase.result) ...[
+              const SizedBox(height: 16),
+              _buildButton(),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildNav() => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      GestureDetector(
-        onTap: widget.onBack,
-        child: const Text('‹ ARCADE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
-      ),
-      if (_phase == _Phase.playing || _phase == _Phase.feedback)
-        Text('ROUND ${_round + 1} / $_kRounds', style: const TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(border: Border.all(color: _borderBright), borderRadius: BorderRadius.circular(13)),
-        child: Text('BEST ${widget.bestScore}', style: const TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk')),
-      ),
-    ],
+  Widget _buildNav() => AfterHoursBar(
+    status: _phase == _Phase.playing || _phase == _Phase.feedback ? 'ROUND ${_round + 1} / $_kRounds' : 'IQ',
+    bestScore: widget.bestScore,
+    onBack: widget.onBack,
   );
 
   Widget _buildHeader() => Row(
@@ -351,9 +337,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('IQ', style: TextStyle(color: _warning, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-            const SizedBox(height: 6),
-            const Text('Pattern Rush', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+            const Text('Pattern Rush', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
             const SizedBox(height: 5),
             const Text('Spot the rule. Pick the next number.', style: TextStyle(color: _textMuted, fontSize: 13, fontFamily: 'SpaceGrotesk')),
           ],
@@ -367,7 +351,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
           decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(17), border: Border.all(color: _borderBright)),
           child: Column(
             children: [
-              Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5)),
+              Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5)),
               const Text('SEC', style: TextStyle(color: _textMuted, fontSize: 8, fontWeight: FontWeight.w700, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
             ],
           ),
@@ -393,7 +377,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
           children: [
             const Text('HOW TO PLAY', style: TextStyle(color: _warning, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 12),
-            const Text('Crack the pattern', style: TextStyle(color: _text, fontSize: 27, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 6)),
+            const Text('Crack the pattern', style: TextStyle(color: _text, fontSize: 27, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 6)),
             const SizedBox(height: 10),
             const Text(
               'Each round shows a number sequence with a hidden rule. Identify the pattern and pick the next number from 4 options. Faster answers earn more points.',
@@ -405,7 +389,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: const [
                 Text('2  ·  4  ·  6  ·  8  ·  ', style: TextStyle(color: _textMuted, fontSize: 18, fontFamily: 'SpaceGrotesk')),
-                Text('?', style: TextStyle(color: _warning, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5)),
+                Text('?', style: TextStyle(color: _warning, fontSize: 22, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5)),
               ],
             ),
           ],
@@ -429,7 +413,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('${arcadeAura('pattern-rush', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    Text('${arcadeAura('pattern-rush', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -443,7 +427,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -476,7 +460,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
                 runSpacing: 6,
                 children: [
                   ...p.sequence.map((v) => Text('$v  ·', style: const TextStyle(color: _textMuted, fontSize: 22, fontFamily: 'SpaceGrotesk'))),
-                  const Text('?', style: TextStyle(color: _warning, fontSize: 26, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+                  const Text('?', style: TextStyle(color: _warning, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
                 ],
               ),
               if (_phase == _Phase.feedback)
@@ -511,7 +495,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
                 duration: const Duration(milliseconds: 180),
                 decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
                 alignment: Alignment.center,
-                child: Text('$opt', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5)),
+                child: Text('$opt', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5)),
               ),
             );
           }).toList(),
@@ -531,7 +515,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
           children: [
             const Text('IQ RUN COMPLETE', style: TextStyle(color: _warning, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 8),
-            Text('${arcadeAura('pattern-rush', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+            Text('${arcadeAura('pattern-rush', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 12)),
             const SizedBox(height: 6),
             Text('$_correct / $_kRounds correct', style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk')),
           ],
@@ -540,17 +524,5 @@ class _PatternRushGameState extends State<PatternRushGame> {
     ],
   );
 
-  Widget _buildButton() => GestureDetector(
-    onTap: _start,
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 18),
-      decoration: BoxDecoration(color: _surfacePurple, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright, width: 2)),
-      child: Text(
-        _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk'),
-      ),
-    ),
-  );
+  Widget _buildButton() => AfterHoursButton(label: _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN', visible: true, onTap: _start);
 }

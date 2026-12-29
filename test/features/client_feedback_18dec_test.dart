@@ -135,7 +135,6 @@ void main() {
             title: 'Car Racing',
             eyebrow: 'DODGE',
             howTo: 'Tap a lane',
-            accent: Colors.pink,
             bestScore: 0,
             phase: phase,
             status: '',

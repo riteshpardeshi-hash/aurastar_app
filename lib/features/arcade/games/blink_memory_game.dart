@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../after_hours/after_hours.dart';
 import '../arcade_scoring.dart';
 
 // ── Data model ────────────────────────────────────────────────────────────────
@@ -73,16 +74,15 @@ class BlinkMemoryGame extends StatefulWidget {
 class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
   static const _kRounds = 10;
   static const _kRecallSeconds = 10;
-  static const _bg = Color(0xFF070B18);
-  static const _surface = Color(0xFF0F1629);
-  static const _surfaceElevated = Color(0xFF18203A);
-  static const _surfacePurple = Color(0xFF1A0D38);
-  static const _borderBright = Color(0xFF3A4870);
-  static const _text = Color(0xFFF7F8FF);
-  static const _textMuted = Color(0xFF9CA8C7);
-  static const _violet = Color(0xFF8C6CFF);
-  static const _green = Color(0xFF36DCA2);
-  static const _danger = Color(0xFFFF6577);
+  static const _surface = Color(0xFF120E1C);
+  static const _surfaceElevated = Color(0xFF1D1730);
+  static const _surfacePurple = Color(0xFF24123F);
+  static const _borderBright = Color(0xFF3A3152);
+  static const _text = AfterHours.ink;
+  static const _textMuted = AfterHours.mute;
+  static const _violet = AfterHours.violet;
+  static const _green = AfterHours.good;
+  static const _danger = AfterHours.bad;
 
   _Phase _phase = _Phase.intro;
   int _round = 0;
@@ -195,44 +195,30 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 16, 22, 22),
-          child: Column(
-            children: [
-              _buildNav(),
-              const SizedBox(height: 18),
-              _buildHeader(),
-              const SizedBox(height: 20),
-              Expanded(child: _buildContent()),
-              if (_phase == _Phase.intro || _phase == _Phase.result) ...[
-                const SizedBox(height: 16),
-                _buildStartButton(),
-              ],
+    return AfterHoursPage(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: Column(
+          children: [
+            _buildNav(),
+            const SizedBox(height: 18),
+            _buildHeader(),
+            const SizedBox(height: 20),
+            Expanded(child: _buildContent()),
+            if (_phase == _Phase.intro || _phase == _Phase.result) ...[
+              const SizedBox(height: 16),
+              _buildStartButton(),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildNav() => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      GestureDetector(
-        onTap: widget.onBack,
-        child: const Text('‹ ARCADE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
-      ),
-      if (_phase == _Phase.recall || _phase == _Phase.reveal || _phase == _Phase.feedback)
-        Text('ROUND ${_round + 1} / $_kRounds', style: const TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(border: Border.all(color: _borderBright), borderRadius: BorderRadius.circular(13)),
-        child: Text('BEST ${widget.bestScore}', style: const TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk')),
-      ),
-    ],
+  Widget _buildNav() => AfterHoursBar(
+    status: _phase == _Phase.recall || _phase == _Phase.reveal || _phase == _Phase.feedback ? 'ROUND ${_round + 1} / $_kRounds' : 'IQ',
+    bestScore: widget.bestScore,
+    onBack: widget.onBack,
   );
 
   Widget _buildHeader() {
@@ -244,9 +230,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('IQ', style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-              const SizedBox(height: 6),
-              const Text('Blink Memory', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+              const Text('Blink Memory', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
               const SizedBox(height: 5),
               Text(
                 switch (_phase) {
@@ -268,7 +252,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
             decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(17), border: Border.all(color: _borderBright)),
             child: Column(
               children: [
-                Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5)),
+                Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5)),
                 const Text('SEC', style: TextStyle(color: _textMuted, fontSize: 8, fontWeight: FontWeight.w700, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
               ],
             ),
@@ -285,17 +269,16 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
     return _buildGame();
   }
 
-  Widget _buildIntro() => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Container(
+  Widget _buildIntro() => Center(
+    child: SingleChildScrollView(
+      child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: _borderBright)),
         child: Column(
           children: [
             const Text('HOW TO PLAY', style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 12),
-            const Text('Lights on. Lights off. Go.', style: TextStyle(color: _text, fontSize: 25, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+            const Text('Lights on. Lights off. Go.', style: TextStyle(color: _text, fontSize: 25, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
             const SizedBox(height: 10),
             const Text(
               'A pattern of cells lights up briefly. Then the grid goes dark — tap every cell you remember. Speed matters: faster recall earns a bonus.',
@@ -307,7 +290,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
           ],
         ),
       ),
-    ],
+    ),
   );
 
   Widget _buildGame() {
@@ -328,7 +311,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('${arcadeAura('blink-memory', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    Text('${arcadeAura('blink-memory', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -342,7 +325,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
                   ],
                 ),
               ),
@@ -447,7 +430,7 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
           children: [
             const Text('MEMORY COMPLETE', style: TextStyle(color: _green, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 8),
-            Text('${arcadeAura('blink-memory', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+            Text('${arcadeAura('blink-memory', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 12)),
             const SizedBox(height: 6),
             Text('$_correct / $_kRounds recalled', style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk')),
           ],
@@ -456,17 +439,5 @@ class _BlinkMemoryGameState extends State<BlinkMemoryGame> {
     ],
   );
 
-  Widget _buildStartButton() => GestureDetector(
-    onTap: _start,
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 18),
-      decoration: BoxDecoration(color: _surfacePurple, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright, width: 2)),
-      child: Text(
-        _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk'),
-      ),
-    ),
-  );
+  Widget _buildStartButton() => AfterHoursButton(label: _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN', visible: true, onTap: _start);
 }

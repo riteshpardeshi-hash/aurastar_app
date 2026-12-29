@@ -7,6 +7,7 @@ import '../../widgets/arcade_demo.dart';
 import '../../widgets/arcade_game_shell.dart';
 import '../sports/sports_common.dart';
 import 'xmas_common.dart';
+import 'xmas_game_shell.dart';
 
 /// Sleigh Dash (Christmas, 18 Dec 2026): an endless flight across the night sky. Tap anywhere
 /// on the board to lift the sleigh; gravity pulls it down. Chimneys rise from the rooftops and
@@ -83,7 +84,9 @@ class SleighDashGameState extends State<SleighDashGame> with SingleTickerProvide
     final h = _vb.height;
     final gap = max(176.0, 230 - _dist / 120);
     final prev = _gates.isEmpty ? h * .45 : _gates.last.centre;
-    final centre = (prev + _rnd(-150, 150)).clamp(h * .22 + gap / 2 - 60, _ground - 90 - gap / 2);
+    final highest = h * .22 + gap / 2 - 60;
+    // On a short board the two limits cross; clamp would throw, and START RUN did nothing.
+    final centre = (prev + _rnd(-150, 150)).clamp(highest, max(highest, _ground - 90 - gap / 2));
     _gates.add(_Gate(x, centre - gap / 2, centre + gap / 2, _roofs[_rng.nextInt(_roofs.length)]));
   }
 
@@ -193,7 +196,7 @@ class SleighDashGameState extends State<SleighDashGame> with SingleTickerProvide
   @override
   Widget build(BuildContext context) {
     final score = arcadeAura(id, points);
-    return ArcadeGameShell(
+    return XmasGameShell(
       demo: const ArcadeDemo([
         ArcadeDemoStep.tap(Offset(.5, .5), 'Tap to fly up'),
         ArcadeDemoStep.tap(Offset(.5, .5), 'Grab the presents'),
@@ -212,8 +215,15 @@ class SleighDashGameState extends State<SleighDashGame> with SingleTickerProvide
       onBack: widget.onBack,
       onStart: _start,
       board: SportsBoard(
+        edge: Colors.transparent,
         boardKey: const Key('sleigh-dash-board'),
-        onSize: (s) => _vb = VBoard(s),
+        onSize: (s) {
+          final board = VBoard(s);
+          // The board grows once "how to play" is gone: the gaps are laid out again to fit it. Only
+          // before the sleigh moves: an emoji in the message alone changes the height by a pixel.
+          if (_dist == 0 && board.height != _vb.height) _gates.clear();
+          _vb = board;
+        },
         onDown: (_) => _flapUp(),
         painter: _SleighPainter(this),
       ),

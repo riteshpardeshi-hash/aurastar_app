@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -130,19 +131,19 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
     if (inTheirHalf) {
       _breath -= dt;
       if (_breath <= 0) {
-        _endRaid('OUT OF BREATH', const Color(0xFFFF6577), bank: false);
+        _endRaid('OUT OF BREATH', AfterHours.bad, bank: false);
         setState(() {});
         return;
       }
     } else {
-      _endRaid(_raidPoints > 0 ? 'SAFE! +$_raidPoints' : 'BACK SAFE', _raidPoints > 0 ? const Color(0xFF36DCA2) : Colors.white, bank: true);
+      _endRaid(_raidPoints > 0 ? 'SAFE! +$_raidPoints' : 'BACK SAFE', _raidPoints > 0 ? AfterHours.good : Colors.white, bank: true);
       setState(() {});
       return;
     }
     if (!_bonus && _me.dy < bonusY) {
       _bonus = true;
       _raidPoints++;
-      _floats.add(WemeFloat('BONUS +1', _me - const Offset(0, 30), const Color(0xFFF59E0B)));
+      _floats.add(WemeFloat('BONUS +1', _me - const Offset(0, 30), AfterHours.gold));
     }
     var touching = 0;
     for (final d in _defenders) {
@@ -155,14 +156,14 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
         if (!d.tagged) {
           d.tagged = true;
           _raidPoints++;
-          _floats.add(WemeFloat('TOUCH +1', d.at - const Offset(0, 28), const Color(0xFF36DCA2)));
+          _floats.add(WemeFloat('TOUCH +1', d.at - const Offset(0, 28), AfterHours.good));
         }
       }
     }
     _held = touching > 0 ? _held + dt : 0;
     if (kabaddiTackled(touching, _held)) {
       _tackles++;
-      _endRaid('TACKLED!', const Color(0xFFFF6577), bank: false);
+      _endRaid('TACKLED!', AfterHours.bad, bank: false);
     }
     setState(() {});
   }
@@ -175,7 +176,6 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
       eyebrow: 'RAID',
       howTo:
           'Five raids. Drag your raider over the mid-line, touch defenders (+1 each), cross the far bonus line (+1) and get back before your breath runs out. Two defenders on you, or one who holds on, is a TACKLE and the raid scores nothing.',
-      accent: const Color(0xFFF59E0B),
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'RAID ${min(raids, _raid + 1)}/$raids  ·  $score',
@@ -208,10 +208,10 @@ class _KabaddiPainter extends VBoardPainter {
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF1C1208));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = AfterHours.page);
     final court = Rect.fromLTRB(20, 30, w - 20, h - 20);
-    canvas.drawRRect(RRect.fromRectAndRadius(court, const Radius.circular(16)), Paint()..color = const Color(0xFFB45309));
-    canvas.drawRect(Rect.fromLTRB(court.left, s._mid, court.right, court.bottom - 10), Paint()..color = const Color(0xFF92400E));
+    canvas.drawRRect(RRect.fromRectAndRadius(court, const Radius.circular(16)), Paint()..color = AfterHours.floor);
+    canvas.drawRect(Rect.fromLTRB(court.left, s._mid, court.right, court.bottom - 10), Paint()..color = const Color(0xFF140D26));
     final line =
         Paint()
           ..color = Colors.white70
@@ -221,26 +221,26 @@ class _KabaddiPainter extends VBoardPainter {
       Offset(court.left, _KabaddiRaidGameState.bonusY),
       Offset(court.right, _KabaddiRaidGameState.bonusY),
       Paint()
-        ..color = const Color(0xAAF59E0B)
+        ..color = const Color(0xAAFFD98A)
         ..strokeWidth = 2,
     );
-    sportsLabel(canvas, 'BONUS', Offset(w - 54, _KabaddiRaidGameState.bonusY - 12), const Color(0xFFF59E0B), size: 11);
+    sportsLabel(canvas, 'BONUS', Offset(w - 54, _KabaddiRaidGameState.bonusY - 12), AfterHours.gold, size: 11);
     sportsLabel(canvas, 'MID-LINE', Offset(54, s._mid - 12), Colors.white70, size: 11);
     for (final d in s._defenders) {
       canvas.drawCircle(d.at + const Offset(0, 3), _KabaddiRaidGameState.r + 1, Paint()..color = Colors.black26);
-      canvas.drawCircle(d.at, _KabaddiRaidGameState.r, Paint()..color = d.tagged ? const Color(0xFF6B7280) : const Color(0xFF2563EB));
-      canvas.drawCircle(d.at, 6, Paint()..color = const Color(0xFFC68642));
+      canvas.drawCircle(d.at, _KabaddiRaidGameState.r, Paint()..color = d.tagged ? const Color(0xFF6B7280) : AfterHours.blue);
+      canvas.drawCircle(d.at, 6, Paint()..color = AfterHours.silver);
     }
     canvas.drawCircle(s._me + const Offset(0, 3), _KabaddiRaidGameState.r + 1, Paint()..color = Colors.black26);
-    canvas.drawCircle(s._me, _KabaddiRaidGameState.r, Paint()..color = const Color(0xFFE11D48));
-    canvas.drawCircle(s._me, 6, Paint()..color = const Color(0xFFC68642));
+    canvas.drawCircle(s._me, _KabaddiRaidGameState.r, Paint()..color = AfterHours.magenta);
+    canvas.drawCircle(s._me, 6, Paint()..color = AfterHours.silver);
     if (s._crossed && s._nextIn == null) {
       final k = max(0.0, s._breath / _KabaddiRaidGameState.breath);
       final bar = Rect.fromLTWH(s._me.dx - 26, s._me.dy - 32, 52, 6);
       canvas.drawRRect(RRect.fromRectAndRadius(bar, const Radius.circular(3)), Paint()..color = Colors.black45);
       canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(bar.left, bar.top, bar.width * k, bar.height), const Radius.circular(3)),
-        Paint()..color = k > .35 ? const Color(0xFF36DCA2) : const Color(0xFFFF6577),
+        Paint()..color = k > .35 ? AfterHours.good : AfterHours.bad,
       );
       if (s._raidPoints > 0) sportsText(canvas, '+${s._raidPoints}', s._me + const Offset(0, 34), 16, Colors.white);
     }

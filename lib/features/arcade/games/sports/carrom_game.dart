@@ -2,12 +2,13 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
 
 /// Carrom: 10 strikes. Slide the striker along the baseline, drag back from it and let go to
-/// flick. A coin in a corner pocket is 1, the red queen 3; pocketing the striker costs 1.
+/// flick. A coin in a corner pocket is 1, the pink queen 3; pocketing the striker costs 1.
 class CarromGame extends StatefulWidget {
   final int bestScore;
   final VoidCallback onBack;
@@ -28,7 +29,7 @@ class _CarromGameState extends State<CarromGame> with SingleTickerProviderStateM
   static const strikes = 10, maxPull = 150.0;
   static const board = Rect.fromLTRB(25, 40, 365, 380);
   static const baseline = 330.0;
-  static const _white = Color(0xFFF5ECD7), _black = Color(0xFF1F1F1F), _queen = Color(0xFFE11D48);
+  static const _white = AfterHours.silver, _black = Color(0xFF7A4FE0), _queen = AfterHours.magenta;
   static const _kQueen = 1, _kStriker = 2;
 
   ArcadePhase _phase = ArcadePhase.intro;
@@ -65,7 +66,7 @@ class _CarromGameState extends State<CarromGame> with SingleTickerProviderStateM
   }
 
   void _newStriker() {
-    _striker = Body(board.center.dx, baseline, 14, m: 2.2, colour: const Color(0xFF7FF3FF), kind: _kStriker);
+    _striker = Body(board.center.dx, baseline, 14, m: 2.2, colour: AfterHours.ice, kind: _kStriker);
     _pull = null;
   }
 
@@ -153,12 +154,12 @@ class _CarromGameState extends State<CarromGame> with SingleTickerProviderStateM
           final note = Offset(pk.dx < VBoard.width / 2 ? 90 : 300, pk.dy < 200 ? 90 : 330);
           if (b.kind == _kStriker) {
             _points = max(0, _points + carromPoints(coins: 0, queen: false, striker: true));
-            _floats.add(WemeFloat('STRIKER! −1', const Offset(VBoard.width / 2, 210), const Color(0xFFFF6577)));
+            _floats.add(WemeFloat('STRIKER! −1', const Offset(VBoard.width / 2, 210), AfterHours.bad));
           } else {
             final queen = b.kind == _kQueen;
             _points += carromPoints(coins: queen ? 0 : 1, queen: queen, striker: false);
             _pocketed++;
-            _floats.add(WemeFloat(queen ? 'QUEEN! +3' : '+1', note, queen ? _queen : const Color(0xFFF59E0B)));
+            _floats.add(WemeFloat(queen ? 'QUEEN! +3' : '+1', note, queen ? _queen : AfterHours.gold));
           }
         }
       }
@@ -182,8 +183,7 @@ class _CarromGameState extends State<CarromGame> with SingleTickerProviderStateM
       title: 'Carrom',
       eyebrow: 'FLICK',
       howTo:
-          '10 strikes. Slide the striker along your baseline, then drag back from it and let go to flick. Pocket coins in the corners: 1 a coin, 3 for the red queen. Pocket the striker and you lose 1.',
-      accent: const Color(0xFFC98B4A),
+          '10 strikes. Slide the striker along your baseline, then drag back from it and let go to flick. Pocket coins in the corners: 1 a coin, 3 for the pink queen. Pocket the striker and you lose 1.',
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'SHOT ${min(strikes, _shots + 1)}/$strikes · $score',
@@ -211,18 +211,18 @@ class _CarromPainter extends VBoardPainter {
   @override
   void paintBoard(Canvas canvas, double w, double h) {
     const b = _CarromGameState.board;
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF1A0E05));
-    canvas.drawRRect(RRect.fromRectAndRadius(b.inflate(16), const Radius.circular(20)), Paint()..color = const Color(0xFF5A3416));
-    canvas.drawRRect(RRect.fromRectAndRadius(b, const Radius.circular(6)), Paint()..color = const Color(0xFFF1D39A));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = AfterHours.page);
+    canvas.drawRRect(RRect.fromRectAndRadius(b.inflate(16), const Radius.circular(20)), Paint()..color = const Color(0xFF3A3152));
+    canvas.drawRRect(RRect.fromRectAndRadius(b, const Radius.circular(6)), Paint()..color = AfterHours.floor);
     final line = Paint()
-      ..color = const Color(0x805A3416)
+      ..color = const Color(0x80A24BFF)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     canvas.drawCircle(b.center, 50, line);
     canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(b.left + 50, _CarromGameState.baseline - 14, b.right - 50, _CarromGameState.baseline + 14), const Radius.circular(14)), line);
     canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(b.left + 50, b.top + 36, b.right - 50, b.top + 64), const Radius.circular(14)), line);
     for (final pk in _CarromGameState.pockets) {
-      canvas.drawCircle(pk, 16, Paint()..color = const Color(0xFF120A04));
+      canvas.drawCircle(pk, 16, Paint()..color = AfterHours.page);
     }
     for (final c in s._coins) {
       if (c.gone) continue;
@@ -232,7 +232,7 @@ class _CarromPainter extends VBoardPainter {
     final st = s._striker;
     if (!st.gone) {
       canvas.drawCircle(st.at, st.r, Paint()..color = st.colour);
-      canvas.drawCircle(st.at, st.r - 5, Paint()..color = const Color(0xFF065E6B)..style = PaintingStyle.stroke..strokeWidth = 3);
+      canvas.drawCircle(st.at, st.r - 5, Paint()..color = AfterHours.blue..style = PaintingStyle.stroke..strokeWidth = 3);
     }
     final pull = s._pull;
     if (pull != null) {
@@ -241,7 +241,7 @@ class _CarromPainter extends VBoardPainter {
         final length = min(_CarromGameState.maxPull, d.distance);
         final dir = d / d.distance;
         final aim = Paint()
-          ..color = const Color(0xE6F107A3)
+          ..color = const Color(0xE6E23BD0)
           ..strokeWidth = 3;
         for (var t = 0.0; t < length * 1.6; t += 12) {
           canvas.drawLine(st.at + dir * t, st.at + dir * min(t + 6, length * 1.6), aim);
@@ -252,8 +252,8 @@ class _CarromPainter extends VBoardPainter {
     if (s._phase == ArcadePhase.playing && !s._live) {
       sportsLabel(canvas, 'slide on the baseline · drag back from the striker', Offset(w / 2, 430), Colors.white70, size: 12);
     }
-    sportsText(canvas, '${s._points}', Offset(w / 2, h - 80), 40, const Color(0xFFF59E0B));
-    sportsLabel(canvas, 'POINTS', Offset(w / 2, h - 50), const Color(0xFF9CA8C7), size: 12);
+    sportsText(canvas, '${s._points}', Offset(w / 2, h - 80), 40, AfterHours.gold);
+    sportsLabel(canvas, 'POINTS', Offset(w / 2, h - 50), AfterHours.mute, size: 12);
     paintFloats(canvas, s._floats);
   }
 }

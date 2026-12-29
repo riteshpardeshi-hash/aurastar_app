@@ -5,13 +5,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// "After Hours" (client, 29 Dec 2026): brushed metal lit violet and blue on pure black. Two games
-/// wear it so far ([AfterHours.games]). The art is drawn, not a picture, so it is sharp at any size
-/// and the same bolt and rings on the card are the ones you play with. Dark in both phone modes:
-/// the design exists only in dark.
-abstract final class AfterHours {
-  static const games = {'aura-flash-tap', 'catch-the-aura'};
+import '../../../shared/widgets/app_network_image.dart';
+import '../widgets/game_card.dart';
 
+/// "After Hours" (client, 29 Dec 2026): brushed metal lit violet and blue on pure black. Every game
+/// wears it except the Christmas ones ([wearsAfterHours]). The art is drawn, not a picture, so it is
+/// sharp at any size. Dark in both phone modes: the design exists only in dark.
+abstract final class AfterHours {
   static const page = Color(0xFF000000);
   static const panel = Color(0xFF0E0B16);
   static const line = Color(0xFF2E2740);
@@ -21,6 +21,24 @@ abstract final class AfterHours {
   static const violet = Color(0xFFA24BFF);
   static const blue = Color(0xFF4B74FF);
   static const bad = Color(0xFFFF6577);
+  static const good = Color(0xFF36DCA2);
+
+  /// Pale gold: the best hit, the prize.
+  static const gold = Color(0xFFFFD98A);
+  static const ice = Color(0xFFB9C6FF);
+
+  // The boards: metal things on a dark floor.
+  static const silver = Color(0xFFE9E6F2);
+  static const steel = Color(0xFF8D889C);
+  static const gun = Color(0xFF24202F);
+  static const floor = Color(0xFF1D1238);
+  static const floorDeep = Color(0xFF0C0914);
+
+  /// Where a ball in the air will land: light, as a dark shadow is lost on these floors.
+  static const shadow = Color(0x8CA24BFF);
+
+  /// Night sky down to a violet horizon, then a floor that fades into the dark (4 stops).
+  static const field = [Color(0xFF000000), Color(0xFF2B1550), Color(0xFF231640), floorDeep];
 
   /// Light status bar icons, also when the phone is in light mode.
   static final overlay = SystemUiOverlayStyle.light.copyWith(
@@ -43,10 +61,6 @@ abstract final class AfterHours {
     fontWeight: FontWeight.w700,
     letterSpacing: 1.2,
   );
-
-  static const _silver = Color(0xFFE9E6F2);
-  static const _steel = Color(0xFF8D889C);
-  static const _gun = Color(0xFF24202F);
 
   /// Black with two slanted beams of violet light that drift slowly; [glow] (0 to 1) turns them up.
   static void paintBackdrop(Canvas canvas, Size size, double t, {double glow = 0}) {
@@ -114,14 +128,14 @@ abstract final class AfterHours {
         ..shader = SweepGradient(
           transform: GradientRotation(angle),
           colors: [
-            _silver,
-            _gun,
-            Color.lerp(_steel, blue, .2 + .8 * lit)!,
-            _silver,
-            Color.lerp(_gun, violet, .12 + .88 * lit)!,
-            _steel,
-            Color.lerp(_gun, magenta, .12 + .88 * lit)!,
-            _silver,
+            silver,
+            gun,
+            Color.lerp(steel, blue, .2 + .8 * lit)!,
+            silver,
+            Color.lerp(gun, violet, .12 + .88 * lit)!,
+            steel,
+            Color.lerp(gun, magenta, .12 + .88 * lit)!,
+            silver,
           ],
           stops: const [0, .13, .27, .38, .55, .68, .86, 1],
         ).createShader(box),
@@ -135,7 +149,7 @@ abstract final class AfterHours {
         ..shader = LinearGradient(
           begin: outer ? Alignment.topLeft : Alignment.bottomRight,
           end: outer ? Alignment.bottomRight : Alignment.topLeft,
-          colors: [Colors.white.withValues(alpha: .95), _gun, Colors.black],
+          colors: [Colors.white.withValues(alpha: .95), gun, Colors.black],
         ).createShader(box),
     );
     edge(r + width / 2, true);
@@ -155,11 +169,54 @@ abstract final class AfterHours {
         ..shader = SweepGradient(
           transform: GradientRotation(t * .3),
           colors: [
-            for (var i = 0; i <= 8; i++) i.isEven ? _silver : Color.lerp(_steel, violet, .25 + .5 * lit)!,
+            for (var i = 0; i <= 8; i++) i.isEven ? silver : Color.lerp(steel, violet, .25 + .5 * lit)!,
           ],
         ).createShader(knob),
     );
-    canvas.drawCircle(c, r * .05, Paint()..color = _gun);
+    canvas.drawCircle(c, r * .05, Paint()..color = gun);
+  }
+
+  /// A metal ball, lit from the upper left, with a violet rim.
+  static void paintBall(Canvas canvas, Offset c, double r) => canvas.drawCircle(
+    c,
+    r,
+    Paint()
+      ..shader = const RadialGradient(
+        center: Alignment(-.35, -.4),
+        radius: .95,
+        colors: [Color(0xFFFFFFFF), silver, steel, Color(0xFF5B34A8)],
+        stops: [0, .35, .75, 1],
+      ).createShader(Rect.fromCircle(center: c, radius: r)),
+  );
+
+  static final _icons = <(IconData, int), List<TextPainter>>{};
+
+  /// [icon] cut from brushed metal: a violet edge below, a lit one above, the face between.
+  static void paintIcon(Canvas canvas, IconData icon, Offset c, double size) {
+    final layers = _icons[(icon, size.round())] ??= [
+      for (final paint in [
+        Paint()..color = const Color(0xFF5B34D8),
+        Paint()..color = const Color(0xFFFFFFFF),
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [silver, Color(0xFFB9AECF), Color(0xFF8E79C4), silver, Color(0xFFB07BE0)],
+            stops: [0, .3, .5, .66, 1],
+          ).createShader(Rect.fromLTWH(0, 0, size, size)),
+      ])
+        TextPainter(
+          text: TextSpan(
+            text: String.fromCharCode(icon.codePoint),
+            style: TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: size, height: 1, foreground: paint),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+    ];
+    final at = c - Offset(size / 2, size / 2);
+    layers[0].paint(canvas, at + Offset(size * .028, size * .038));
+    layers[1].paint(canvas, at - Offset(size * .01, size * .014));
+    layers[2].paint(canvas, at);
   }
 
   // The bolt, on a box from -1 to 1.
@@ -205,7 +262,7 @@ abstract final class AfterHours {
       final n = Offset(-v.dy, v.dx) / v.distance; // out of the bolt
       final light = (n.dx * -.55 + n.dy * -.83 + 1) / 2; // lit from the upper left
       final rim = Color.lerp(n.dx > 0 ? blue : magenta, violet, .35)!;
-      final metal = Color.lerp(_gun, Colors.white, light)!;
+      final metal = Color.lerp(gun, Colors.white, light)!;
       canvas.drawPath(
         poly([outer[i], outer[j], inner[j], inner[i]]),
         Paint()..color = Color.lerp(metal, rim, ((1 - light) * (.35 + .4 * lit) + lit * .2).clamp(0, 1))!,
@@ -219,10 +276,10 @@ abstract final class AfterHours {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color.lerp(_steel, Colors.white, lit)!,
+            Color.lerp(steel, Colors.white, lit)!,
             Color.lerp(const Color(0xFF6E687E), const Color(0xFFF0DEFF), lit)!,
             Color.lerp(const Color(0xFF565066), const Color(0xFFC58BFF), lit)!,
-            Color.lerp(_steel, Colors.white, lit)!,
+            Color.lerp(steel, Colors.white, lit)!,
             Color.lerp(const Color(0xFF4A4458), const Color(0xFFFF8FF0), lit)!,
           ],
           stops: const [0, .3, .5, .66, 1],
@@ -246,6 +303,9 @@ abstract final class AfterHours {
     canvas.restore();
   }
 }
+
+/// Whether [g] wears After Hours: every game but the Christmas ones, which keep their own look.
+bool wearsAfterHours(GameCardData g) => g.category != kChristmasCategory;
 
 /// A burst of sparks and a ring where something happened, with an optional "+3".
 class AfterHoursBurst {
@@ -296,18 +356,44 @@ class AfterHoursBurst {
 
 /// The game's picture on its card, its sheet and the daily pick.
 class AfterHoursArt extends StatelessWidget {
-  final String gameId;
+  final GameCardData game;
   final ValueListenable<double> time;
-  const AfterHoursArt({super.key, required this.gameId, required this.time});
+  const AfterHoursArt({super.key, required this.game, required this.time});
 
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _ArtPainter(gameId, time), child: const SizedBox.expand());
+  Widget build(BuildContext context) {
+    final image = game.image;
+    final art = CustomPaint(painter: _ArtPainter(game, time, icon: image == null), child: const SizedBox.expand());
+    if (image == null) return art;
+    // A brand's own game shows its product.
+    return LayoutBuilder(
+      builder: (context, box) {
+        final side = box.biggest.shortestSide * .72;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(child: art),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(side * .16),
+              child: AppNetworkImage(
+                image,
+                width: side,
+                height: side,
+                error: Icon(game.icon, color: AfterHours.silver, size: side * .7),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _ArtPainter extends CustomPainter {
-  final String gameId;
+  final GameCardData game;
   final ValueListenable<double> time;
-  _ArtPainter(this.gameId, this.time) : super(repaint: time);
+  final bool icon;
+  _ArtPainter(this.game, this.time, {required this.icon}) : super(repaint: time);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -319,17 +405,50 @@ class _ArtPainter extends CustomPainter {
     final r = size.shortestSide * .44;
     AfterHours.paintGlow(canvas, c, r * 1.5, AfterHours.violet, .5);
     canvas.translate(c.dx, c.dy);
-    canvas.rotate(.12);
-    if (gameId == 'aura-flash-tap') {
+    if (game.id == 'aura-flash-tap') {
+      canvas.rotate(.12);
       AfterHours.paintBolt(canvas, Offset.zero, r, lit: .6, sheen: (t % 3.2) / .8);
-    } else {
+    } else if (game.id == 'catch-the-aura') {
       AfterHours.paintTarget(canvas, Offset.zero, r, t, lit: .5);
+    } else if (icon) {
+      canvas.rotate(.05 * math.sin(t * .9));
+      AfterHours.paintIcon(canvas, game.icon, Offset.zero, r * 1.5);
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_ArtPainter old) => old.gameId != gameId || old.time != time;
+  bool shouldRepaint(_ArtPainter old) => old.game.id != game.id || old.time != time;
+}
+
+/// The page under every game: the beams on black, and light status bar icons.
+class AfterHoursPage extends StatelessWidget {
+  final Widget child;
+  const AfterHoursPage({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: AfterHours.overlay,
+    child: Scaffold(
+      backgroundColor: AfterHours.page,
+      body: Stack(
+        children: [
+          const Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _BackdropPainter()))),
+          SafeArea(child: child),
+        ],
+      ),
+    ),
+  );
+}
+
+class _BackdropPainter extends CustomPainter {
+  const _BackdropPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) => AfterHours.paintBackdrop(canvas, size, 0);
+
+  @override
+  bool shouldRepaint(_BackdropPainter old) => false;
 }
 
 /// Back, the run's status and the best score.
@@ -349,6 +468,7 @@ class AfterHoursBar extends StatelessWidget {
             button: true,
             label: 'Back',
             child: GestureDetector(
+              key: const Key('arcade-back'),
               behavior: HitTestBehavior.opaque,
               onTap: onBack,
               child: Container(
@@ -365,7 +485,14 @@ class AfterHoursBar extends StatelessWidget {
           ),
         ),
       ),
-      Text(status, style: AfterHours.label.copyWith(color: AfterHours.ink)),
+      // A long brand name shrinks instead of pushing the score out.
+      Expanded(
+        flex: 2,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(status, maxLines: 1, style: AfterHours.label.copyWith(color: AfterHours.ink)),
+        ),
+      ),
       Expanded(child: Text('BEST $bestScore', textAlign: TextAlign.right, style: AfterHours.label)),
     ],
   );

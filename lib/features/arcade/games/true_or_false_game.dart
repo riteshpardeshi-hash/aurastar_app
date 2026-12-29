@@ -64,8 +64,6 @@ class TrueOrFalseGame extends StatefulWidget {
 }
 
 class _TrueOrFalseGameState extends State<TrueOrFalseGame> with ArcadeClock {
-  static const _accent = Color(0xFF5B8CFF);
-
   late final Random _rng = widget.random ?? Random();
   ArcadePhase _phase = ArcadePhase.intro;
   String _equation = '7 + 5 = 12';
@@ -130,7 +128,6 @@ class _TrueOrFalseGameState extends State<TrueOrFalseGame> with ArcadeClock {
       eyebrow: 'MATHS',
       howTo:
           'A sum appears. Tap TRUE if it is right, FALSE if not: +10 right, −20 wrong. Thirty seconds, sums get harder.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: '$clockLabel  ·  ${arcadeAura('true-or-false', _score)}',
