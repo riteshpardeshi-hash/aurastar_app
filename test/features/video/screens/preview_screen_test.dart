@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -144,7 +145,7 @@ void main() {
 
   // The scoring's answer got lost, but the server may have scored the take: a retry must send the
   // same upload again, never a new one, which would use another of the day's scorings.
-  group('a lost answer', () {
+  group('a scoring answer', () {
     late List<String> sent;
 
     // The first answer is lost; [then] are the ones after it.
@@ -192,12 +193,44 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('is not at stake when the player leaves during the upload: nothing is scored',
+        (tester) async {
+      server([]);
+      final inner = ApiClient.httpClient;
+      final uploading = Completer<void>();
+      ApiClient.httpClient = MockClient((request) async {
+        if (request.method == 'PUT') await uploading.future;
+        return http.Response.fromStream(await inner.send(http.Request(request.method, request.url)
+          ..headers.addAll(request.headers)
+          ..bodyBytes = request.bodyBytes));
+      });
+      await open(tester, videoFile.path);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Submit for Aura Score'));
+        await sayYes(tester);
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await tester.pump();
+        expect(tester.widget<PopScope>(find.byType(PopScope).first).canPop, isTrue);
+        await tester.pumpWidget(const SizedBox());
+        uploading.complete();
+        for (var i = 0; i < 5; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+          await tester.pump();
+        }
+        final pending = await UploadQueueService.getPending();
+        expect(pending?.videoPath, videoFile.path);
+        expect(pending?.videoId, isNull);
+      });
+      expect(s3PutCalls, 1);
+      expect(sent, isEmpty);
+    });
+
     Future<void> close(WidgetTester tester) async {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 1)); // the home screen's own timers run out
     }
 
-    testWidgets('is retried with the same upload, even after a worded server error',
+    testWidgets('that got lost is retried with the same upload, even after a worded server error',
         (tester) async {
       server([http.Response('{"status":"fail","message":"Scoring is busy."}', 503), already]);
       await open(tester, videoFile.path);
@@ -218,7 +251,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('is retried with the same upload after leaving the screen, without asking again',
+    testWidgets('that got lost is retried with the same upload after leaving the screen, without asking again',
         (tester) async {
       server([already]);
       await open(tester, videoFile.path);

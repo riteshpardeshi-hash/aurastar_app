@@ -89,12 +89,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
   /// upload queue too, so it outlives this screen and the app.
   String? _unansweredVideoId;
 
-  Future<void> _saveForLater() => UploadQueueService.save(
+  Future<void> _saveForLater({String? videoId}) => UploadQueueService.save(
         videoPath: widget.videoPath,
         challengeId: widget.challengeId,
         challengeTitle: widget.challengeTitle,
         mirrored: widget.mirrored,
-        videoId: _unansweredVideoId,
+        videoId: videoId ?? _unansweredVideoId,
       );
 
   @override
@@ -210,15 +210,15 @@ class _PreviewScreenState extends State<PreviewScreen> {
   }
 
   Future<void> _doUpload({bool isAutoRetry = false}) async {
+    await _saveForLater(); // leaving or closing the app from here on must not lose the take
     final online = await UploadQueueService.hasInternet();
+    if (!mounted) return;
     if (!online) {
-      if (!mounted) return;
       setState(() {
         _uploadState = _UploadState.failed;
         _isNetworkError = true;
         _lastError = null;
       });
-      await _saveForLater();
       _startAutoRetry();
       if (!isAutoRetry && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -261,6 +261,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
             if (mounted) setState(() => _progress = p * 0.9);
           },
         );
+        // Left during the upload: the take is saved, and may already be on its way again.
+        if (!mounted) return;
       }
 
       // Step 3: create submission record + get AI score — claims the
@@ -273,6 +275,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       AnalyticsService().logUploadSucceeded(widget.challengeId,
           durationMs: uploadWatch.elapsedMilliseconds);
       stage = 'submission';
+      await _saveForLater(videoId: videoId);
       if (mounted) {
         setState(() => _uploadState = _UploadState.scoring);
         _player.pause();
@@ -384,6 +387,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
       } else if (alreadyIn || '$e'.contains('Invalid video ID')) {
         _unansweredVideoId = null;
       }
+      // Left before scoring began: it was saved then, and a newer try may own the queue now.
+      if (!mounted && stage != 'submission') return;
       await (alreadyIn ? UploadQueueService.clear() : _saveForLater());
       if (!mounted) return;
       if (alreadyIn) {
@@ -490,11 +495,11 @@ class _PreviewScreenState extends State<PreviewScreen> {
     );
   }
 
-  // The phone's Back waits for the upload and its score, as the screen's own arrow does: leaving
-  // meant the same take could be sent twice.
+  // The phone's Back waits for the score (90 s at most): leaving then could send the take twice.
+  // Never for the upload, which can hang on a dead network.
   @override
   Widget build(BuildContext context) => PopScope(
-        canPop: _uploadState != _UploadState.uploading && _uploadState != _UploadState.scoring,
+        canPop: _uploadState != _UploadState.scoring,
         child: _screen(context),
       );
 
