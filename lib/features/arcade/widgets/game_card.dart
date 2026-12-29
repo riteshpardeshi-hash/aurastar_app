@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/brand_game_id.dart';
+import '../after_hours/after_hours.dart';
 import '../pop/arcade_clock.dart';
 import '../pop/pop_palette.dart';
 import '../pop/pop_widgets.dart';
@@ -606,6 +607,7 @@ class GameCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ac = accentOf(game);
+    final afterHours = AfterHours.games.contains(game.id);
     final time = ArcadeClock.of(context);
     final tag = completed
         ? ('✓ Played', PopPalette.green, Colors.white, PopPalette.greenEdge)
@@ -635,10 +637,13 @@ class GameCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: PopPalette.candyOf(ac),
+                    colors: afterHours ? const [AfterHours.panel, AfterHours.page] : PopPalette.candyOf(ac),
                   ),
+                  border: afterHours ? Border.all(color: AfterHours.line, strokeAlign: BorderSide.strokeAlignOutside) : null,
                   borderRadius: BorderRadius.circular(24),
-                  boxShadow: [BoxShadow(color: PopPalette.edgeOf(ac), offset: const Offset(0, 6))],
+                  boxShadow: [
+                    BoxShadow(color: afterHours ? AfterHours.line : PopPalette.edgeOf(ac), offset: const Offset(0, 6)),
+                  ],
                 ),
                 child: Column(
                   // Only as tall as its content: in Home's row the card has room to spare.
@@ -659,7 +664,15 @@ class GameCard extends StatelessWidget {
                       game.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 15.5, height: 1.1, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 3.5),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15.5,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        fontStyle: afterHours ? FontStyle.italic : null,
+                        fontFamily: 'ClashDisplay',
+                        wordSpacing: 3.5,
+                      ),
                     ),
                     const SizedBox(height: 3),
                     // The small line sits on a darker pill so it stays readable on the brighter

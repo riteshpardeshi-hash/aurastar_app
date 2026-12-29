@@ -92,6 +92,15 @@ void main() {
     if (await videoFile.exists()) await videoFile.delete();
   });
 
+  // Submit asks "are you sure?" first (client, 29 Dec 2026). Inside runAsync: real time.
+  Future<void> sayYes(WidgetTester tester) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('scoring-yes')));
+    await tester.pump();
+  }
+
   testWidgets(
       'tapping Submit twice back-to-back only runs one upload, not two',
       (tester) async {
@@ -120,6 +129,7 @@ void main() {
     await tester.runAsync(() async {
       await tester.tap(submitButton);
       await tester.tap(submitButton);
+      await sayYes(tester);
       await Future<void>.delayed(const Duration(seconds: 2));
     });
     await tester.pump();
@@ -206,6 +216,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Submit for Aura Score'));
+      await sayYes(tester);
       await Future<void>.delayed(const Duration(seconds: 2));
     });
     await tester.pump();
@@ -287,6 +298,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Submit for Aura Score'));
+      await sayYes(tester);
       await Future<void>.delayed(const Duration(seconds: 2));
     });
     await tester.pump();
@@ -381,6 +393,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Submit for Aura Score'));
+      await sayYes(tester);
       await Future<void>.delayed(const Duration(seconds: 2));
     });
     await tester.pump();

@@ -7,10 +7,12 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:video_player/video_player.dart';
 import '../../../core/globals.dart';
 import '../../../core/services/analytics_service.dart';
+import '../../../core/services/challenges_service.dart';
 import '../../../core/services/video_cache_service.dart';
 import '../../../core/utils/video_diag.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../video/screens/preview_screen.dart';
+import '../../video/widgets/scoring_confirm_sheet.dart';
 import '../models/challenge_type.dart';
 import '../widgets/lyrics_prompter.dart';
 
@@ -123,6 +125,14 @@ class _CameraScreenState extends State<CameraScreen>
     // Voice and performance takes always get a 3-2-1, so the player can get
     // set after tapping record (they just left the listening screen).
     if (_hasVoice) _timerSeconds = 3;
+    unawaited(_checkScoringLeft());
+  }
+
+  /// Nothing left to score today: said before the player records, not after.
+  Future<void> _checkScoringLeft() async {
+    final allowance = await ChallengesService().fetchScoringAllowance();
+    if (!mounted || _recording || allowance?.left != 0) return;
+    await confirmScoring(context, allowance);
   }
 
   @override

@@ -57,6 +57,17 @@ class ChallengesService {
     }
   }
 
+  /// Videos left to put up for scoring today (backend ADR 201). Null when there is no limit, or
+  /// the server couldn't say (an older one, no network): the server still enforces it.
+  Future<ScoringAllowance?> fetchScoringAllowance() async {
+    try {
+      final res = await _client.get('/profile/scoring-allowance', auth: true);
+      return ScoringAllowance.fromJson(res['data'] as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>> presignSubmission(String challengeId) async {
     final res = await _client.post(
       '/challenges/$challengeId/submissions/presign',
@@ -404,4 +415,18 @@ Map<String, dynamic> normaliseChallenge(Map<String, dynamic> c) {
         ? ((c['referenceAudio'] as Map)['durationSeconds'] as num?)?.toDouble()
         : null,
   };
+}
+
+/// How many videos a player can still put up for scoring today, and when the count starts again.
+class ScoringAllowance {
+  final int limit;
+  final int left;
+  final DateTime resetsAt;
+  const ScoringAllowance({required this.limit, required this.left, required this.resetsAt});
+
+  static ScoringAllowance? fromJson(Map<String, dynamic> d) {
+    final limit = d['limit'], left = d['left'], resetsAt = DateTime.tryParse('${d['resetsAt']}');
+    if (limit is! int || left is! int || resetsAt == null) return null;
+    return ScoringAllowance(limit: limit, left: left, resetsAt: resetsAt);
+  }
 }

@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
+
+import '../after_hours/after_hours.dart';
 import '../arcade_scoring.dart';
+import '../pop/pop_widgets.dart' show popReduceMotion;
 
 enum _Phase { intro, playing, result }
 
@@ -28,14 +31,6 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
   static const _orbSize = 72.0;
   static const _pad = 12.0;
 
-  static const _bg = Color(0xFF070B18);
-  static const _surface = Color(0xFF11172B);
-  static const _surfaceElevated = Color(0xFF18203A);
-  static const _border = Color(0xFF293455);
-  static const _text = Color(0xFFF7F8FF);
-  static const _textMuted = Color(0xFF9CA8C7);
-  static const _cyan = Color(0xFF48D7FF);
-
   _Phase _phase = _Phase.intro;
   int _timeLeft = _gameSeconds;
   int _score = 0;
@@ -49,25 +44,35 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
 
   Timer? _countdown;
   Timer? _orbTimer;
-  late final AnimationController _orbScale;
+
+  /// Seconds since the game opened: everything drawn moves by it.
+  final _time = ValueNotifier<double>(0);
+  late final _ticker = createTicker((d) => _time.value = d.inMicroseconds / 1e6);
+
+  /// When the aura on the board appeared, and how long it stays, on [_time].
+  double _orbBorn = 0;
+  double _orbLife = 1;
+  final _bursts = <AfterHoursBurst>[];
 
   @override
   void initState() {
     super.initState();
-    _orbScale = AnimationController(
-      vsync: this,
-      lowerBound: 0.0,
-      upperBound: 1.5,
-      value: 1.0,
-    );
+    _ticker.start();
   }
 
   @override
   void dispose() {
     _countdown?.cancel();
     _orbTimer?.cancel();
-    _orbScale.dispose();
+    _ticker.dispose();
+    _time.dispose();
     super.dispose();
+  }
+
+  void _addBurst(Offset at, Color color, String text, {double size = 1}) {
+    _bursts
+      ..removeWhere((b) => _time.value - b.born > AfterHoursBurst.life)
+      ..add(AfterHoursBurst(at: at, born: _time.value, color: color, text: text, size: size));
   }
 
   void _moveOrb() {
@@ -82,18 +87,13 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
         _pad + Random().nextDouble() * (maxY - _pad),
       );
     });
-    _orbScale.value = 0.55;
-    _orbScale.animateWith(SpringSimulation(
-      const SpringDescription(mass: 1, stiffness: 110, damping: 8),
-      0.55,
-      1.0,
-      0,
-    ));
   }
 
   void _scheduleOrb() {
     _orbTimer?.cancel();
     final windowMs = (950 - _hits * 22).clamp(470, 950);
+    _orbBorn = _time.value;
+    _orbLife = windowMs / 1000;
     _orbTimer = Timer(Duration(milliseconds: windowMs), () {
       if (_phase != _Phase.playing || !mounted) return;
       setState(() {
@@ -150,6 +150,12 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
     _orbTimer?.cancel();
     final nextCombo = _combo + 1;
     final points = 10 + (nextCombo - 1).clamp(0, 10) * 2;
+    HapticFeedback.lightImpact();
+    _addBurst(
+      _orbPos + const Offset(_orbSize / 2, _orbSize / 2),
+      Color.lerp(AfterHours.violet, AfterHours.magenta, (nextCombo / 10).clamp(0, 1))!,
+      arcadeChange('catch-the-aura', _score, _score + points),
+    );
     setState(() {
       _combo = nextCombo;
       _score += points;
@@ -169,6 +175,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
       _catchOrb();
       return;
     }
+    _addBurst(at, AfterHours.bad, arcadeChange('catch-the-aura', _score, _score - 5), size: .5);
     setState(() {
       _combo = 0;
       _score -= 5;
@@ -183,319 +190,106 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
 
   @override
   Widget build(BuildContext context) {
+    final still = popReduceMotion(context);
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: AfterHours.page,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 16, 22, 22),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
           child: Column(
             children: [
-              // ── Nav ──────────────────────────────────────────────────────────
+              AfterHoursBar(status: 'PRECISION', bestScore: widget.bestScore, onBack: widget.onBack),
+              const SizedBox(height: 10),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  GestureDetector(
-                    onTap: widget.onBack,
-                    child: const Text(
-                      'BACK',
-                      style: TextStyle(
-                        color: _textMuted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.4,
-                        fontFamily: 'SpaceGrotesk',
-                      ),
-                    ),
-                  ),
-                  const Text(
-                    'PRECISION',
-                    style: TextStyle(
-                      color: _cyan,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
-                      fontFamily: 'SpaceGrotesk',
-                    ),
-                  ),
-                  Text(
-                    'BEST ${widget.bestScore}',
-                    style: const TextStyle(
-                      color: _textMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'SpaceGrotesk',
-                    ),
-                  ),
-                ],
-              ),
-
-              // ── Title + timer pill ────────────────────────────────────────────
-              const SizedBox(height: 18),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'Catch The Aura',
-                          style: TextStyle(
-                            color: _text,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                            wordSpacing: 6.5,
-                          ),
-                        ),
-                        SizedBox(height: 5),
-                        Text(
-                          'Catch it before it fades.',
-                          style: TextStyle(
-                            color: _textMuted,
-                            fontSize: 14,
-                            fontFamily: 'SpaceGrotesk',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 62),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: _surfaceElevated,
-                      borderRadius: BorderRadius.circular(17),
-                      border: Border.all(color: _border),
-                    ),
-                    child: Column(
                       children: [
-                        Text(
-                          '$_timeLeft',
-                          style: const TextStyle(
-                            color: _text,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                            wordSpacing: 5,
-                          ),
-                        ),
+                        Text('Catch The Aura', style: AfterHours.title.copyWith(fontSize: 30)),
                         const Text(
-                          'SEC',
-                          style: TextStyle(
-                            color: _textMuted,
-                            fontSize: 8,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
-                            fontFamily: 'SpaceGrotesk',
-                          ),
+                          'Catch it before it fades.',
+                          style: TextStyle(color: AfterHours.mute, fontSize: 14, fontFamily: 'SpaceGrotesk'),
                         ),
                       ],
                     ),
                   ),
+                  _TimeRing(left: _timeLeft, total: _gameSeconds),
                 ],
               ),
-
-              // ── Stats row ─────────────────────────────────────────────────────
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _stat('SCORE', '${arcadeAura('catch-the-aura', _score)}', _text),
+                  _stat('SCORE', '${arcadeAura('catch-the-aura', _score)}'),
                   // Once the run is over the combo has ended; show the best one (Suhani, 11 Dec).
                   _phase == _Phase.result
-                      ? _stat('BEST COMBO', 'x$_bestCombo', _cyan, align: CrossAxisAlignment.end)
-                      : _stat('COMBO', 'x$_combo', _cyan, align: CrossAxisAlignment.end),
+                      ? _stat('BEST COMBO', 'x$_bestCombo', align: CrossAxisAlignment.end)
+                      : _stat('COMBO', 'x$_combo', align: CrossAxisAlignment.end),
                 ],
               ),
-
-              // ── Board ─────────────────────────────────────────────────────────
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Expanded(
-                child: LayoutBuilder(builder: (ctx, constraints) {
-                  final size =
-                      Size(constraints.maxWidth, constraints.maxHeight);
-                  if (_boardSize != size) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted) setState(() => _boardSize = size);
-                    });
-                  }
-                  return Container(
-                    clipBehavior: Clip.hardEdge,
-                    decoration: BoxDecoration(
-                      color: _surface,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: _border),
-                    ),
-                    child: GestureDetector(
-                      key: const Key('catch-board'),
-                      behavior: HitTestBehavior.opaque,
-                      onTapDown: (d) => _tapBoard(d.localPosition),
-                      child: Stack(
-                      children: [
-                        // Orb (playing phase only)
-                        if (_phase == _Phase.playing &&
-                            _boardSize.width > 0)
-                          Positioned(
-                            left: _orbPos.dx,
-                            top: _orbPos.dy,
-                            child: ScaleTransition(
-                              scale: _orbScale,
-                              child: IgnorePointer(
-                                child: Container(
-                                  width: _orbSize,
-                                  height: _orbSize,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: const Color(0xFF2FC9F3),
-                                    border: Border.all(
-                                        color: const Color(0xFFC5F6FF),
-                                        width: 2),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: _cyan.withValues(alpha: 0.9),
-                                        blurRadius: 20,
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Center(
-                                    child: SizedBox(
-                                      width: 26,
-                                      height: 26,
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: _text,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                child: LayoutBuilder(
+                  builder: (ctx, constraints) {
+                    final size = Size(constraints.maxWidth, constraints.maxHeight);
+                    if (_boardSize != size) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) setState(() => _boardSize = size);
+                      });
+                    }
+                    return Container(
+                      clipBehavior: Clip.antiAlias,
+                      foregroundDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: AfterHours.line, width: 1.5),
+                      ),
+                      decoration: BoxDecoration(color: AfterHours.page, borderRadius: BorderRadius.circular(28)),
+                      child: GestureDetector(
+                        key: const Key('catch-board'),
+                        behavior: HitTestBehavior.opaque,
+                        onTapDown: (d) => _tapBoard(d.localPosition),
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _BoardPainter(
+                              time: _time,
+                              orb: _phase == _Phase.playing && _boardSize.width > 0
+                                  ? _orbPos + const Offset(_orbSize / 2, _orbSize / 2)
+                                  : null,
+                              orbSize: _orbSize,
+                              born: _orbBorn,
+                              life: _orbLife,
+                              combo: _combo,
+                              bursts: _bursts,
+                              showcase: _phase == _Phase.intro,
+                              still: still,
                             ),
-                          ),
-
-                        // Intro overlay
-                        if (_phase == _Phase.intro)
-                          Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 34),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: const [
-                                Text(
-                                  'HOW TO PLAY',
-                                  style: TextStyle(
-                                    color: _cyan,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.8,
-                                    fontFamily: 'SpaceGrotesk',
-                                  ),
-                                ),
-                                SizedBox(height: 12),
-                                Text(
-                                  'Follow the glow',
-                                  style: TextStyle(
-                                    color: _text,
-                                    fontSize: 27,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'ClashDisplay',
-                                    wordSpacing: 6,
-                                  ),
-                                ),
-                                SizedBox(height: 10),
-                                Text(
-                                  'Tap each aura before it moves. Build a combo for bonus points. The pace gets faster as you improve.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: _textMuted,
-                                    fontSize: 14,
-                                    height: 1.5,
-                                    fontFamily: 'SpaceGrotesk',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                        // Result overlay
-                        if (_phase == _Phase.result)
-                          Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 34),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            child: Stack(
+                              fit: StackFit.expand,
                               children: [
-                                const Text(
-                                  'RUN COMPLETE',
-                                  style: TextStyle(
-                                    color: _cyan,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.8,
-                                    fontFamily: 'SpaceGrotesk',
+                                if (_words() case final words?) words,
+                                // Where the aura is (it is painted, not a widget).
+                                if (_phase == _Phase.playing)
+                                  Positioned(
+                                    key: const Key('catch-orb'),
+                                    left: _orbPos.dx,
+                                    top: _orbPos.dy,
+                                    child: const SizedBox.square(dimension: _orbSize),
                                   ),
-                                ),
-                                const SizedBox(height: 7),
-                                Text(
-                                  '${arcadeAura('catch-the-aura', _score)} / 100',
-                                  style: const TextStyle(
-                                    color: _text,
-                                    fontSize: 54,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'ClashDisplay',
-                                    wordSpacing: 12,
-                                  ),
-                                ),
-                                Text(
-                                  '$_hits caught · $_accuracy% accuracy · $_wrongTaps off-target · best combo x$_bestCombo',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: _textMuted,
-                                    fontSize: 14,
-                                    height: 1.5,
-                                    fontFamily: 'SpaceGrotesk',
-                                  ),
-                                ),
                               ],
                             ),
                           ),
-                      ],
-                    ),
-                    ),
-                  );
-                }),
-              ),
-
-              // ── Start / Play Again button ──────────────────────────────────────
-              const SizedBox(height: 16),
-              AnimatedOpacity(
-                opacity: _phase != _Phase.playing ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 150),
-                child: GestureDetector(
-                  onTap: _phase != _Phase.playing ? _start : null,
-                  child: Container(
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: _cyan,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Center(
-                      child: Text(
-                        _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
-                        style: const TextStyle(
-                          color: _bg,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
-                          fontFamily: 'SpaceGrotesk',
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
+              ),
+              const SizedBox(height: 16),
+              AfterHoursButton(
+                label: _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
+                visible: _phase != _Phase.playing,
+                onTap: _start,
               ),
             ],
           ),
@@ -504,33 +298,146 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
     );
   }
 
-  Widget _stat(String label, String value, Color valueColor,
-      {CrossAxisAlignment align = CrossAxisAlignment.start}) {
-    return Column(
-      crossAxisAlignment: align,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: _textMuted,
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.5,
-            fontFamily: 'SpaceGrotesk',
-          ),
+  /// How to play before a run, the score after it, nothing while playing.
+  Widget? _words() {
+    const body = TextStyle(color: AfterHours.ink, fontSize: 15, height: 1.45, fontFamily: 'SpaceGrotesk');
+    return switch (_phase) {
+      _Phase.playing => null,
+      _Phase.intro => Padding(
+        padding: const EdgeInsets.fromLTRB(26, 0, 26, 22),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            const Text('HOW TO PLAY', style: AfterHours.label),
+            const SizedBox(height: 6),
+            Text('Follow the glow', textAlign: TextAlign.center, style: AfterHours.title.copyWith(fontSize: 26)),
+            const SizedBox(height: 6),
+            const Text(
+              'Tap each aura before its ring runs out. Build a combo for bonus points. It speeds up as you do.',
+              textAlign: TextAlign.center,
+              style: body,
+            ),
+          ],
         ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          style: TextStyle(
-            color: valueColor,
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'ClashDisplay',
-            wordSpacing: 5.5,
-          ),
+      ),
+      _Phase.result => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 26),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('RUN COMPLETE', style: AfterHours.label),
+            Text(
+              '${arcadeAura('catch-the-aura', _score)} / 100',
+              style: AfterHours.title.copyWith(fontSize: 54, wordSpacing: 10),
+            ),
+            Text(
+              '$_hits caught · $_accuracy% accuracy · $_wrongTaps off-target · best combo x$_bestCombo',
+              textAlign: TextAlign.center,
+              style: body.copyWith(color: AfterHours.mute),
+            ),
+          ],
         ),
-      ],
-    );
+      ),
+    };
   }
+
+  Widget _stat(String label, String value, {CrossAxisAlignment align = CrossAxisAlignment.start}) => Column(
+    crossAxisAlignment: align,
+    children: [
+      Text(label, style: AfterHours.label),
+      Text(value, style: AfterHours.title.copyWith(fontSize: 26)),
+    ],
+  );
+}
+
+/// The seconds left, in a ring that empties.
+class _TimeRing extends StatelessWidget {
+  final int left;
+  final int total;
+  const _TimeRing({required this.left, required this.total});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$left seconds left',
+    excludeSemantics: true,
+    child: SizedBox.square(
+      dimension: 58,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CircularProgressIndicator(
+            value: left / total,
+            strokeWidth: 5,
+            strokeCap: StrokeCap.round,
+            backgroundColor: AfterHours.line,
+            color: left <= 5 ? AfterHours.bad : AfterHours.violet,
+          ),
+          Center(child: Text('$left', style: AfterHours.title.copyWith(fontSize: 22))),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The board: beams that brighten with the combo, the metal target with the ring of time it has
+/// left, and the bursts.
+class _BoardPainter extends CustomPainter {
+  final ValueNotifier<double> time;
+  final Offset? orb;
+  final double orbSize;
+  final double born;
+  final double life;
+  final int combo;
+  final List<AfterHoursBurst> bursts;
+  final bool showcase;
+  final bool still;
+  _BoardPainter({
+    required this.time,
+    required this.orb,
+    required this.orbSize,
+    required this.born,
+    required this.life,
+    required this.combo,
+    required this.bursts,
+    required this.showcase,
+    required this.still,
+  }) : super(repaint: time);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = time.value;
+    final move = still ? 0.0 : t;
+    final heat = (combo / 12).clamp(0.0, 1.0);
+    AfterHours.paintBackdrop(canvas, size, move, glow: heat);
+    if (showcase) {
+      final c = Offset(size.width / 2, size.height * .32);
+      final r = min(size.width, size.height) * .24;
+      AfterHours.paintGlow(canvas, c, r * 1.6, AfterHours.violet, .6);
+      AfterHours.paintTarget(canvas, c, r, move, lit: .5);
+    }
+    if (orb case final c?) {
+      final age = t - born;
+      final left = (1 - age / life).clamp(0.0, 1.0);
+      final r = orbSize / 2 * (still ? 1 : .6 + .4 * Curves.easeOutBack.transform((age / .16).clamp(0, 1)));
+      AfterHours.paintGlow(canvas, c, r * 1.9, Color.lerp(AfterHours.violet, AfterHours.magenta, heat)!, .85);
+      AfterHours.paintTarget(canvas, c, r, move * 3, lit: .4 + .6 * heat);
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r + 7),
+        -pi / 2,
+        pi * 2 * left,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 4
+          ..color = left < .3 ? AfterHours.bad : Colors.white,
+      );
+    }
+    for (final b in bursts) {
+      b.paint(canvas, t);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BoardPainter old) => true;
 }

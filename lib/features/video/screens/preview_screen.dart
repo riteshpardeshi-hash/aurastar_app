@@ -19,6 +19,7 @@ import '../../account/screens/settings_screen.dart';
 import '../../account/screens/edit_profile_screen.dart';
 import '../../shell/main_shell.dart';
 import '../../../core/services/app_config_service.dart';
+import '../widgets/scoring_confirm_sheet.dart';
 
 class PreviewScreen extends StatefulWidget {
   final String videoPath;
@@ -79,9 +80,14 @@ class _PreviewScreenState extends State<PreviewScreen> {
   // having actually gone through.
   bool _uploadInFlight = false;
 
+  // Asked for while the player reviews the take, so the question opens at once.
+  late final Future<ScoringAllowance?> _allowance = ChallengesService().fetchScoringAllowance();
+  bool _asking = false;
+
   @override
   void initState() {
     super.initState();
+    _allowance;
     _player = VideoPlayerController.file(File(widget.videoPath))
       ..initialize().then((_) {
         if (!mounted) return;
@@ -148,6 +154,20 @@ class _PreviewScreenState extends State<PreviewScreen> {
         }
       },
     );
+  }
+
+  /// Submit: asks first, because a scoring is one of the day's few. Retries don't ask again.
+  Future<void> _submit() async {
+    if (_asking) return;
+    _asking = true;
+    try {
+      final allowance = await _allowance.timeout(const Duration(seconds: 3), onTimeout: () => null);
+      if (!mounted) return;
+      _player.pause();
+      if (await confirmScoring(context, allowance) && mounted) unawaited(_upload());
+    } finally {
+      _asking = false;
+    }
   }
 
   Future<void> _upload({bool isAutoRetry = false}) async {
@@ -416,6 +436,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
     return text.contains('not accepting submissions');
   }
 
+  // The day's scorings are used up (backend ADR 201): retrying can't help before midnight.
+  bool get _isDailyLimit => (_lastError ?? '').toLowerCase().contains('daily scoring limit');
+
   // ── Build ───────────────────────────────────────────────────────────────────
 
   // Leave the whole capture flow (this screen + the CameraScreen underneath)
@@ -582,7 +605,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                 Expanded(
                   flex: 2,
                   child: GestureDetector(
-                    onTap: _upload,
+                    onTap: _submit,
                     child: Container(
                       height: 52,
                       decoration: BoxDecoration(
@@ -675,10 +698,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         ? Icons.pause_circle_outline_rounded
                         : _isMissingRubric
                             ? Icons.rule_folder_outlined
+                            : _isDailyLimit
+                            ? Icons.hourglass_bottom_rounded
                             : _isNetworkError
                                 ? Icons.wifi_off_rounded
                                 : Icons.error_outline_rounded,
-                    color: (_isMissingRubric || _isChallengeNotAccepting)
+                    color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
                         ? Colors.amber
                         : Colors.redAccent,
                     size: 18),
@@ -688,9 +713,11 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         ? 'Submissions closed'
                         : _isMissingRubric
                             ? 'Challenge not ready'
+                            : _isDailyLimit
+                            ? 'Daily limit reached'
                             : 'Upload failed',
                     style: TextStyle(
-                        color: (_isMissingRubric || _isChallengeNotAccepting)
+                        color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
                             ? Colors.amber
                             : Colors.redAccent,
                         fontSize: 14,
@@ -834,19 +861,19 @@ class _PreviewScreenState extends State<PreviewScreen> {
                           // both challenge-state problems, not something a
                           // retry can fix — send the user back instead of
                           // re-running the same failing upload.
-                          : (_isMissingRubric || _isChallengeNotAccepting)
+                          : (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
                               ? () => Navigator.pop(context)
                               : _upload,
                       child: Container(
                         height: 52,
                         decoration: BoxDecoration(
-                          color: (_isMissingRubric || _isChallengeNotAccepting)
+                          color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
                               ? Colors.amber
                               : Colors.redAccent,
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(
-                              color: (_isMissingRubric || _isChallengeNotAccepting
+                              color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit
                                       ? Colors.amber
                                       : Colors.redAccent)
                                   .withValues(alpha: 0.40),
@@ -859,11 +886,13 @@ class _PreviewScreenState extends State<PreviewScreen> {
                           child: Text(
                               _isProfileIncomplete
                                   ? 'Complete Your Profile'
+                                  : _isDailyLimit
+                                  ? 'Got it'
                                   : (_isMissingRubric || _isChallengeNotAccepting)
                                       ? 'Choose Another Challenge'
                                       : 'Retry Upload',
                               style: TextStyle(
-                                  color: (_isMissingRubric || _isChallengeNotAccepting)
+                                  color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
                                       ? Colors.black87
                                       : Colors.white,
                                   fontSize: 15,

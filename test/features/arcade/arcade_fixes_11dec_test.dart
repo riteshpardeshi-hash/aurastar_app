@@ -48,11 +48,8 @@ void main() {
   testWidgets('Catch The Aura: once the run is over, the combo stat is the best combo', (tester) async {
     await open(tester, (fin) => CatchTheAuraGame(bestScore: 0, onBack: () {}, onFinish: fin), 'START RUN');
     for (var t = 0; t < 22000; t += 300) {
-      final orb = find.byType(IgnorePointer).evaluate().where((e) {
-        final w = e.widget as IgnorePointer;
-        return w.ignoring && w.child is Container;
-      });
-      if (orb.isNotEmpty) await tester.tapAt(tester.getCenter(find.byWidget(orb.first.widget)));
+      final orb = find.byKey(const Key('catch-orb'));
+      if (orb.evaluate().isNotEmpty) await tester.tapAt(tester.getCenter(orb.first));
       await tester.pump(const Duration(milliseconds: 300));
     }
     await tester.pump(const Duration(seconds: 2));
