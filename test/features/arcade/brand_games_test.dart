@@ -361,7 +361,7 @@ void main() {
 
   group('in the Arcade', () {
     Future<void> pumpArcade(WidgetTester tester, {String? gameId}) async {
-      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.physicalSize = const Size(1080, 14000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -386,9 +386,9 @@ void main() {
     testWidgets('a brand game has its card, plays, and its score goes the way of every game', (tester) async {
       await pumpArcade(tester);
       expect(find.byKey(const Key('arcade-game-a-game-from-the-future')), findsNothing);
-      final chip = find.byKey(const Key('arcade-filter-$kBrandGamesCategory'));
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
+      await tester.tap(find.byKey(const Key('arcade-menu')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('arcade-filter-$kBrandGamesCategory')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('arcade-game-$_id')));
       await settle(tester);

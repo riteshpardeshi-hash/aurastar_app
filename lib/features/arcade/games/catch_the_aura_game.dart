@@ -208,7 +208,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Catch The Aura', style: AfterHours.title.copyWith(fontSize: 30)),
+                        Text('Catch the Aura', style: AfterHours.title.copyWith(fontSize: 30)),
                         const Text(
                           'Catch it before it fades.',
                           style: TextStyle(color: AfterHours.mute, fontSize: 14, fontFamily: 'SpaceGrotesk'),

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,8 +8,8 @@ import '../../../shared/widgets/app_network_image.dart';
 import '../widgets/game_card.dart';
 
 /// "After Hours" (client, 29 Dec 2026): brushed metal lit violet and blue on pure black. Every game
-/// wears it except the Christmas ones ([wearsAfterHours]). The art is drawn, not a picture, so it is
-/// sharp at any size. Dark in both phone modes: the design exists only in dark.
+/// wears it except the Christmas ones ([wearsAfterHours]). What moves in a game is drawn, so it is
+/// sharp at any size; a card shows the game's picture ([AfterHoursArt]). Dark in both phone modes: the design exists only in dark.
 abstract final class AfterHours {
   static const page = Color(0xFF000000);
   static const panel = Color(0xFF0E0B16);
@@ -53,6 +52,15 @@ abstract final class AfterHours {
     fontWeight: FontWeight.w700,
     fontStyle: FontStyle.italic,
     wordSpacing: 4,
+  );
+
+  /// The Arcade page's headlines and card titles: tall, narrow, leaning.
+  static const poster = TextStyle(
+    color: ink,
+    fontFamily: 'BarlowCondensed',
+    fontWeight: FontWeight.w800,
+    fontStyle: FontStyle.italic,
+    height: 1.05,
   );
   static const label = TextStyle(
     color: mute,
@@ -189,36 +197,6 @@ abstract final class AfterHours {
       ).createShader(Rect.fromCircle(center: c, radius: r)),
   );
 
-  static final _icons = <(IconData, int), List<TextPainter>>{};
-
-  /// [icon] cut from brushed metal: a violet edge below, a lit one above, the face between.
-  static void paintIcon(Canvas canvas, IconData icon, Offset c, double size) {
-    final layers = _icons[(icon, size.round())] ??= [
-      for (final paint in [
-        Paint()..color = const Color(0xFF5B34D8),
-        Paint()..color = const Color(0xFFFFFFFF),
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [silver, Color(0xFFB9AECF), Color(0xFF8E79C4), silver, Color(0xFFB07BE0)],
-            stops: [0, .3, .5, .66, 1],
-          ).createShader(Rect.fromLTWH(0, 0, size, size)),
-      ])
-        TextPainter(
-          text: TextSpan(
-            text: String.fromCharCode(icon.codePoint),
-            style: TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: size, height: 1, foreground: paint),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout(),
-    ];
-    final at = c - Offset(size / 2, size / 2);
-    layers[0].paint(canvas, at + Offset(size * .028, size * .038));
-    layers[1].paint(canvas, at - Offset(size * .01, size * .014));
-    layers[2].paint(canvas, at);
-  }
-
   // The bolt, on a box from -1 to 1.
   static const _bolt = [
     Offset(.36, -1),
@@ -354,71 +332,47 @@ class AfterHoursBurst {
   }
 }
 
-/// The game's picture on its card, its sheet and the daily pick.
+/// The game's own picture (`assets/images/arcade/<id>.webp`, drawn by `tool/arcade_art`), on its
+/// card, its sheet and the daily pick. A brand's own game shows its product photo.
 class AfterHoursArt extends StatelessWidget {
   final GameCardData game;
-  final ValueListenable<double> time;
-  const AfterHoursArt({super.key, required this.game, required this.time});
+  const AfterHoursArt({super.key, required this.game});
+
+  static String assetOf(GameCardData game) => 'assets/images/arcade/${game.id}.webp';
 
   @override
   Widget build(BuildContext context) {
     final image = game.image;
-    final art = CustomPaint(painter: _ArtPainter(game, time, icon: image == null), child: const SizedBox.expand());
-    if (image == null) return art;
-    // A brand's own game shows its product.
     return LayoutBuilder(
       builder: (context, box) {
-        final side = box.biggest.shortestSide * .72;
+        if (game.category != kBrandGamesCategory) {
+          return Image.asset(
+            assetOf(game),
+            width: box.maxWidth,
+            height: box.maxHeight,
+            fit: BoxFit.cover,
+            // The object sits high in the picture: the title goes under it.
+            alignment: Alignment.topCenter,
+            // Decoded at the size it shows, so a page of them stays light.
+            cacheWidth: math.max(1, (box.maxWidth * MediaQuery.devicePixelRatioOf(context)).round()),
+            excludeFromSemantics: true,
+          );
+        }
+        final side = box.biggest.shortestSide * .64;
+        final icon = Icon(game.icon, color: AfterHours.silver, size: side * .7);
         return Stack(
-          alignment: Alignment.center,
+          alignment: const Alignment(0, -.55),
           children: [
-            Positioned.fill(child: art),
+            const Positioned.fill(child: CustomPaint(painter: _BackdropPainter())),
             ClipRRect(
               borderRadius: BorderRadius.circular(side * .16),
-              child: AppNetworkImage(
-                image,
-                width: side,
-                height: side,
-                error: Icon(game.icon, color: AfterHours.silver, size: side * .7),
-              ),
+              child: image == null ? icon : AppNetworkImage(image, width: side, height: side, error: icon),
             ),
           ],
         );
       },
     );
   }
-}
-
-class _ArtPainter extends CustomPainter {
-  final GameCardData game;
-  final ValueListenable<double> time;
-  final bool icon;
-  _ArtPainter(this.game, this.time, {required this.icon}) : super(repaint: time);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final t = time.value;
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    AfterHours.paintBackdrop(canvas, size, t, glow: .5);
-    final c = size.center(Offset(0, size.height * .02 * math.sin(t * 1.3)));
-    final r = size.shortestSide * .44;
-    AfterHours.paintGlow(canvas, c, r * 1.5, AfterHours.violet, .5);
-    canvas.translate(c.dx, c.dy);
-    if (game.id == 'aura-flash-tap') {
-      canvas.rotate(.12);
-      AfterHours.paintBolt(canvas, Offset.zero, r, lit: .6, sheen: (t % 3.2) / .8);
-    } else if (game.id == 'catch-the-aura') {
-      AfterHours.paintTarget(canvas, Offset.zero, r, t, lit: .5);
-    } else if (icon) {
-      canvas.rotate(.05 * math.sin(t * .9));
-      AfterHours.paintIcon(canvas, game.icon, Offset.zero, r * 1.5);
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_ArtPainter old) => old.game.id != game.id || old.time != time;
 }
 
 /// The page under every game: the beams on black, and light status bar icons.

@@ -77,6 +77,7 @@ flutter:
   assets:
     - assets/images/power-music-concept-portrait (2).jpg
     - assets/images/brands/weme/
+    - assets/images/arcade/
     - assets/images/Aura arena.png
     - assets/images/Aura Arena Mono.png
     - assets/images/level analysis banner.png
@@ -151,6 +152,11 @@ flutter:
           weight: 600
         - asset: assets/fonts/ClashDisplay-Bold.otf
           weight: 700
+    - family: BarlowCondensed # OFL, assets/fonts/BarlowCondensed-OFL.txt
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-ExtraBoldItalic.ttf
+          weight: 800
+          style: italic
     - family: SpaceGrotesk
       fonts:
         - asset: assets/fonts/SpaceGrotesk-Light.ttf
