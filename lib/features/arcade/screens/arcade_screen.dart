@@ -399,7 +399,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
               Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24),
-                  boxShadow: [BoxShadow(color: AfterHours.games.contains(game.id) ? AfterHours.line : PopPalette.edgeOf(ac), offset: const Offset(0, 6))],
+                  boxShadow: [BoxShadow(color: wearsAfterHours(game) ? AfterHours.line : PopPalette.edgeOf(ac), offset: const Offset(0, 6))],
                 ),
                 child: AspectRatio(
                   aspectRatio: 1.9,

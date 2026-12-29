@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../after_hours/after_hours.dart';
 import '../widgets/arcade_game_shell.dart';
 import '../arcade_scoring.dart';
 
@@ -26,7 +27,7 @@ class PerfectStopGame extends StatefulWidget {
 }
 
 class _PerfectStopGameState extends State<PerfectStopGame> with SingleTickerProviderStateMixin {
-  static const _accent = Color(0xFFFFCE67);
+  static const _accent = AfterHours.violet;
   static const _rounds = 8;
 
   late final Random _rng = widget.random ?? Random();
@@ -106,7 +107,6 @@ class _PerfectStopGameState extends State<PerfectStopGame> with SingleTickerProv
       title: 'Perfect Stop',
       eyebrow: 'TIMING',
       howTo: 'Tap anywhere to stop the marker inside the lit zone. Closer to the middle scores more. Eight rounds.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'ROUND $_round / $_rounds',
@@ -151,7 +151,7 @@ class _PerfectStopGameState extends State<PerfectStopGame> with SingleTickerProv
                             bottom: 22,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: _accent.withValues(alpha: 0.45),
+                                color: _accent.withValues(alpha: 0.8),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                             ),

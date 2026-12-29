@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../after_hours/after_hours.dart';
 import '../widgets/arcade_game_shell.dart';
 import '../arcade_scoring.dart';
 
@@ -27,7 +28,7 @@ class _Glow {
 }
 
 class _GlowHuntGameState extends State<GlowHuntGame> with ArcadeClock {
-  static const _accent = Color(0xFF8C6CFF);
+  static const _accent = AfterHours.violet;
   static const _runSeconds = 30;
 
   late final Random _rng = widget.random ?? Random();
@@ -124,7 +125,6 @@ class _GlowHuntGameState extends State<GlowHuntGame> with ArcadeClock {
       title: 'Glow Hunt',
       eyebrow: 'REFLEX',
       howTo: 'Violet glow: tap it, +10. Red glow: leave it, or lose 15. An empty cell costs 5. Thirty seconds.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: '$clockLabel  ·  ${arcadeAura('glow-hunt', _score)}',

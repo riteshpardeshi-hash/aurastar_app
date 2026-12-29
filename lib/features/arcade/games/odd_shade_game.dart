@@ -21,7 +21,6 @@ class OddShadeGame extends StatefulWidget {
 }
 
 class _OddShadeGameState extends State<OddShadeGame> with ArcadeClock {
-  static const _accent = Color(0xFF48D7FF);
 
   late final Random _rng = widget.random ?? Random();
   ArcadePhase _phase = ArcadePhase.intro;
@@ -101,7 +100,6 @@ class _OddShadeGameState extends State<OddShadeGame> with ArcadeClock {
       title: 'Odd Shade',
       eyebrow: 'PERCEPTION',
       howTo: 'One tile is a shade off. Tap it. The grid grows, the difference shrinks. Wrong taps cost points.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: '$clockLabel  ·  ${arcadeAura('odd-shade', _score)}',

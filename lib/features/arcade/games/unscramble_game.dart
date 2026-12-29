@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../after_hours/after_hours.dart';
 import '../widgets/arcade_game_shell.dart';
 import '../arcade_scoring.dart';
 
@@ -88,7 +89,7 @@ class UnscrambleGame extends StatefulWidget {
 }
 
 class _UnscrambleGameState extends State<UnscrambleGame> with ArcadeClock {
-  static const _accent = Color(0xFFB8F35A);
+  static const _accent = AfterHours.violet;
 
   late final Random _rng = widget.random ?? Random();
   ArcadePhase _phase = ArcadePhase.intro;
@@ -167,7 +168,6 @@ class _UnscrambleGameState extends State<UnscrambleGame> with ArcadeClock {
       title: 'Unscramble',
       eyebrow: 'WORDS',
       howTo: 'Tap the letters in the right order to spell the word. Five points a letter. Forty-five seconds.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: '$clockLabel  ·  ${arcadeAura('unscramble', _score)}',
@@ -253,7 +253,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> with ArcadeClock {
                   child: ArcadeChoiceButton(
                     key: const Key('unscramble-skip'),
                     label: 'SKIP',
-                    color: ArcadeColors.cyan,
+                    color: AfterHours.ice,
                     height: 48,
                     onTap: _skip,
                   ),

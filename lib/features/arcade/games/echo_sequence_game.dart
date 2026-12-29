@@ -27,7 +27,6 @@ class EchoSequenceGame extends StatefulWidget {
 }
 
 class _EchoSequenceGameState extends State<EchoSequenceGame> {
-  static const _accent = Color(0xFF36DCA2);
   static const _pads = [Color(0xFF8C6CFF), Color(0xFF48D7FF), Color(0xFFFF62B7), Color(0xFFFFCE67)];
 
   late final Random _rng = widget.random ?? Random();
@@ -119,7 +118,6 @@ class _EchoSequenceGameState extends State<EchoSequenceGame> {
       title: 'Echo Sequence',
       eyebrow: 'MEMORY',
       howTo: 'Watch the pads light up, then tap them in the same order. One more step each round. One slip ends it.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'LENGTH ${_sequence.length}',

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../after_hours/after_hours.dart';
 import '../widgets/arcade_game_shell.dart';
 import '../arcade_scoring.dart';
 
@@ -31,7 +32,7 @@ class TargetSumGame extends StatefulWidget {
 }
 
 class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
-  static const _accent = Color(0xFFFF6577);
+  static const _accent = AfterHours.gold;
 
   late final Random _rng = widget.random ?? Random();
   ArcadePhase _phase = ArcadePhase.intro;
@@ -108,7 +109,6 @@ class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
       title: 'Target Sum',
       eyebrow: 'MATHS',
       howTo: 'Tap the two numbers that add up to the target. +15 a pair, −5 a wrong one. Forty seconds.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: '$clockLabel  ·  ${arcadeAura('target-sum', _score)}',

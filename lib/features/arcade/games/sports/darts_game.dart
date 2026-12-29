@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -83,7 +84,7 @@ class _DartsGameState extends State<DartsGame> with SingleTickerProviderStateMix
     _stuck.add(at);
     _thrown++;
     _sinceThrow = 0;
-    _floats.add(WemeFloat(points > 0 ? '$label · $points' : label, at - const Offset(0, 30), points >= 50 ? const Color(0xFFF59E0B) : Colors.white));
+    _floats.add(WemeFloat(points > 0 ? '$label · $points' : label, at - const Offset(0, 30), points >= 50 ? AfterHours.gold : Colors.white));
     if (_thrown >= darts) {
       _endIn = .9;
     } else if (_thrown % 3 == 0) {
@@ -119,7 +120,6 @@ class _DartsGameState extends State<DartsGame> with SingleTickerProviderStateMix
       eyebrow: 'TIMING',
       howTo:
           '9 darts. Your aim drifts in a loop like a shaky hand: tap to throw when it\'s where you want. The thin outer ring doubles, the inner ring triples (T20 = 60), the bull is 25, the bullseye 50.',
-      accent: const Color(0xFF22C55E),
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'DART ${min(darts, _thrown + 1)}/$darts  ·  $score',
@@ -146,8 +146,8 @@ class _DartsPainter extends VBoardPainter {
   void paintBoard(Canvas canvas, double w, double h) {
     const r = _DartsGameState.radius;
     final c = s._centre;
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF0D1B14));
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCircle(center: c, radius: r + 40), const Radius.circular(30)), Paint()..color = const Color(0xFF1B3326));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = AfterHours.page);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCircle(center: c, radius: r + 40), const Radius.circular(30)), Paint()..color = AfterHours.panel);
     for (var i = 0; i < 20; i++) {
       final a0 = (i * 18 - 9 - 90) * pi / 180, sweep = pi / 10, dark = i.isEven;
       void ring(double r0, double r1, Color colour) {
@@ -158,7 +158,7 @@ class _DartsPainter extends VBoardPainter {
         canvas.drawPath(path, Paint()..color = colour);
       }
 
-      const cream = Color(0xFFF3E2B8), black = Color(0xFF111111), red = Color(0xFFE11D48), green = Color(0xFF16A34A);
+      const cream = AfterHours.silver, black = AfterHours.gun, red = AfterHours.magenta, green = AfterHours.violet;
       ring(r * .1, r * .55, dark ? black : cream);
       ring(r * .55, r * .63, dark ? red : green);
       ring(r * .63, r * .92, dark ? black : cream);
@@ -166,27 +166,27 @@ class _DartsPainter extends VBoardPainter {
       final mid = a0 + sweep / 2;
       sportsLabel(canvas, '${kDartboardOrder[i]}', c + Offset(cos(mid), sin(mid)) * (r + 18), Colors.white, size: 13);
     }
-    canvas.drawCircle(c, r * .1, Paint()..color = const Color(0xFF16A34A));
-    canvas.drawCircle(c, r * .04, Paint()..color = const Color(0xFFE11D48));
+    canvas.drawCircle(c, r * .1, Paint()..color = AfterHours.violet);
+    canvas.drawCircle(c, r * .04, Paint()..color = AfterHours.magenta);
     for (final d in s._stuck) {
       limb(canvas, d, d + const Offset(12, 18), const Color(0xFFDDDDDD), 3);
       canvas.drawPath(
         Path()..moveTo(d.dx + 10, d.dy + 16)..lineTo(d.dx + 20, d.dy + 20)..lineTo(d.dx + 14, d.dy + 26)..close(),
-        Paint()..color = const Color(0xFFF107A3),
+        Paint()..color = AfterHours.magenta,
       );
     }
     if (s._phase == ArcadePhase.playing && s._thrown < _DartsGameState.darts) {
       final a = s._aim;
       final sight = Paint()
-        ..color = const Color(0xFF7FF3FF)
+        ..color = AfterHours.ice
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5;
       canvas.drawCircle(a, 12, sight);
       canvas.drawLine(a - const Offset(20, 0), a + const Offset(20, 0), sight);
       canvas.drawLine(a - const Offset(0, 20), a + const Offset(0, 20), sight);
     }
-    sportsText(canvas, '${s._total}', Offset(w / 2, h - 80), 40, const Color(0xFFF59E0B));
-    sportsLabel(canvas, 'POINTS', Offset(w / 2, h - 50), const Color(0xFF9CA8C7), size: 12);
+    sportsText(canvas, '${s._total}', Offset(w / 2, h - 80), 40, AfterHours.gold);
+    sportsLabel(canvas, 'POINTS', Offset(w / 2, h - 50), AfterHours.mute, size: 12);
     paintFloats(canvas, s._floats);
   }
 }

@@ -24,7 +24,6 @@ class NumberHuntGame extends StatefulWidget {
 }
 
 class _NumberHuntGameState extends State<NumberHuntGame> {
-  static const _accent = Color(0xFFFF62B7);
   static const _boards = 3;
 
   late final Random _rng = widget.random ?? Random();
@@ -103,7 +102,6 @@ class _NumberHuntGameState extends State<NumberHuntGame> {
       title: 'Number Hunt',
       eyebrow: 'SPEED',
       howTo: 'Tap 1 to 16 in order, as fast as you can. Three boards. A wrong tap adds a second.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'BOARD $_board / $_boards',

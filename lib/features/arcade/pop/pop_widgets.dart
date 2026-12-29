@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../after_hours/after_hours.dart';
-import '../../../shared/widgets/app_network_image.dart';
 import '../widgets/game_card.dart';
 import 'pop_palette.dart';
 
@@ -330,9 +329,8 @@ class PopChestPainter extends CustomPainter {
   bool shouldRepaint(PopChestPainter old) => old.open != open || old.time != time || old.wobble != wobble;
 }
 
-/// A game's art: its colour, two soft circles drifting, a little motif for its kind, and its
-/// icon moving the way the game plays (a pulse for reflex, a wiggle for brain, a bounce for
-/// sports, a turn for brand games). Drawn in code, so all 40 games get art and it stays light.
+/// A game's art. A Christmas game: its colour, two soft circles drifting, snow, and its icon
+/// swaying. Every other game wears After Hours ([AfterHoursArt]).
 class PopGameArt extends StatelessWidget {
   final GameCardData game;
   final Color color;
@@ -342,46 +340,25 @@ class PopGameArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = game.image;
     final phase = (game.id.hashCode % 97) / 97 * math.pi * 2;
     return RepaintBoundary(
       child: ClipRRect(
         borderRadius: radius,
-        child: AfterHours.games.contains(game.id) ? AfterHoursArt(gameId: game.id, time: time) : LayoutBuilder(
+        child: wearsAfterHours(game) ? AfterHoursArt(game: game, time: time) : LayoutBuilder(
           builder: (context, box) {
             final side = math.min(box.maxWidth, box.maxHeight.isFinite ? box.maxHeight : box.maxWidth);
             return ValueListenableBuilder<double>(
               valueListenable: time,
               builder: (_, t, _) {
                 final s = t * 2.2 + phase;
-                final (dx, dy, turn, scale) = switch (game.category) {
-                  'Aura Arcade' => (0.0, 0.0, 0.0, 1 + .08 * math.max(0, math.sin(s * 2))),
-                  'Aura IQ' => (0.0, 0.0, .12 * math.sin(s * 1.4), 1.0),
-                  'Sports' => (0.0, -side * .07 * math.sin(s * 1.6).abs(), 0.0, 1.0),
-                  kChristmasCategory => (0.0, 0.0, .1 * math.sin(s * 1.2), 1 + .05 * math.sin(s * 2)),
-                  _ => (0.0, 0.0, .18 * math.sin(s), 1.0),
-                };
                 return CustomPaint(
-                  painter: _ArtBackPainter(color: color, t: s, kind: game.category),
+                  painter: _SnowArtPainter(color: color, t: s),
                   child: Center(
-                    child: Transform.translate(
-                      offset: Offset(dx, dy),
-                      child: Transform.rotate(
-                        angle: turn,
-                        child: Transform.scale(
-                          scale: scale,
-                          child: image == null
-                              ? Icon(game.icon, color: Colors.white, size: side * .46)
-                              : ClipRRect(
-                                  borderRadius: BorderRadius.circular(side * .14),
-                                  child: AppNetworkImage(
-                                    image,
-                                    width: side * .68,
-                                    height: side * .68,
-                                    error: Icon(game.icon, color: Colors.white, size: side * .46),
-                                  ),
-                                ),
-                        ),
+                    child: Transform.rotate(
+                      angle: .1 * math.sin(s * 1.2),
+                      child: Transform.scale(
+                        scale: 1 + .05 * math.sin(s * 2),
+                        child: Icon(game.icon, color: Colors.white, size: side * .46),
                       ),
                     ),
                   ),
@@ -395,11 +372,10 @@ class PopGameArt extends StatelessWidget {
   }
 }
 
-class _ArtBackPainter extends CustomPainter {
+class _SnowArtPainter extends CustomPainter {
   final Color color;
   final double t;
-  final String kind;
-  _ArtBackPainter({required this.color, required this.t, required this.kind});
+  _SnowArtPainter({required this.color, required this.t});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -409,54 +385,13 @@ class _ArtBackPainter extends CustomPainter {
     canvas.drawCircle(Offset(w * (.82 + .05 * math.sin(t * .7)), h * (.12 + .05 * math.cos(t * .6))), w * .42, soft);
     canvas.drawCircle(Offset(w * (.08 + .04 * math.cos(t * .5)), h * (.95 + .03 * math.sin(t * .8))), w * .3, soft);
     final dot = Paint()..color = Colors.white.withValues(alpha: .55);
-    switch (kind) {
-      case 'Aura Arcade': // sparkles that blink
-        for (var i = 0; i < 3; i++) {
-          final a = (math.sin(t * 2 + i * 2.1) + 1) / 2;
-          dot.color = Colors.white.withValues(alpha: .25 + .6 * a);
-          final c = Offset(w * [.18, .8, .7][i], h * [.25, .7, .22][i]);
-          _sparkle(canvas, c, (3 + 3 * a) * w / 100, dot);
-        }
-      case 'Aura IQ': // dots that light up in turn
-        for (var i = 0; i < 4; i++) {
-          final on = ((t * 1.2).floor() % 4) == i;
-          dot.color = Colors.white.withValues(alpha: on ? .8 : .28);
-          canvas.drawCircle(Offset(w * (.2 + i * .2), h * .86), w * .03, dot);
-        }
-      case 'Sports': // a ball crossing the top
-        final x = (t * .25) % 1.3 - .15;
-        canvas.drawCircle(Offset(w * x, h * (.2 + .06 * math.sin(t * 3))), w * .05, dot);
-      case kChristmasCategory: // snow drifting down
-        for (var i = 0; i < 5; i++) {
-          final y = ((t * .18 + i / 5) % 1.2 - .1) * h;
-          final x = w * [.12, .3, .62, .8, .9][i] + math.sin(t + i) * w * .03;
-          canvas.drawCircle(Offset(x, y), w * (.018 + .008 * (i % 2)), dot);
-        }
-      default: // chips falling
-        for (var i = 0; i < 3; i++) {
-          final y = ((t * .3 + i / 3) % 1.2 - .1) * h;
-          final x = w * [.15, .85, .72][i];
-          final path = Path()
-            ..moveTo(x, y - w * .04)
-            ..lineTo(x + w * .045, y + w * .035)
-            ..lineTo(x - w * .045, y + w * .035)
-            ..close();
-          canvas.drawPath(path, dot);
-        }
+    for (var i = 0; i < 5; i++) {
+      final y = ((t * .18 + i / 5) % 1.2 - .1) * h;
+      final x = w * [.12, .3, .62, .8, .9][i] + math.sin(t + i) * w * .03;
+      canvas.drawCircle(Offset(x, y), w * (.018 + .008 * (i % 2)), dot);
     }
   }
 
-  void _sparkle(Canvas canvas, Offset c, double r, Paint p) {
-    final path = Path()
-      ..moveTo(c.dx, c.dy - r * 2)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx + r * 2, c.dy)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r * 2)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx - r * 2, c.dy)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r * 2)
-      ..close();
-    canvas.drawPath(path, p);
-  }
-
   @override
-  bool shouldRepaint(_ArtBackPainter old) => old.t != t || old.color != color;
+  bool shouldRepaint(_SnowArtPainter old) => old.t != t || old.color != color;
 }

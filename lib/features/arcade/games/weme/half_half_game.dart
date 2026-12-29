@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'weme_common.dart';
@@ -68,7 +69,7 @@ class _HalfHalfGameState extends State<HalfHalfGame> with SingleTickerProviderSt
       _lastCut = left;
       _pause = 1.1;
       _floats.add(WemeFloat(got == 10 ? 'PERFECT! +10' : '+$got', Offset(_board.width / 2, _board.height * .18),
-          got == 10 ? WemeColors.green : (got > 5 ? WemeColors.ink : WemeColors.red)));
+          got == 10 ? AfterHours.good : (got > 5 ? AfterHours.silver : AfterHours.bad)));
     });
   }
 
@@ -108,7 +109,6 @@ class _HalfHalfGameState extends State<HalfHalfGame> with SingleTickerProviderSt
       title: 'Half for You, Half for Me',
       eyebrow: 'WEME · PRECISION',
       howTo: 'A knife sweeps across the chip. Tap to cut. A perfect 50/50 scores 10; every percent off costs points. Ten chips, each faster.',
-      accent: WemeColors.peach,
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'CHIP ${min(chips, _cuts.length + 1)} / $chips  ·  ${arcadeAura(id, _points)}',
@@ -155,11 +155,11 @@ class _HalfPainter extends CustomPainter {
       paintWemeChip(canvas, c + const Offset(18, 0), r, flavour: WemeFlavour.mirchi);
       canvas.restore();
       paintCentredText(canvas, 'YOU ${s._lastCut!.round()}%  |  ME ${100 - s._lastCut!.round()}%', c + Offset(0, r + 42),
-          const TextStyle(color: WemeColors.ink, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 4.8));
+          const TextStyle(color: AfterHours.silver, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 4.8));
     } else {
       paintWemeChip(canvas, c, r, flavour: WemeFlavour.mirchi);
       final guide = Paint()
-        ..color = WemeColors.ink.withValues(alpha: .25)
+        ..color = AfterHours.silver.withValues(alpha: .25)
         ..strokeWidth = 2;
       for (var y = c.dy - r - 10; y < c.dy + r + 10; y += 14) {
         canvas.drawLine(Offset(c.dx, y), Offset(c.dx, y + 6), guide);
@@ -169,14 +169,14 @@ class _HalfPainter extends CustomPainter {
         canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(kx - 5, c.dy - r - 60, 10, r * 2 + 80), const Radius.circular(4)),
             Paint()..color = const Color(0xFFC9CED6));
         canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(kx - 9, c.dy - r - 110, 18, 54), const Radius.circular(8)),
-            Paint()..color = WemeColors.ink);
+            Paint()..color = AfterHours.silver);
       }
     }
     for (var i = 0; i < _HalfHalfGameState.chips; i++) {
       final done = i < s._cuts.length;
       final perfect = done && (50 - s._cuts[i]).abs() < 1.5;
       canvas.drawCircle(Offset(size.width / 2 - 108 + i * 24, size.height - 28), 7,
-          Paint()..color = done ? (perfect ? WemeColors.green : WemeColors.ink) : Colors.white.withValues(alpha: .5));
+          Paint()..color = done ? (perfect ? AfterHours.good : AfterHours.silver) : Colors.white.withValues(alpha: .25));
     }
     paintFloats(canvas, s._floats);
   }

@@ -20,7 +20,6 @@ class ColorClashGame extends StatefulWidget {
 }
 
 class _ColorClashGameState extends State<ColorClashGame> with ArcadeClock {
-  static const _accent = Color(0xFFFF9F43);
   static const _colours = <String, Color>{
     'RED': Color(0xFFFF5A6A),
     'BLUE': Color(0xFF4D8DFF),
@@ -100,7 +99,6 @@ class _ColorClashGameState extends State<ColorClashGame> with ArcadeClock {
       eyebrow: 'FOCUS',
       howTo:
           'Read the word, look at its colour. Tap MATCH if they agree, NO MATCH if not: +10 right, −20 wrong, streaks earn a bonus.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: '$clockLabel  ·  ${arcadeAura('color-clash', _score)}',

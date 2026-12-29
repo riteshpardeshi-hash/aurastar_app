@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../after_hours/after_hours.dart';
+
 /// WeMe chips, the arcade's first brand (9 Dec 2026): the three flavours, their pack art and
 /// colours, and the drawing shared by the four WeMe games.
 enum WemeFlavour { nimbu, mirchi, cream }
@@ -92,23 +94,34 @@ void paintBurntChip(Canvas canvas, Offset c, double r, double rot) {
   canvas.rotate(rot);
   canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 1.6), Paint()..color = const Color(0xFF4A2B17));
   final spot = Paint()..color = const Color(0xFF2A170B);
+  // Still glowing at the edge, or the thing to dodge is lost in the dark.
+  canvas.drawOval(
+    Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 1.6),
+    Paint()
+      ..color = AfterHours.bad
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * .12,
+  );
   canvas.drawCircle(Offset(-r * .2, -r * .1), r * .25, spot);
   canvas.drawCircle(Offset(r * .3, r * .2), r * .18, spot);
   canvas.restore();
 }
 
-/// The WeMe sunburst behind every game: [base] with lighter rays turning slowly.
+/// The WeMe sunburst behind every game, after hours (ADR 053): rays of [base] turning slowly in
+/// the dark.
 void paintSunburst(Canvas canvas, Size size, Color base, double t) {
-  canvas.drawRect(Offset.zero & size, Paint()..color = base);
-  final ray = Paint()..color = Color.lerp(base, Colors.white, .18)!;
+  final c = Offset(size.width / 2, size.height * .55);
+  canvas.drawRect(Offset.zero & size, Paint()..color = AfterHours.floorDeep);
+  final ray = Paint()..color = base.withValues(alpha: .13);
   canvas.save();
-  canvas.translate(size.width / 2, size.height * .55);
+  canvas.translate(c.dx, c.dy);
   canvas.rotate(t * .05);
   for (var i = 0; i < 18; i++) {
     canvas.rotate(pi * 2 / 18);
     canvas.drawPath(Path()..moveTo(0, 0)..lineTo(-60, -1400)..lineTo(60, -1400)..close(), ray);
   }
   canvas.restore();
+  AfterHours.paintGlow(canvas, c, size.width * .8, base, .28);
 }
 
 /// Draws [text] centred at [c].

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'weme_common.dart';
@@ -98,11 +99,11 @@ class _FlavourCatchGameState extends State<FlavourCatchGame> with SingleTickerPr
         if (it.flavour == _call) {
           _points += 5;
           _good++;
-          _floats.add(WemeFloat('+5', Offset(it.x, it.y), WemeColors.green));
+          _floats.add(WemeFloat('+5', Offset(it.x, it.y), AfterHours.good));
         } else {
           _points = max(0, _points - 6);
           _bad++;
-          _floats.add(WemeFloat(it.flavour == null ? 'BURNT −6' : 'WRONG −6', Offset(it.x, it.y), WemeColors.red));
+          _floats.add(WemeFloat(it.flavour == null ? 'BURNT −6' : 'WRONG −6', Offset(it.x, it.y), AfterHours.bad));
         }
         return true;
       }
@@ -127,7 +128,6 @@ class _FlavourCatchGameState extends State<FlavourCatchGame> with SingleTickerPr
       eyebrow: 'WEME · REFLEX',
       howTo:
           'A flavour is called at the top. Drag to slide the packet and catch only that flavour. Other flavours and burnt chips cost points. The call changes every few seconds. 45 seconds.',
-      accent: WemeColors.yellow,
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${clockLabel(_left)}  ·  ${arcadeAura(id, _points)}',

@@ -7,6 +7,7 @@ import '../../arcade_scoring.dart';
 import '../../widgets/arcade_demo.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'xmas_common.dart';
+import 'xmas_game_shell.dart';
 
 /// Snowball Smash (Christmas, 18 Dec 2026): elves and snowmen pop out of a 3×3 grid of snow
 /// holes for a moment. Tap an elf +3, a snowman −8, an empty hole −1, so tapping every hole
@@ -144,7 +145,7 @@ class _SnowballSmashGameState extends State<SnowballSmashGame> with ArcadeClock 
   @override
   Widget build(BuildContext context) {
     final score = arcadeAura(id, _points);
-    return ArcadeGameShell(
+    return XmasGameShell(
       demo: const ArcadeDemo([
         ArcadeDemoStep.tap(Offset(.5, .5), 'Tap the elves'),
         ArcadeDemoStep.tap(Offset(.18, .82), 'Leave the snowmen alone'),

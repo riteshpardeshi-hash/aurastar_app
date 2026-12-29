@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -99,7 +100,7 @@ class _JavelinGameState extends State<JavelinGame> with SingleTickerProviderStat
       WemeFloat(
         _foul ? 'FOUL' : '${_metres.toStringAsFixed(1)} m',
         Offset(VBoard.width / 2, _ground - 120),
-        _foul ? const Color(0xFFFF6577) : (_metres >= 70 ? const Color(0xFFF59E0B) : Colors.white),
+        _foul ? AfterHours.bad : (_metres >= 70 ? AfterHours.gold : Colors.white),
       ),
     );
     _nextIn = 1.3;
@@ -138,7 +139,6 @@ class _JavelinGameState extends State<JavelinGame> with SingleTickerProviderStat
       eyebrow: 'THROW',
       howTo:
           'Three throws. Your athlete sprints at the line; swipe up and forward to throw. The swipe\'s angle is the release angle (45° goes furthest), a longer swipe throws harder, and later means faster, but over the line is a FOUL. A metre is a point.',
-      accent: const Color(0xFFF97316),
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'THROW ${min(throws, _thrown + 1)}/$throws  ·  $score',
@@ -173,11 +173,11 @@ class _JavelinPainter extends VBoardPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF1E1B4B), Color(0xFFF97316)],
+          colors: [AfterHours.page, Color(0xFF3A1B70)],
         ).createShader(sky),
     );
-    canvas.drawRect(Rect.fromLTWH(0, g, w, h - g), Paint()..color = const Color(0xFF166534));
-    canvas.drawRect(Rect.fromLTWH(0, g, line, 10), Paint()..color = const Color(0xFFB45309));
+    canvas.drawRect(Rect.fromLTWH(0, g, w, h - g), Paint()..color = AfterHours.floorDeep);
+    canvas.drawRect(Rect.fromLTWH(0, g, line, 10), Paint()..color = const Color(0xFF7A2A78));
     canvas.drawRect(Rect.fromLTWH(line - 2, g - 2, 4, 14), Paint()..color = Colors.white);
     for (var d = 20; d <= 100; d += 20) {
       final x = line + d * m;
@@ -191,7 +191,7 @@ class _JavelinPainter extends VBoardPainter {
       sportsLabel(canvas, '${d}m', Offset(x, g + 54), Colors.white60, size: 11);
     }
     for (final mark in s._marks) {
-      if (mark > 0) canvas.drawCircle(Offset(line + mark * m, g + 4), 4, Paint()..color = const Color(0xFFF59E0B));
+      if (mark > 0) canvas.drawCircle(Offset(line + mark * m, g + 4), 4, Paint()..color = AfterHours.gold);
     }
     final rx = s._flying || s._nextIn != null ? min(s._runnerX, line + 4) : s._runnerX;
     _athlete(canvas, Offset(rx, g), s._t);
@@ -216,7 +216,7 @@ class _JavelinPainter extends VBoardPainter {
   void _athlete(Canvas canvas, Offset feet, double t) {
     final k = sin(t * 18);
     final hip = feet - const Offset(0, 26), neck = feet - const Offset(0, 50);
-    const skin = Color(0xFFFFD8B0), kit = Color(0xFFF97316);
+    const skin = AfterHours.silver, kit = AfterHours.magenta;
     limb(canvas, hip, feet + Offset(k * 8, 0), skin, 4);
     limb(canvas, hip, feet + Offset(-k * 8, 0), skin, 4);
     limb(canvas, hip, neck, kit, 8);
@@ -227,6 +227,6 @@ class _JavelinPainter extends VBoardPainter {
   void _javelin(Canvas canvas, Offset mid, double tilt) {
     final d = Offset(cos(tilt), sin(tilt)) * 26;
     limb(canvas, mid - d, mid + d, const Color(0xFFE5E7EB), 3);
-    limb(canvas, mid + d * .8, mid + d, const Color(0xFFF59E0B), 3);
+    limb(canvas, mid + d * .8, mid + d, AfterHours.gold, 3);
   }
 }

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -103,7 +104,7 @@ class _LongJumpGameState extends State<LongJumpGame> with SingleTickerProviderSt
       WemeFloat(
         _foul ? 'FOUL' : '${m.toStringAsFixed(2)} m',
         Offset(VBoard.width / 2, _ground - 110),
-        _foul ? const Color(0xFFFF6577) : (m >= 8 ? const Color(0xFFF59E0B) : Colors.white),
+        _foul ? AfterHours.bad : (m >= 8 ? AfterHours.gold : Colors.white),
       ),
     );
     _nextIn = 1.3;
@@ -150,7 +151,6 @@ class _LongJumpGameState extends State<LongJumpGame> with SingleTickerProviderSt
       eyebrow: 'LEAP',
       howTo:
           'Three jumps. Tap RUN fast to build speed, then hold JUMP right at the white board: you take off where you pressed, and the angle climbs while you hold. Let go near 45°. Past the board is a FOUL. A 7.4 m jump scores 74.',
-      accent: const Color(0xFFEAB308),
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'JUMP ${min(jumps, _jumped + 1)}/$jumps  ·  $score',
@@ -185,12 +185,12 @@ class _LongJumpPainter extends VBoardPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF0F172A), Color(0xFF7C3AED)],
+          colors: [AfterHours.page, Color(0xFF3A1B70)],
         ).createShader(sky),
     );
-    canvas.drawRect(Rect.fromLTWH(0, g, w, h - g), Paint()..color = const Color(0xFF14532D));
-    canvas.drawRect(Rect.fromLTWH(0, g, board, 12), Paint()..color = const Color(0xFFB91C1C));
-    canvas.drawRect(Rect.fromLTWH(board, g, w - board, 12), Paint()..color = const Color(0xFFFDE68A));
+    canvas.drawRect(Rect.fromLTWH(0, g, w, h - g), Paint()..color = AfterHours.floorDeep);
+    canvas.drawRect(Rect.fromLTWH(0, g, board, 12), Paint()..color = const Color(0xFF7A2A78));
+    canvas.drawRect(Rect.fromLTWH(board, g, w - board, 12), Paint()..color = AfterHours.steel);
     canvas.drawRect(Rect.fromLTWH(board - 4, g - 1, 8, 13), Paint()..color = Colors.white);
     for (var d = 2; d <= 10; d += 2) {
       final x = board + d * m;
@@ -198,7 +198,7 @@ class _LongJumpPainter extends VBoardPainter {
       sportsLabel(canvas, '${d}m', Offset(x, g + 26), Colors.white60, size: 11);
     }
     for (final mark in s._marks) {
-      if (mark > 0) canvas.drawCircle(Offset(board + mark * m, g + 6), 4, Paint()..color = const Color(0xFFF59E0B));
+      if (mark > 0) canvas.drawCircle(Offset(board + mark * m, g + 6), 4, Paint()..color = AfterHours.gold);
     }
     Offset feet;
     if (s._flying) {
@@ -213,20 +213,20 @@ class _LongJumpPainter extends VBoardPainter {
     _athlete(canvas, feet, s._clock * (2 + s._speed * 14), s._flying);
     if (s._holding) {
       final at = Offset(s._x + 10, g - 70), a = -s._angle * pi / 180;
-      limb(canvas, at, at + Offset(cos(a), sin(a)) * 46, const Color(0xFFF59E0B), 4);
-      sportsLabel(canvas, '${s._angle.round()}°', at + const Offset(56, -16), const Color(0xFFF59E0B));
+      limb(canvas, at, at + Offset(cos(a), sin(a)) * 46, AfterHours.gold, 4);
+      sportsLabel(canvas, '${s._angle.round()}°', at + const Offset(56, -16), AfterHours.gold);
     }
     // Speed bar.
     final bar = Rect.fromLTWH(20, g + 50, w - 40, 12);
     canvas.drawRRect(RRect.fromRectAndRadius(bar, const Radius.circular(6)), Paint()..color = Colors.white12);
     canvas.drawRRect(
       RRect.fromRectAndRadius(Rect.fromLTWH(bar.left, bar.top, bar.width * s._speed, bar.height), const Radius.circular(6)),
-      Paint()..color = Color.lerp(const Color(0xFF36DCA2), const Color(0xFFF59E0B), s._speed)!,
+      Paint()..color = Color.lerp(AfterHours.good, AfterHours.gold, s._speed)!,
     );
     sportsLabel(canvas, 'SPEED', Offset(w / 2, g + 76), Colors.white54, size: 11);
     if (s._phase == ArcadePhase.playing) {
-      _pad(canvas, s._runPad, 'RUN', 'tap fast', const Color(0xFF36DCA2));
-      _pad(canvas, s._jumpPad, 'JUMP', 'hold · let go', s._holding ? const Color(0xFFF59E0B) : const Color(0xFFEAB308));
+      _pad(canvas, s._runPad, 'RUN', 'tap fast', AfterHours.good);
+      _pad(canvas, s._jumpPad, 'JUMP', 'hold · let go', s._holding ? AfterHours.gold : AfterHours.violet);
     }
     paintFloats(canvas, s._floats);
   }
@@ -247,7 +247,7 @@ class _LongJumpPainter extends VBoardPainter {
   void _athlete(Canvas canvas, Offset feet, double t, bool air) {
     final k = air ? .8 : sin(t);
     final hip = feet - const Offset(0, 26), neck = feet - const Offset(0, 50);
-    const skin = Color(0xFFFFD8B0), kit = Color(0xFFEAB308);
+    const skin = AfterHours.silver, kit = AfterHours.magenta;
     limb(canvas, hip, feet + Offset(k * 10, air ? -6 : 0), skin, 4);
     limb(canvas, hip, feet + Offset(-k * 10, air ? -10 : 0), skin, 4);
     limb(canvas, hip, neck, kit, 8);

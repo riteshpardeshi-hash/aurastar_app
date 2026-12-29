@@ -607,7 +607,7 @@ class GameCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ac = accentOf(game);
-    final afterHours = AfterHours.games.contains(game.id);
+    final afterHours = wearsAfterHours(game);
     final time = ArcadeClock.of(context);
     final tag = completed
         ? ('✓ Played', PopPalette.green, Colors.white, PopPalette.greenEdge)

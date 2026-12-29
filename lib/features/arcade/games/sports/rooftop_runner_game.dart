@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -163,18 +164,18 @@ class _RooftopRunnerGameState extends State<RooftopRunnerGame> with SingleTicker
       _onGround = false;
       if (under != null && _y > under.top + 6 && runnerX + 10 > under.x && runnerX < under.x + 14) {
         _dead = true;
-        _floats.add(WemeFloat('SPLAT!', Offset(runnerX, _y - 40), const Color(0xFFFF6577)));
+        _floats.add(WemeFloat('SPLAT!', Offset(runnerX, _y - 40), AfterHours.bad));
       }
     }
     if (_y > _vb.height + 40 && !_dead) {
       _dead = true;
-      _floats.add(WemeFloat('FELL!', Offset(VBoard.width / 2, _vb.height / 2), const Color(0xFFFF6577)));
+      _floats.add(WemeFloat('FELL!', Offset(VBoard.width / 2, _vb.height / 2), AfterHours.bad));
     }
     for (final c in _coins) {
       if (!c.got && (c.x - runnerX).abs() < 20 && (c.y - (_y - 30)).abs() < 34) {
         c.got = true;
         _coinsGot++;
-        _floats.add(WemeFloat('+15', Offset(c.x, c.y), const Color(0xFFF59E0B)));
+        _floats.add(WemeFloat('+15', Offset(c.x, c.y), AfterHours.gold));
       }
     }
     ageFloats(_floats, dt);
@@ -189,7 +190,6 @@ class _RooftopRunnerGameState extends State<RooftopRunnerGame> with SingleTicker
       eyebrow: 'RUN · JUMP',
       howTo:
           'Sprint across the rooftops. Tap to jump the gaps between buildings; hold for a longer jump. Grab the Aura coins. It keeps speeding up, and one fall ends the run.',
-      accent: const Color(0xFFB46CFF),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${(_dist / 10).floor()}M  ·  $score',
@@ -222,7 +222,7 @@ class _RunnerPainter extends VBoardPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF0B0230), Color(0xFF3A0A4E), Color(0xFFF107A3)],
+          colors: [Color(0xFF000000), Color(0xFF1B0E36), Color(0xFF6B2AA8)],
           stops: [0, .6, 1],
         ).createShader(sky),
     );
@@ -233,7 +233,7 @@ class _RunnerPainter extends VBoardPainter {
         Paint()..color = Colors.white.withValues(alpha: .4 + .6 * sin(t * 1.3 + st.dx).abs()),
       );
     }
-    canvas.drawCircle(Offset(w * .72, h * .28), 48, Paint()..color = const Color(0xFFFFD23F).withValues(alpha: .85));
+    canvas.drawCircle(Offset(w * .72, h * .28), 48, Paint()..color = AfterHours.silver.withValues(alpha: .85));
     // Far skyline, drifting slower than the rooftops.
     final far = Paint()..color = const Color(0xBF14043A);
     for (var i = 0; i < 14; i++) {
@@ -242,7 +242,7 @@ class _RunnerPainter extends VBoardPainter {
       canvas.drawRect(Rect.fromLTWH(x, h * .68 - bh, 60, bh + h), far);
     }
     if (s._dead) _runner(canvas); // a fallen runner drops behind the next building
-    final lit = Paint()..color = const Color(0x8CFFD678), dark = Paint()..color = const Color(0x0FFFFFFF);
+    final lit = Paint()..color = const Color(0x99B79CFF), dark = Paint()..color = const Color(0x0FFFFFFF);
     for (final b in s._blocks) {
       canvas.drawRect(Rect.fromLTWH(b.x, b.top, b.w, h - b.top), Paint()..color = b.wall);
       canvas.drawRect(Rect.fromLTWH(b.x, b.top, b.w, 5), Paint()..color = b.edge);
@@ -258,7 +258,7 @@ class _RunnerPainter extends VBoardPainter {
       if (c.got) continue;
       canvas.drawOval(
         Rect.fromCenter(center: Offset(c.x, c.y), width: 16 * cos(t * 4 + c.x).abs() + 2, height: 18),
-        Paint()..color = const Color(0xFFF59E0B),
+        Paint()..color = AfterHours.gold,
       );
     }
     if (!s._dead) _runner(canvas);
@@ -266,7 +266,7 @@ class _RunnerPainter extends VBoardPainter {
   }
 
   void _runner(Canvas canvas) {
-    const ink = Color(0xFF0B0B14);
+    const ink = AfterHours.steel;
     canvas.save();
     canvas.translate(_RooftopRunnerGameState.runnerX, s._y);
     if (s._dead) canvas.rotate(.8);
@@ -275,11 +275,11 @@ class _RunnerPainter extends VBoardPainter {
     limb(canvas, Offset(sw * 14, -14), Offset(sw * 16 + 4, 0), ink, 7);
     limb(canvas, const Offset(0, -34), Offset(-sw * 14, -14), ink, 7);
     limb(canvas, Offset(-sw * 14, -14), Offset(-sw * 12 - 6, -2), ink, 7);
-    limb(canvas, const Offset(0, -36), const Offset(2, -62), const Color(0xFF7FF3FF), 12);
+    limb(canvas, const Offset(0, -36), const Offset(2, -62), AfterHours.ice, 12);
     limb(canvas, const Offset(2, -56), Offset(-sw * 16, -42), ink, 6);
     limb(canvas, const Offset(2, -56), Offset(sw * 16 + 6, -46), ink, 6);
-    canvas.drawCircle(const Offset(4, -72), 10, Paint()..color = const Color(0xFFF107A3));
-    canvas.drawCircle(const Offset(7, -71), 6, Paint()..color = const Color(0xFFFFD8B0));
+    canvas.drawCircle(const Offset(4, -72), 10, Paint()..color = AfterHours.magenta);
+    canvas.drawCircle(const Offset(7, -71), 6, Paint()..color = AfterHours.silver);
     canvas.restore();
   }
 }

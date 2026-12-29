@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -90,19 +91,19 @@ class _TableTennisGameState extends State<TableTennisGame> with SingleTickerProv
       _rally++;
       _best = max(_best, _rally);
       _points++;
-      _floats.add(WemeFloat('+1', Offset(_ball.dx, bottom - 40), const Color(0xFF7FF3FF)));
+      _floats.add(WemeFloat('+1', Offset(_ball.dx, bottom - 40), AfterHours.ice));
     }
     if (_v.dy < 0 && _ball.dy <= top + 14 && _ball.dy >= top - 8 && (_ball.dx - _op).abs() < 42) {
       _v = Offset((_rng.nextDouble() * 2 - 1) * _speed * .45, _speed);
     }
     if (_ball.dy > _vb.height + 20) {
       _lives--;
-      _floats.add(WemeFloat('MISSED', Offset(VBoard.width / 2, bottom - 60), const Color(0xFFFF6577)));
+      _floats.add(WemeFloat('MISSED', Offset(VBoard.width / 2, bottom - 60), AfterHours.bad));
       if (_lives <= 0) return _finish();
       _serveBall();
     } else if (_ball.dy < 10) {
       _points += 5;
-      _floats.add(WemeFloat('WINNER! +5', const Offset(VBoard.width / 2, top + 60), const Color(0xFFF59E0B)));
+      _floats.add(WemeFloat('WINNER! +5', const Offset(VBoard.width / 2, top + 60), AfterHours.gold));
       _serveBall();
     }
     setState(() {});
@@ -116,7 +117,6 @@ class _TableTennisGameState extends State<TableTennisGame> with SingleTickerProv
       eyebrow: 'REFLEX',
       howTo:
           'Drag to move your bat. Every return is +1, and where the ball hits your bat sets the angle: the edges send it wide. Get one past the opponent for +5. Three misses and the match is over.',
-      accent: const Color(0xFF48D7FF),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${'♥' * _lives}  ·  $score',
@@ -144,9 +144,9 @@ class _TablePainter extends VBoardPainter {
   void paintBoard(Canvas canvas, double w, double h) {
     const l = _TableTennisGameState.left, r = _TableTennisGameState.right, t = _TableTennisGameState.top;
     final b = s._bottom;
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF0A1430));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = AfterHours.page);
     final table = Rect.fromLTRB(l - 10, t, r + 10, b);
-    canvas.drawRRect(RRect.fromRectAndRadius(table, const Radius.circular(10)), Paint()..color = const Color(0xFF1D4ED8));
+    canvas.drawRRect(RRect.fromRectAndRadius(table, const Radius.circular(10)), Paint()..color = const Color(0xFF24154A));
     final chalk = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
@@ -161,11 +161,11 @@ class _TablePainter extends VBoardPainter {
       RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, y), width: 92, height: 16), const Radius.circular(8)),
       Paint()..color = colour,
     );
-    bat(s._op, t - 6, const Color(0xFF111111));
-    bat(s._me, b + 6, const Color(0xFFEF4444));
+    bat(s._op, t - 6, AfterHours.steel);
+    bat(s._me, b + 6, AfterHours.magenta);
     if (s._ball != Offset.zero) {
-      canvas.drawOval(Rect.fromCenter(center: s._ball + const Offset(6, 8), width: 14, height: 8), Paint()..color = Colors.black26);
-      canvas.drawCircle(s._ball, 8, Paint()..color = const Color(0xFFFFF7D6));
+      canvas.drawOval(Rect.fromCenter(center: s._ball + const Offset(6, 8), width: 14, height: 8), Paint()..color = AfterHours.shadow);
+      AfterHours.paintBall(canvas, s._ball, 8);
     }
     if (s._phase == ArcadePhase.playing) sportsLabel(canvas, 'drag to move your bat', Offset(w / 2, b + 60), Colors.white70);
     paintFloats(canvas, s._floats);

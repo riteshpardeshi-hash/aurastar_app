@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -105,7 +106,7 @@ class _BadmintonGameState extends State<BadmintonGame> with SingleTickerProvider
     _rally++;
     _best = max(_best, _rally);
     if (smash) _smashes++;
-    _floats.add(WemeFloat(smash ? 'SMASH! +3' : '+1', _me - const Offset(0, 70), smash ? const Color(0xFFF59E0B) : const Color(0xFF36DCA2)));
+    _floats.add(WemeFloat(smash ? 'SMASH! +3' : '+1', _me - const Offset(0, 70), smash ? AfterHours.gold : AfterHours.good));
     final target = Offset(left + 30 + _rng.nextDouble() * (right - left - 60), 70 + _rng.nextDouble() * (_net - 120));
     _shot = BadmintonShot(s.ground, target, smash ? .55 : max(.7, 1.2 - _rally * .03), incoming: false, smash: smash);
   }
@@ -144,7 +145,7 @@ class _BadmintonGameState extends State<BadmintonGame> with SingleTickerProvider
         if (s.incoming) {
           _drops++;
           _shot = null;
-          _floats.add(WemeFloat(_drops >= lives ? 'GAME OVER' : 'DROPPED', s.to - const Offset(0, 40), const Color(0xFFFF6577)));
+          _floats.add(WemeFloat(_drops >= lives ? 'GAME OVER' : 'DROPPED', s.to - const Offset(0, 40), AfterHours.bad));
           if (_drops >= lives) {
             _endIn = .9;
           } else {
@@ -154,7 +155,7 @@ class _BadmintonGameState extends State<BadmintonGame> with SingleTickerProvider
           _points += 5;
           _shot = null;
           _serveIn = 1.1;
-          _floats.add(WemeFloat('WINNER! +5', Offset(s.to.dx, s.to.dy + 40), const Color(0xFFF59E0B)));
+          _floats.add(WemeFloat('WINNER! +5', Offset(s.to.dx, s.to.dy + 40), AfterHours.gold));
         } else {
           _send(s.to);
         }
@@ -171,7 +172,6 @@ class _BadmintonGameState extends State<BadmintonGame> with SingleTickerProvider
       eyebrow: 'RALLY',
       howTo:
           'Drag to get under the shuttle, let go to swing. Return it for 1; wait till it drops low and it\'s a SMASH (3), and a smash they can\'t reach is a WINNER (+5). Three drops and you\'re out.',
-      accent: const Color(0xFF84CC16),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${'♥' * (lives - _drops)}${'·' * _drops}  ·  $score',
@@ -205,9 +205,9 @@ class _BadmintonPainter extends VBoardPainter {
   @override
   void paintBoard(Canvas canvas, double w, double h) {
     const l = _BadmintonGameState.left, r = _BadmintonGameState.right;
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF0B2A1C));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = AfterHours.page);
     final court = Rect.fromLTRB(l, 50, r, s._floor);
-    canvas.drawRect(court, Paint()..color = const Color(0xFF15803D));
+    canvas.drawRect(court, Paint()..color = AfterHours.floor);
     final line =
         Paint()
           ..color = Colors.white70
@@ -218,18 +218,18 @@ class _BadmintonPainter extends VBoardPainter {
     canvas.drawLine(Offset(l, s._net - 60), Offset(r, s._net - 60), line);
     canvas.drawLine(Offset(l, s._net + 60), Offset(r, s._net + 60), line);
     canvas.drawRect(Rect.fromLTRB(l - 8, s._net - 3, r + 8, s._net + 3), Paint()..color = Colors.white);
-    _player(canvas, s._them, const Color(0xFF38BDF8), false);
+    _player(canvas, s._them, AfterHours.blue, false);
     final shot = s._shot;
     if (shot != null && shot.incoming) {
       canvas.drawCircle(shot.to, 16, Paint()..color = Colors.white.withValues(alpha: .12));
     }
-    _player(canvas, s._me, const Color(0xFF84CC16), true);
+    _player(canvas, s._me, AfterHours.magenta, true);
     if (shot != null) {
       final g = shot.ground;
-      canvas.drawOval(Rect.fromCenter(center: g, width: 14, height: 6), Paint()..color = Colors.black38);
+      canvas.drawOval(Rect.fromCenter(center: g, width: 14, height: 6), Paint()..color = AfterHours.shadow);
       final at = g - Offset(0, shot.height * .6);
       final low = shot.incoming && shot.progress >= BadmintonShot.smashFrom;
-      canvas.drawCircle(at, 6, Paint()..color = low ? const Color(0xFFF59E0B) : Colors.white);
+      canvas.drawCircle(at, 6, Paint()..color = low ? AfterHours.gold : Colors.white);
       final dir = shot.incoming ? -1.0 : 1.0;
       canvas.drawPath(
         Path()
@@ -249,7 +249,7 @@ class _BadmintonPainter extends VBoardPainter {
   void _player(Canvas canvas, Offset at, Color colour, bool me) {
     canvas.drawCircle(at + const Offset(0, 4), 18, Paint()..color = Colors.black26);
     canvas.drawCircle(at, 16, Paint()..color = colour);
-    canvas.drawCircle(at, 7, Paint()..color = const Color(0xFFFFD8B0));
+    canvas.drawCircle(at, 7, Paint()..color = AfterHours.silver);
     final swing = me ? s._swing : 0.0;
     final angle = (me ? -pi / 4 : pi * 3 / 4) - swing * 6;
     final head = at + Offset(cos(angle), sin(angle)) * 30;

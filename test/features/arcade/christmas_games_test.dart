@@ -234,4 +234,23 @@ void main() {
       expect(scores.single, lessThanOrEqualTo(3));
     });
   });
+
+  // "Sleigh Dash isn't working" (28 Dec 2026): on a small phone the board is short while "how to play"
+  // shows, and START RUN threw instead of starting.
+  testWidgets('Sleigh Dash starts and flies on a small phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SleighDashGame(bestScore: 0, onBack: () {}, onFinish: (_) {})));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('arcade-start')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('arcade-start')), findsNothing);
+    final game = tester.state<SleighDashGameState>(find.byType(SleighDashGame));
+    expect(game.nextGapCentre, inInclusiveRange(0, tester.getSize(find.byKey(const Key('sleigh-dash-board'))).height * 390 / 288));
+    await tester.pumpWidget(const SizedBox());
+  });
 }
