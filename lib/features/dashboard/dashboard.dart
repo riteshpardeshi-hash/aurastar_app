@@ -1820,7 +1820,7 @@ class _DashboardState extends State<Dashboard> {
           builder: (context, snap) {
             final progress = snap.data?.normalized() ?? const ArcadeProgress();
             return SizedBox(
-              height: 204,
+              height: 181,
               child: ListView.separated(
                 key: const Key('home-arcade-games'),
                 scrollDirection: Axis.horizontal,
@@ -1831,7 +1831,7 @@ class _DashboardState extends State<Dashboard> {
                 itemBuilder: (context, i) {
                   final g = shown[i];
                   return SizedBox(
-                    width: 150,
+                    width: 180,
                     child: Align(
                       alignment: Alignment.topCenter,
                       child: GameCard(

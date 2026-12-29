@@ -67,7 +67,7 @@ void main() {
     expect(panel.right - hint.right, greaterThan(16));
   });
 
-  testWidgets('a game played for 0 is not "Not tried yet"', (tester) async {
+  testWidgets('a game played for 0 is not "Not played"', (tester) async {
     final game = kArcadeGames.first;
     Future<void> card({required bool tried}) => tester.pumpWidget(
       MaterialApp(
@@ -83,9 +83,9 @@ void main() {
       ),
     );
     await card(tried: false);
-    expect(find.text('Not tried yet'), findsOneWidget);
+    expect(find.text('Not played'), findsOneWidget);
     await card(tried: true);
-    expect(find.text('Not tried yet'), findsNothing);
-    expect(find.text('Best 0 / 100'), findsOneWidget);
+    expect(find.text('Not played'), findsNothing);
+    expect(find.text('Best 0'), findsOneWidget);
   });
 }

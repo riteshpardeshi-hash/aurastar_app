@@ -11,9 +11,19 @@ import 'package:aura_app/features/arcade/widgets/game_card.dart';
 void main() {
   // The real letters: the test font's are far wider, and overflow where the app doesn't.
   setUpAll(() async {
-    for (final (family, file) in [('ClashDisplay', 'ClashDisplay-Bold.otf'), ('SpaceGrotesk', 'SpaceGrotesk-Bold.ttf')]) {
+    for (final (family, file) in [('BarlowCondensed', 'BarlowCondensed-ExtraBoldItalic.ttf'), ('ClashDisplay', 'ClashDisplay-Bold.otf'), ('SpaceGrotesk', 'SpaceGrotesk-Bold.ttf')]) {
       await (FontLoader(family)..addFont(rootBundle.load('assets/fonts/$file'))).load();
     }
+  });
+
+  test('every After Hours game has its own picture', () async {
+    final sizes = <String, int>{};
+    for (final game in kArcadeGames.where(wearsAfterHours)) {
+      final data = await rootBundle.load(AfterHoursArt.assetOf(game));
+      sizes[game.id] = Object.hashAll(data.buffer.asUint8List());
+      expect(data.lengthInBytes, lessThan(120 * 1024), reason: '${game.id}: keep the app small');
+    }
+    expect(sizes.values.toSet().length, sizes.length, reason: 'no two games share a picture');
   });
 
   for (final game in kArcadeGames) {

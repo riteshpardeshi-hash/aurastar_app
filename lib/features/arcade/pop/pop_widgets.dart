@@ -84,47 +84,6 @@ class _PopButtonState extends State<PopButton> {
   }
 }
 
-/// A category chip: grey with a 3D edge, white (or ink) when picked.
-class PopChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const PopChip({super.key, required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final pal = PopPalette.of(context);
-    final on = selected;
-    return Semantics(
-      button: true,
-      selected: on,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          curve: Curves.easeOutBack,
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-          margin: EdgeInsets.only(top: on ? 0 : 0, bottom: 4),
-          decoration: BoxDecoration(
-            color: on ? pal.ink : pal.panel,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: on ? pal.mute : pal.edge, offset: const Offset(0, 4))],
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: on ? pal.page : pal.ink,
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'ClashDisplay', wordSpacing: 3,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// A number that counts up to [value] (and on to a new value when it grows).
 class PopCount extends StatelessWidget {
   final int value;
@@ -344,7 +303,7 @@ class PopGameArt extends StatelessWidget {
     return RepaintBoundary(
       child: ClipRRect(
         borderRadius: radius,
-        child: wearsAfterHours(game) ? AfterHoursArt(game: game, time: time) : LayoutBuilder(
+        child: wearsAfterHours(game) ? AfterHoursArt(game: game) : LayoutBuilder(
           builder: (context, box) {
             final side = math.min(box.maxWidth, box.maxHeight.isFinite ? box.maxHeight : box.maxWidth);
             return ValueListenableBuilder<double>(

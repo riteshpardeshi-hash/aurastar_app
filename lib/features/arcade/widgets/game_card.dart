@@ -65,7 +65,7 @@ const kArcadeGames = [
   ),
   GameCardData(
     id: 'catch-the-aura',
-    title: 'Catch The Aura',
+    title: 'Catch the Aura',
     eyebrow: 'PRECISION',
     description: 'Catch shifting aura orbs before they disappear.',
     accent: Color(0xFF48D7FF),
@@ -75,7 +75,7 @@ const kArcadeGames = [
   ),
   GameCardData(
     id: 'swipe-direction-rush',
-    title: 'Swipe Direction Rush',
+    title: 'Swipe Direction',
     eyebrow: 'FOCUS',
     description: 'Read the signal and swipe in the correct direction.',
     accent: Color(0xFFFF62B7),
@@ -573,8 +573,9 @@ bool isNewArcadeGame(String id, int bestScore, {DateTime? now}) {
   return (now ?? DateTime.now()).difference(DateTime.parse(added)).inDays < 21;
 }
 
-/// One game as a chunky Pop card: its colour, its moving art, its name, and the player's best.
-/// A sticker on top says NEW, today's pick, a crown for 90+, or that it was played today.
+/// One game's card: its picture with its name, the player's best and a play button on it, as in the
+/// client's After Hours design (ADR 055). A Christmas game keeps its chunky Pop card, whose sticker
+/// says NEW, today's pick, a crown for 90+, or that it was played today.
 class GameCard extends StatelessWidget {
   final GameCardData game;
   final int bestScore;
@@ -582,7 +583,7 @@ class GameCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool dailyPick;
 
-  /// Played at least once, even if every run scored 0 (then it isn't "Not tried yet").
+  /// Played at least once, even if every run scored 0 (then it isn't "Not played").
   final bool tried;
 
   const GameCard({
@@ -606,8 +607,115 @@ class GameCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label:
+          '${game.title}. ${bestScore > 0 ? 'Best $bestScore of 100' : 'Not played yet'}'
+          '${completed ? ', played today' : ''}',
+      excludeSemantics: true,
+      onTap: game.available ? onTap : null,
+      child: _Squish(
+        onTap: game.available ? onTap : null,
+        child: Opacity(opacity: game.available ? 1 : .5, child: wearsAfterHours(game) ? _afterHours(context) : _pop(context)),
+      ),
+    );
+  }
+
+  Widget _afterHours(BuildContext context) => AspectRatio(
+    aspectRatio: 588 / 533,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        final played = bestScore > 0 || tried || completed;
+        return Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: AfterHours.panel, borderRadius: BorderRadius.circular(w * .06)),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(w * .06),
+            border: Border.all(color: Colors.white.withValues(alpha: .12)),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              AfterHoursArt(game: game),
+              // The words stay readable on any picture.
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x000A0810), Color(0xB80A0810), Color(0xF50A0810)],
+                    stops: [.56, .78, 1],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: w * .065,
+                right: w * .065,
+                bottom: w * .06,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            game.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AfterHours.poster.copyWith(
+                              fontSize: w * .108,
+                              // A long title runs over the picture.
+                              shadows: const [Shadow(color: Color(0xE6000000), blurRadius: 6)],
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            bestScore >= 100
+                                ? 'Maxed out 🐐'
+                                : played
+                                ? 'Best $bestScore${completed ? ' · today ✓' : ''}'
+                                : 'Not played',
+                            key: Key('arcade-best-${game.id}'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AfterHours.mute,
+                              fontSize: 12,
+                              fontStyle: FontStyle.italic,
+                              fontWeight: FontWeight.w500,
+                              fontFamily: 'SpaceGrotesk',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: w * .14,
+                      height: w * .14,
+                      margin: EdgeInsets.only(bottom: w * .015),
+                      decoration: BoxDecoration(
+                        color: const Color(0xD92A2733),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white.withValues(alpha: .14)),
+                      ),
+                      child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: w * .1),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _pop(BuildContext context) {
     final ac = accentOf(game);
-    final afterHours = wearsAfterHours(game);
     final time = ArcadeClock.of(context);
     final tag = completed
         ? ('✓ Played', PopPalette.green, Colors.white, PopPalette.greenEdge)
@@ -618,111 +726,96 @@ class GameCard extends StatelessWidget {
         : bestScore >= 90
         ? ('👑', PopPalette.yellow, PopPalette.yellowInk, PopPalette.yellowEdge)
         : null;
-    return Semantics(
-      button: true,
-      label:
-          '${game.title}. ${bestScore > 0 ? 'Best $bestScore of 100' : 'Not played yet'}'
-          '${completed ? ', played today' : ''}',
-      excludeSemantics: true,
-      child: _Squish(
-        onTap: game.available ? onTap : null,
-        child: Opacity(
-          opacity: game.available ? 1 : .5,
-          child: Stack(
-            clipBehavior: Clip.none,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: PopPalette.candyOf(ac),
+            ),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(color: PopPalette.edgeOf(ac), offset: const Offset(0, 6)),
+            ],
+          ),
+          child: Column(
+            // Only as tall as its content: in Home's row the card has room to spare.
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: afterHours ? const [AfterHours.panel, AfterHours.page] : PopPalette.candyOf(ac),
-                  ),
-                  border: afterHours ? Border.all(color: AfterHours.line, strokeAlign: BorderSide.strokeAlignOutside) : null,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(color: afterHours ? AfterHours.line : PopPalette.edgeOf(ac), offset: const Offset(0, 6)),
-                  ],
-                ),
-                child: Column(
-                  // Only as tall as its content: in Home's row the card has room to spare.
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 1.45,
-                      child: PopGameArt(
-                        game: game,
-                        color: Color.lerp(ac, Colors.white, .16)!,
-                        time: time,
-                        radius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      game.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 15.5,
-                        height: 1.1,
-                        fontWeight: FontWeight.w700,
-                        fontStyle: afterHours ? FontStyle.italic : null,
-                        fontFamily: 'ClashDisplay',
-                        wordSpacing: 3.5,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    // The small line sits on a darker pill so it stays readable on the brighter
-                    // end of the gradient (small text needs 4.5:1).
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: .28),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          bestScore >= 100
-                              ? 'Maxed out 🐐'
-                              : bestScore > 0 || tried || completed
-                              ? 'Best $bestScore / 100'
-                              : 'Not tried yet',
-                          key: Key('arcade-best-${game.id}'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
-                        ),
-                      ),
-                    ),
-                  ],
+              AspectRatio(
+                aspectRatio: 1.45,
+                child: PopGameArt(
+                  game: game,
+                  color: Color.lerp(ac, Colors.white, .16)!,
+                  time: time,
+                  radius: BorderRadius.circular(16),
                 ),
               ),
-              if (tag != null)
-                Positioned(
-                  top: -8,
-                  right: 10,
-                  child: Container(
-                    key: completed ? Key('arcade-played-${game.id}') : null,
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: tag.$2,
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: [BoxShadow(color: tag.$4, offset: const Offset(0, 3))],
-                    ),
-                    child: Text(
-                      tag.$1,
-                      style: TextStyle(color: tag.$3, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 2.5),
-                    ),
+              const SizedBox(height: 8),
+              Text(
+                game.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15.5,
+                  height: 1.1,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'ClashDisplay',
+                  wordSpacing: 3.5,
+                ),
+              ),
+              const SizedBox(height: 3),
+              // The small line sits on a darker pill so it stays readable on the brighter
+              // end of the gradient (small text needs 4.5:1).
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: .28),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    bestScore >= 100
+                        ? 'Maxed out 🐐'
+                        : bestScore > 0 || tried || completed
+                        ? 'Best $bestScore / 100'
+                        : 'Not tried yet',
+                    key: Key('arcade-best-${game.id}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
                   ),
                 ),
+              ),
             ],
           ),
         ),
-      ),
+        if (tag != null)
+          Positioned(
+            top: -8,
+            right: 10,
+            child: Container(
+              key: completed ? Key('arcade-played-${game.id}') : null,
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+              decoration: BoxDecoration(
+                color: tag.$2,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: [BoxShadow(color: tag.$4, offset: const Offset(0, 3))],
+              ),
+              child: Text(
+                tag.$1,
+                style: TextStyle(color: tag.$3, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 2.5),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

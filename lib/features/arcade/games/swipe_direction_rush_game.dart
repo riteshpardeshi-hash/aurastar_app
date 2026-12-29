@@ -210,7 +210,7 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Swipe Direction Rush', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+            const Text('Swipe Direction', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
             const SizedBox(height: 5),
             const Text('Read it. Swipe it. Keep moving.', style: TextStyle(color: _textMuted, fontSize: 13, fontFamily: 'SpaceGrotesk')),
           ],
