@@ -1,4 +1,4 @@
-# 052 — The After Hours Look, and Asking Before a Take Is Scored
+# 053 — The After Hours Look, and Asking Before a Take Is Scored
 
 **Status**: Accepted
 **Date**: 2026-12-29
@@ -21,6 +21,8 @@ on videos put up for scoring, with an "are you sure?" and a countdown (backend A
 - **Submit asks first**, with what is left today and the time to midnight in India. The number is
   fetched while the player reviews the take. The camera says it before recording when none is left.
   If the number can't be fetched the question stays, and the server decides.
+- **A take whose answer never came is sent again as the same upload**, not as a new one: the server
+  scores a video once, so a slow answer never uses a second of the day's scorings.
 
 ## Consequences
 

@@ -81,8 +81,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
   bool _uploadInFlight = false;
 
   // Asked for while the player reviews the take, so the question opens at once.
-  late final Future<ScoringAllowance?> _allowance = ChallengesService().fetchScoringAllowance();
+  late Future<ScoringAllowance?> _allowance = ChallengesService().fetchScoringAllowance();
   bool _asking = false;
+
+  /// The upload sent for scoring whose answer never came. A retry sends this one again: the server
+  /// scores a video once, so a slow answer can't use a second of the day's scorings.
+  String? _unansweredVideoId;
 
   @override
   void initState() {
@@ -161,7 +165,14 @@ class _PreviewScreenState extends State<PreviewScreen> {
     if (_asking) return;
     _asking = true;
     try {
-      final allowance = await _allowance.timeout(const Duration(seconds: 3), onTimeout: () => null);
+      Future<ScoringAllowance?> ask() =>
+          _allowance.timeout(const Duration(seconds: 3), onTimeout: () => null);
+      var allowance = await ask();
+      // Midnight passed while the take was on screen: a new day, new scorings.
+      if (allowance != null && !allowance.resetsAt.isAfter(DateTime.now())) {
+        _allowance = ChallengesService().fetchScoringAllowance();
+        allowance = await ask();
+      }
       if (!mounted) return;
       _player.pause();
       if (await confirmScoring(context, allowance) && mounted) unawaited(_upload());
@@ -221,20 +232,23 @@ class _PreviewScreenState extends State<PreviewScreen> {
       AnalyticsService().logUploadStarted(widget.challengeId,
           fileSizeBytes: await File(widget.videoPath).length());
 
-      // Step 1: get presigned S3 URL + claim an unclaimed Video placeholder
-      final presign = await service.presignSubmission(widget.challengeId);
-      final uploadUrl = presign['uploadUrl'] as String;
-      final videoId = presign['videoId'] as String;
+      var videoId = _unansweredVideoId;
+      if (videoId == null) {
+        // Step 1: get presigned S3 URL + claim an unclaimed Video placeholder
+        final presign = await service.presignSubmission(widget.challengeId);
+        final uploadUrl = presign['uploadUrl'] as String;
+        videoId = presign['videoId'] as String;
 
-      // Step 2: upload directly to S3
-      stage = 'upload';
-      await ApiClient().uploadToS3(
-        uploadUrl,
-        File(widget.videoPath),
-        onProgress: (p) {
-          if (mounted) setState(() => _progress = p * 0.9);
-        },
-      );
+        // Step 2: upload directly to S3
+        stage = 'upload';
+        await ApiClient().uploadToS3(
+          uploadUrl,
+          File(widget.videoPath),
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p * 0.9);
+          },
+        );
+      }
 
       // Step 3: create submission record + get AI score — claims the
       // presigned Video placeholder by videoId (ADR 036), not by S3 key.
@@ -246,6 +260,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       AnalyticsService().logUploadSucceeded(widget.challengeId,
           durationMs: uploadWatch.elapsedMilliseconds);
       stage = 'submission';
+      _unansweredVideoId = videoId;
       if (mounted) {
         setState(() => _uploadState = _UploadState.scoring);
         _player.pause();
@@ -253,6 +268,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       final result =
           await service.createSubmission(widget.challengeId, videoId);
       final submission = result.submission;
+      _unansweredVideoId = null;
 
       await UploadQueueService.clear();
       // The uploaded file itself stays un-mirrored (ADR 026), but nothing in
@@ -350,7 +366,19 @@ class _PreviewScreenState extends State<PreviewScreen> {
                     : 'other',
       );
       debugPrint('[Upload] failed: $e\n$st');
+      final alreadyScored =
+          _unansweredVideoId != null && '$e'.contains('already been submitted');
+      // The server answered, so the next try is a new upload.
+      if (e is String) _unansweredVideoId = null;
+      if (alreadyScored) await UploadQueueService.clear();
       if (!mounted) return;
+      if (alreadyScored) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Your take was scored. The result is in My Videos.')),
+        );
+        _exitCaptureFlow();
+        return;
+      }
       // A dropped/stalled connection can surface as any of these — not just
       // SocketException — depending on which step (presign, S3 PUT, or
       // create-submission) it hit. Misclassifying it as a server error meant

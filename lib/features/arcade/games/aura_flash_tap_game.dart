@@ -184,7 +184,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame> with SingleTickerPr
                 _RoundDots(times: _reactionTimes, total: _totalRounds),
 
                 // The whole middle of the screen takes the tap, not just the bolt: a tap beside it
-                // used to do nothing while the clock ran on (Ritesh, 11 Dec 2026: 9.8 s average).
+                // used to do nothing while the clock ran on (a tester, 11 Dec 2026: 9.8 s average).
                 // Full width too (phone test, 14 Dec 2026).
                 Expanded(
                   child: GestureDetector(

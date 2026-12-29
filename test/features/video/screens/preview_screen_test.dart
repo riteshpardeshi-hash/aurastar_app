@@ -141,6 +141,57 @@ void main() {
     expect(createSubmissionCalls, 1);
   });
 
+  // The scoring's answer got lost, but the server scored the take: a retry must send the same
+  // upload again (it answers 409), never a new one, which would use another of the day's scorings.
+  testWidgets('a lost answer is retried with the same upload, not a second one', (tester) async {
+    final sent = <String>[];
+    ApiClient.httpClient = MockClient((request) async {
+      if (request.method == 'PUT') {
+        s3PutCalls++;
+        return http.Response('', 200);
+      }
+      if (request.url.path.endsWith('/submissions/presign')) {
+        presignCalls++;
+        return http.Response(
+            '{"status":"success","data":{"uploadUrl":"https://mock-upload.example/put","videoId":"video-$presignCalls"}}',
+            200);
+      }
+      if (request.method == 'POST' && request.url.path.endsWith('/submissions')) {
+        sent.add((jsonDecode(request.body) as Map)['videoId'] as String);
+        if (sent.length == 1) throw http.ClientException('connection dropped');
+        return http.Response(
+            '{"status":"fail","message":"This video has already been submitted."}', 409);
+      }
+      return http.Response('{"status":"fail"}', 404);
+    });
+
+    await tester.pumpWidget(MaterialApp(
+      home: PreviewScreen(
+        videoPath: videoFile.path,
+        challengeTitle: 'Test Challenge',
+        challengeId: 'challenge-1',
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Submit for Aura Score'));
+      await sayYes(tester);
+      await Future<void>.delayed(const Duration(seconds: 2));
+      await tester.pump();
+      await tester.tap(find.text('Retry Upload'));
+      await Future<void>.delayed(const Duration(seconds: 2));
+    });
+    await tester.pump();
+
+    expect(sent, ['video-1', 'video-1']);
+    expect(presignCalls, 1);
+    expect(s3PutCalls, 1);
+    expect(find.text('Your take was scored. The result is in My Videos.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1)); // the home screen's own timers run out
+  });
+
   // Regression coverage: the backend rejects create-submission with
   // "Face verification failed: the person in the video does not match your
   // profile." when the recorded clip doesn't match the user's profile

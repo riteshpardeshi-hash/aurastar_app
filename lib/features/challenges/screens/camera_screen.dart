@@ -131,7 +131,7 @@ class _CameraScreenState extends State<CameraScreen>
   /// Nothing left to score today: said before the player records, not after.
   Future<void> _checkScoringLeft() async {
     final allowance = await ChallengesService().fetchScoringAllowance();
-    if (!mounted || _recording || allowance?.left != 0) return;
+    if (!mounted || _recording || _countdown != null || allowance?.left != 0) return;
     await confirmScoring(context, allowance);
   }
 
@@ -458,11 +458,11 @@ class _CameraScreenState extends State<CameraScreen>
     await _initCamera(_camIndex == 0 ? 1 : 0);
   }
 
-  void _goToPreview() {
+  Future<void> _goToPreview() async {
     if (_videoFile == null) return;
     _takeAwaitingReview = false;
     final myRoute = ModalRoute.of(context);
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => PreviewScreen(
@@ -480,6 +480,8 @@ class _CameraScreenState extends State<CameraScreen>
         ),
       ),
     );
+    // Back for another take: the last one may have used the day's last scoring.
+    if (mounted && (myRoute?.isCurrent ?? false)) unawaited(_checkScoringLeft());
   }
 
   @override
