@@ -9,6 +9,35 @@
 	<false/>
 	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
 	<false/>
+	<!-- Meta App Events, for ad attribution only (ADR 052). The SDK is held back
+	     (no auto-init, no auto-logging, no advertiser ID, no event metadata) until
+	     MetaAdsService.start() turns it on, and on iOS only after the user allows
+	     App Tracking Transparency. The client token is meant to ship in the app. -->
+	<key>FacebookAppID</key>
+	<string>1848777889506666</string>
+	<key>FacebookClientToken</key>
+	<string>4fd5329dde5d9f08dadb39525158fb1a</string>
+	<key>FacebookDisplayName</key>
+	<string>Aura Arena</string>
+	<key>FacebookAutoInitEnabled</key>
+	<false/>
+	<key>FacebookAutoLogAppEventsEnabled</key>
+	<false/>
+	<key>FacebookAdvertiserIDCollectionEnabled</key>
+	<false/>
+	<key>FBSDKAutoLogMetaDataEnabled</key>
+	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fb1848777889506666</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Allow this so we can see which of our Facebook and Instagram ads brought you to Aura Arena, and show our ads to people likely to enjoy it. It doesn't change what you see in the app.</string>
 	<key>FlutterDeepLinkingEnabled</key>
 	<true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

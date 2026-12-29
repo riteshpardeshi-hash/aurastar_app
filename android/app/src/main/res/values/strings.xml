@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Meta App Events, for ad attribution only (ADR 052). The client token is
+         meant to ship inside the app; it is not a secret. -->
+    <string name="facebook_app_id">1848777889506666</string>
+    <string name="facebook_client_token">4fd5329dde5d9f08dadb39525158fb1a</string>
+</resources>
