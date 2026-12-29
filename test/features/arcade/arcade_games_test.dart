@@ -24,6 +24,7 @@ import 'package:aura_app/features/arcade/games/number_hunt_game.dart';
 import 'package:aura_app/features/arcade/games/target_sum_game.dart';
 import 'package:aura_app/features/arcade/games/true_or_false_game.dart';
 import 'package:aura_app/features/arcade/games/unscramble_game.dart';
+import 'package:aura_app/features/arcade/pop/sticker_card.dart';
 import 'package:aura_app/features/arcade/screens/arcade_screen.dart';
 import 'package:aura_app/features/shell/main_shell_controller.dart';
 import 'package:aura_app/features/explore/screens/brand_profile_screen.dart';
@@ -609,6 +610,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('arcade-search')), 'zzz');
       await tester.pump();
       expect(find.text('No games match "zzz"'), findsOneWidget);
+      expect(find.byKey(const Key('arcade-daily-pick')), findsNothing, reason: 'only results while searching');
 
       await tester.tap(find.byKey(const Key('arcade-search-clear')));
       await tester.pump();
@@ -639,6 +641,38 @@ void main() {
       await tester.tap(find.byKey(const Key('arcade-search-open')));
       await tester.pump();
       expect(cards(), findsNWidgets(20));
+    });
+
+    for (final (width, scale) in [(320.0, 1.0), (360.0, 2.0)]) {
+      testWidgets('the page fits a ${width.round()} wide phone at ${scale}x text, and loads its cards as they scroll in', (tester) async {
+        await pumpArcade(tester);
+        tester.view.physicalSize = Size(width, 640);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('arcade-game-weme-half-half')), findsNothing);
+        await choose(tester, 'arcade-filter-Aura Arcade');
+        await tester.scrollUntilVisible(find.byKey(const Key('arcade-game-color-clash')), 300, scrollable: find.byType(Scrollable).first);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the search field and the sticker card survive a scroll to the end of the list', (tester) async {
+      await pumpArcade(tester);
+      tester.view.physicalSize = const Size(390, 700);
+      await tester.tap(find.byKey(const Key('arcade-search-open')));
+      await tester.pumpAndSettle();
+      final field = tester.state(find.byKey(const Key('arcade-search')));
+      final card = tester.element(find.byType(StickerCard, skipOffstage: false));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -6000));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('arcade-search')), findsNothing, reason: 'scrolled away');
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 6000));
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byKey(const Key('arcade-search'))), same(field));
+      expect(tester.element(find.byType(StickerCard, skipOffstage: false)), same(card));
+      expect(tester.testTextInput.isVisible, isFalse, reason: 'the keyboard stays away');
     });
 
     testWidgets('the tab bar goes back to the shell, on that tab; Play stays', (tester) async {

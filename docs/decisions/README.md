@@ -71,7 +71,7 @@ because it's three pages long isn't documented, it's buried.
 | 051 | [Brand games are played by our own web page in a WebView](051-brand-games-in-a-webview.md) | Accepted |
 | 052 | [Meta App Events for ad attribution, behind consent](052-meta-app-events-ad-attribution.md) | Accepted |
 | 053 | [The After Hours look, and asking before a take is scored](053-after-hours-and-the-scoring-question.md) | Accepted (amended by 054) |
-| 054 | [Every game but the Christmas ones wears After Hours](054-every-game-but-christmas-wears-after-hours.md) | Accepted (amends 053) |
+| 054 | [Every game but the Christmas ones wears After Hours](054-every-game-but-christmas-wears-after-hours.md) | Accepted (amends 053, amended by 055) |
 | 055 | [The Arcade page is the client's After Hours picture](055-the-arcade-page-is-the-after-hours-picture.md) | Accepted (amends 054) |
 
 For how a feature works *today* (as opposed to why a decision was made), see

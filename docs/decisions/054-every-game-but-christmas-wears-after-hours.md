@@ -1,6 +1,6 @@
 # 054 — Every Game but the Christmas Ones Wears After Hours
 
-**Status**: Accepted (amends 053)
+**Status**: Accepted (amends 053; the card pictures and the Arcade page amended by 055)
 **Date**: 2026-12-29
 
 ## Context

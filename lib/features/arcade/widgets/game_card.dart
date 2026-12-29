@@ -583,7 +583,7 @@ class GameCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool dailyPick;
 
-  /// Played at least once, even if every run scored 0 (then it isn't "Not tried yet").
+  /// Played at least once, even if every run scored 0 (then it isn't "Not played").
   final bool tried;
 
   const GameCard({
@@ -613,6 +613,7 @@ class GameCard extends StatelessWidget {
           '${game.title}. ${bestScore > 0 ? 'Best $bestScore of 100' : 'Not played yet'}'
           '${completed ? ', played today' : ''}',
       excludeSemantics: true,
+      onTap: game.available ? onTap : null,
       child: _Squish(
         onTap: game.available ? onTap : null,
         child: Opacity(opacity: game.available ? 1 : .5, child: wearsAfterHours(game) ? _afterHours(context) : _pop(context)),
@@ -664,7 +665,11 @@ class GameCard extends StatelessWidget {
                             game.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AfterHours.poster.copyWith(fontSize: w * .108),
+                            style: AfterHours.poster.copyWith(
+                              fontSize: w * .108,
+                              // A long title runs over the picture.
+                              shadows: const [Shadow(color: Color(0xE6000000), blurRadius: 6)],
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(

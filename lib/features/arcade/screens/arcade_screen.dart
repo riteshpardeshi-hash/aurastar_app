@@ -198,6 +198,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
   bool _loaded = false;
   late String? _category = widget.initialCategory;
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
   bool _searching = false;
   ArcadeSort _sort = ArcadeSort.featured;
 
@@ -234,6 +235,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
     _minute.cancel();
     _intro.dispose();
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -494,13 +496,15 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
   Widget _menu() {
     PopupMenuItem<VoidCallback> item(Key key, String label, bool selected, VoidCallback pick) => PopupMenuItem(
       key: key,
-      height: 44,
       value: pick,
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: _menuText.copyWith(color: selected ? AfterHours.ink : AfterHours.mute))),
-          if (selected) const Icon(Icons.check_rounded, color: AfterHours.violet, size: 18),
-        ],
+      child: Semantics(
+        selected: selected,
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: _menuText.copyWith(color: selected ? AfterHours.ink : AfterHours.mute))),
+            if (selected) const Icon(Icons.check_rounded, color: AfterHours.violet, size: 18),
+          ],
+        ),
       ),
     );
     final categories = _categories;
@@ -517,12 +521,14 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
       itemBuilder: (_) => [
         for (final (label, value) in categories)
           item(Key('arcade-filter-${value ?? 'all'}'), label, _category == value, () => _category = value),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(color: AfterHours.line),
         for (final sort in ArcadeSort.values)
           item(Key('arcade-sort-${sort.name}'), sort.label, _sort == sort, () => _sort = sort),
       ],
       child: Container(
         height: 40,
+        // Taller to the finger than to the eye.
+        margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.only(left: 16, right: 10),
         decoration: BoxDecoration(
           color: AfterHours.panel,
@@ -553,7 +559,8 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
     child: TextField(
       key: const Key('arcade-search'),
       controller: _search,
-      autofocus: true,
+      focusNode: _searchFocus,
+      keyboardAppearance: Brightness.dark,
       onChanged: (_) => setState(() {}),
       cursorColor: AfterHours.violet,
       style: _menuText,
@@ -636,7 +643,10 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            sliver: SliverList.list(
+            // Never unloaded: the sticker card plays what was won while a game was open.
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 PopIn(intro: _intro, index: 0, child: _header(context)),
                 if (_searching) _searchField(),
@@ -656,15 +666,17 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 40),
                     child: Text(
-                      'No games match "${_search.text.trim()}"',
+                      _search.text.trim().isEmpty ? 'No games here right now' : 'No games match "${_search.text.trim()}"',
                       key: const Key('arcade-empty'),
                       textAlign: TextAlign.center,
                       style: _menuText.copyWith(color: AfterHours.mute),
                     ),
                   ),
                 ...first,
-                ..._today(visibleGames, pick, time),
+                // Search results stay together.
+                if (_search.text.trim().isEmpty) ..._today(visibleGames, pick, time),
               ],
+              ),
             ),
           ),
           SliverPadding(
@@ -721,7 +733,10 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
                 header: true,
                 child: Padding(
                   padding: const EdgeInsets.only(left: 5),
-                  child: Text('PLAY', style: AfterHours.poster.copyWith(fontSize: 52, height: 1), textScaler: TextScaler.noScaling),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('PLAY', style: AfterHours.poster.copyWith(fontSize: 52, height: 1), textScaler: TextScaler.noScaling),
+                  ),
                 ),
               ),
             ),
@@ -731,12 +746,16 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
             tooltip: _searching ? 'Close search' : 'Search games',
             onPressed: () => setState(() {
               _searching = !_searching;
-              if (!_searching) _search.clear();
+              if (_searching) {
+                WidgetsBinding.instance.addPostFrameCallback((_) => _searchFocus.requestFocus());
+              } else {
+                _search.clear();
+              }
             }),
             icon: Icon(_searching ? Icons.search_off_rounded : Icons.search_rounded, color: AfterHours.ink, size: 24),
           ),
           const SizedBox(width: 4),
-          _menu(),
+          MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: _menu()),
         ],
       ),
     ],
@@ -808,21 +827,23 @@ class _AfterHoursNav extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget tab(IconData icon, String label, AppNavTab? to) {
       final active = to == null;
+      final go = to == null
+          ? null
+          : () {
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              MainShellController.instance.select(to.shellIndex);
+            };
       return Expanded(
         child: Semantics(
           button: true,
           selected: active,
           label: label,
           excludeSemantics: true,
+          onTap: go,
           child: GestureDetector(
             key: Key('arcade-nav-${label.toLowerCase()}'),
             behavior: HitTestBehavior.opaque,
-            onTap: active
-                ? null
-                : () {
-                    Navigator.of(context).popUntil((route) => route.isFirst);
-                    MainShellController.instance.select(to.shellIndex);
-                  },
+            onTap: go,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -835,14 +856,16 @@ class _AfterHoursNav extends StatelessWidget {
                 else
                   SizedBox(height: 30, child: Icon(icon, color: AfterHours.mute, size: 26)),
                 const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: active ? AfterHours.ink : AfterHours.mute,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    fontFamily: 'SpaceGrotesk',
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: active ? AfterHours.ink : AfterHours.mute,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'SpaceGrotesk',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 5),
@@ -873,7 +896,7 @@ class _AfterHoursNav extends StatelessWidget {
               children: [
                 tab(Icons.home_outlined, 'Home', AppNavTab.home),
                 tab(Icons.play_arrow_rounded, 'Play', null),
-                tab(Icons.bar_chart_rounded, 'Leaderboard', AppNavTab.leaderboard),
+                tab(Icons.leaderboard_outlined, 'Leaderboard', AppNavTab.leaderboard),
                 tab(Icons.person_outline_rounded, 'Profile', AppNavTab.profile),
               ],
             ),
@@ -980,23 +1003,22 @@ class _SheetStat extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(emoji, style: const TextStyle(fontSize: 14)),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                children: [
+                  Text(emoji, style: const TextStyle(fontSize: 14)),
+                  const SizedBox(width: 5),
+                  Text(
                     value,
                     key: valueKey,
-                    maxLines: 1,
                     style: const TextStyle(color: AfterHours.ink, fontSize: 18, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 4),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(color: AfterHours.mute, fontSize: 11.5, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk')),
+            Text(label, textAlign: TextAlign.center, style: const TextStyle(color: AfterHours.mute, fontSize: 11.5, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk')),
           ],
         ),
       ),

@@ -358,10 +358,10 @@ class AfterHoursArt extends StatelessWidget {
             excludeFromSemantics: true,
           );
         }
-        final side = box.biggest.shortestSide * .64;
+        final side = box.biggest.shortestSide * .54;
         final icon = Icon(game.icon, color: AfterHours.silver, size: side * .7);
         return Stack(
-          alignment: const Alignment(0, -.55),
+          alignment: const Alignment(0, -.72),
           children: [
             const Positioned.fill(child: CustomPaint(painter: _BackdropPainter())),
             ClipRRect(
@@ -477,7 +477,11 @@ class AfterHoursButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: Colors.white.withValues(alpha: .35)),
             ),
-            child: Text(label, style: AfterHours.title.copyWith(fontSize: 18, letterSpacing: .6)),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, style: AfterHours.title.copyWith(fontSize: 18, letterSpacing: .6)),
+            ),
           ),
         ),
       ),
