@@ -485,7 +485,14 @@ class AfterHoursBar extends StatelessWidget {
           ),
         ),
       ),
-      Text(status, style: AfterHours.label.copyWith(color: AfterHours.ink)),
+      // A long brand name shrinks instead of pushing the score out.
+      Expanded(
+        flex: 2,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(status, maxLines: 1, style: AfterHours.label.copyWith(color: AfterHours.ink)),
+        ),
+      ),
       Expanded(child: Text('BEST $bestScore', textAlign: TextAlign.right, style: AfterHours.label)),
     ],
   );

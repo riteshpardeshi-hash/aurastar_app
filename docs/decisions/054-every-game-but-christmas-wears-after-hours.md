@@ -24,4 +24,5 @@ clear: all games follow it, except the Christmas ones, which keep their own look
 ## Consequences
 
 - The Arcade's own page (lobby, stickers, game sheet) keeps Playful Pop and follows the phone's mode.
-- A brand's AI-made game is drawn by our web page in the brand's colours; only its card changes.
+- A brand's AI-made game is drawn by our web page in the brand's colours; its card and the frame
+  round it change.
