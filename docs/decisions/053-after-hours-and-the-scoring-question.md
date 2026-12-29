@@ -22,7 +22,9 @@ on videos put up for scoring, with an "are you sure?" and a countdown (backend A
   fetched while the player reviews the take. The camera says it before recording when none is left.
   If the number can't be fetched the question stays, and the server decides.
 - **A take whose answer never came is sent again as the same upload**, not as a new one: the server
-  scores a video once, so a slow answer never uses a second of the day's scorings.
+  scores a video once, so a slow answer never uses a second of the day's scorings. The upload's id
+  is kept with the saved take, so this holds after leaving the screen or closing the app.
+- **A take stopped by the limit is kept** and offered on the home screen, like a failed upload.
 
 ## Consequences
 

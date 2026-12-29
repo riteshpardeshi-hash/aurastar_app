@@ -85,8 +85,17 @@ class _PreviewScreenState extends State<PreviewScreen> {
   bool _asking = false;
 
   /// The upload sent for scoring whose answer never came. A retry sends this one again: the server
-  /// scores a video once, so a slow answer can't use a second of the day's scorings.
+  /// scores a video once, so a slow answer can't use a second of the day's scorings. Kept in the
+  /// upload queue too, so it outlives this screen and the app.
   String? _unansweredVideoId;
+
+  Future<void> _saveForLater() => UploadQueueService.save(
+        videoPath: widget.videoPath,
+        challengeId: widget.challengeId,
+        challengeTitle: widget.challengeTitle,
+        mirrored: widget.mirrored,
+        videoId: _unansweredVideoId,
+      );
 
   @override
   void initState() {
@@ -165,6 +174,13 @@ class _PreviewScreenState extends State<PreviewScreen> {
     if (_asking) return;
     _asking = true;
     try {
+      final saved = await UploadQueueService.getPending();
+      if (saved?.videoPath == widget.videoPath) _unansweredVideoId = saved?.videoId;
+      // Asked already, and perhaps scored already: only its answer is missing.
+      if (_unansweredVideoId != null) {
+        if (mounted) unawaited(_upload());
+        return;
+      }
       Future<ScoringAllowance?> ask() =>
           _allowance.timeout(const Duration(seconds: 3), onTimeout: () => null);
       var allowance = await ask();
@@ -175,7 +191,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
       }
       if (!mounted) return;
       _player.pause();
-      if (await confirmScoring(context, allowance) && mounted) unawaited(_upload());
+      final yes = await confirmScoring(context, allowance);
+      if (allowance?.left == 0) await _saveForLater(); // the home screen offers it again
+      if (yes && mounted) unawaited(_upload());
     } finally {
       _asking = false;
     }
@@ -200,12 +218,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
         _isNetworkError = true;
         _lastError = null;
       });
-      await UploadQueueService.save(
-        videoPath: widget.videoPath,
-        challengeId: widget.challengeId,
-        challengeTitle: widget.challengeTitle,
-        mirrored: widget.mirrored,
-      );
+      await _saveForLater();
       _startAutoRetry();
       if (!isAutoRetry && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -226,13 +239,13 @@ class _PreviewScreenState extends State<PreviewScreen> {
     });
 
     var stage = 'presign';
+    var videoId = _unansweredVideoId;
     final uploadWatch = Stopwatch()..start();
     try {
       final service = ChallengesService();
       AnalyticsService().logUploadStarted(widget.challengeId,
           fileSizeBytes: await File(widget.videoPath).length());
 
-      var videoId = _unansweredVideoId;
       if (videoId == null) {
         // Step 1: get presigned S3 URL + claim an unclaimed Video placeholder
         final presign = await service.presignSubmission(widget.challengeId);
@@ -260,7 +273,6 @@ class _PreviewScreenState extends State<PreviewScreen> {
       AnalyticsService().logUploadSucceeded(widget.challengeId,
           durationMs: uploadWatch.elapsedMilliseconds);
       stage = 'submission';
-      _unansweredVideoId = videoId;
       if (mounted) {
         setState(() => _uploadState = _UploadState.scoring);
         _player.pause();
@@ -366,15 +378,17 @@ class _PreviewScreenState extends State<PreviewScreen> {
                     : 'other',
       );
       debugPrint('[Upload] failed: $e\n$st');
-      final alreadyScored =
-          _unansweredVideoId != null && '$e'.contains('already been submitted');
-      // The server answered, so the next try is a new upload.
-      if (e is String) _unansweredVideoId = null;
-      if (alreadyScored) await UploadQueueService.clear();
+      final alreadyIn = _unansweredVideoId != null && '$e'.contains('already been submitted');
+      if (stage == 'submission' && e is! String) {
+        _unansweredVideoId = videoId; // no answer: it may have been scored
+      } else if (alreadyIn || '$e'.contains('Invalid video ID')) {
+        _unansweredVideoId = null;
+      }
+      await (alreadyIn ? UploadQueueService.clear() : _saveForLater());
       if (!mounted) return;
-      if (alreadyScored) {
+      if (alreadyIn) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Your take was scored. The result is in My Videos.')),
+          const SnackBar(content: Text('This take was already sent. See it in My Videos.')),
         );
         _exitCaptureFlow();
         return;
@@ -391,12 +405,6 @@ class _PreviewScreenState extends State<PreviewScreen> {
         _isNetworkError = isNetworkError;
         _lastError = _describeError(e);
       });
-      await UploadQueueService.save(
-        videoPath: widget.videoPath,
-        challengeId: widget.challengeId,
-        challengeTitle: widget.challengeTitle,
-        mirrored: widget.mirrored,
-      );
       // Only auto-retry connectivity failures — server-rejected requests
       // (e.g. incomplete profile) will just fail the same way again.
       if (isNetworkError) _startAutoRetry();
@@ -482,8 +490,15 @@ class _PreviewScreenState extends State<PreviewScreen> {
     );
   }
 
+  // The phone's Back waits for the upload and its score, as the screen's own arrow does: leaving
+  // meant the same take could be sent twice.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+        canPop: _uploadState != _UploadState.uploading && _uploadState != _UploadState.scoring,
+        child: _screen(context),
+      );
+
+  Widget _screen(BuildContext context) {
     if (_uploadState == _UploadState.scoring) {
       return Scaffold(
         backgroundColor: Colors.black,

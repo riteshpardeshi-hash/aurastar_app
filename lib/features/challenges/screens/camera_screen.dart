@@ -132,6 +132,7 @@ class _CameraScreenState extends State<CameraScreen>
   Future<void> _checkScoringLeft() async {
     final allowance = await ChallengesService().fetchScoringAllowance();
     if (!mounted || _recording || _countdown != null || allowance?.left != 0) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return; // already reviewing a take
     await confirmScoring(context, allowance);
   }
 
