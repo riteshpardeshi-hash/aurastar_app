@@ -15,8 +15,6 @@ class WemeColors {
   static const teal = Color(0xFF1FA6A8);
   static const green = Color(0xFF2E9E4F);
   static const peach = Color(0xFFFF9A6B);
-  static const cream = Color(0xFFFFF8E7);
-  static const ink = Color(0xFF1D1A17);
 }
 
 extension WemeFlavourInfo on WemeFlavour {

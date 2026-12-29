@@ -253,4 +253,40 @@ void main() {
     expect(game.nextGapCentre, inInclusiveRange(0, tester.getSize(find.byKey(const Key('sleigh-dash-board'))).height * 390 / 288));
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('Sleigh Dash fits its course to the board when it grows, never once the sleigh flies', (tester) async {
+    late StateSetter resize;
+    var height = 800.0;
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: StatefulBuilder(builder: (context, set) {
+        resize = set;
+        return Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(height: height, child: SleighDashGame(bestScore: 0, onBack: () {}, onFinish: (_) {})),
+        );
+      }),
+    ));
+    await tester.pump();
+    final game = tester.state<SleighDashGameState>(find.byType(SleighDashGame));
+    await tester.tap(find.byKey(const Key('arcade-start')));
+    final intro = tester.getSize(find.byKey(const Key('sleigh-dash-board'))).height;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    final board = tester.getSize(find.byKey(const Key('sleigh-dash-board')));
+    expect(board.height, greaterThan(intro));
+    // The sleigh starts at 42% of the board it flies on, not of the shorter one before it.
+    expect(game.sleighY, closeTo(board.height * 390 / board.width * .42, 12));
+
+    await tester.pump(const Duration(milliseconds: 50));
+    final gap = game.nextGapCentre, y = game.sleighY;
+    resize(() => height = 799);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.nextGapCentre, gap);
+    expect(game.sleighY, closeTo(y, 12));
+    await tester.pumpWidget(const SizedBox());
+  });
 }

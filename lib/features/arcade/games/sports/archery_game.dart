@@ -208,13 +208,20 @@ class _ArcheryPainter extends VBoardPainter {
     if (s._fly == null) {
       if (s._phase == ArcadePhase.playing && s._shot < _ArcheryGameState.arrows) {
         final c = s._aim + s._sway;
-        final sight = Paint()
-          ..color = s._aiming ? AfterHours.magenta : Colors.white.withValues(alpha: .85)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3;
-        canvas.drawCircle(c, 16, sight);
-        for (final d in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) {
-          canvas.drawLine(c + d * 8, c + d * 26, sight);
+        // Green, which no ring is, on a dark edge: seen on every ring.
+        for (final sight in [
+          Paint()
+            ..color = AfterHours.page
+            ..strokeWidth = 7,
+          Paint()
+            ..color = s._aiming ? AfterHours.good : Colors.white
+            ..strokeWidth = 3,
+        ]) {
+          sight.style = PaintingStyle.stroke;
+          canvas.drawCircle(c, 16, sight);
+          for (final d in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) {
+            canvas.drawLine(c + d * 8, c + d * 26, sight);
+          }
         }
       }
     } else {

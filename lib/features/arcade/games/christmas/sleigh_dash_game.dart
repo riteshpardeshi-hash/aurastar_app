@@ -219,8 +219,9 @@ class SleighDashGameState extends State<SleighDashGame> with SingleTickerProvide
         boardKey: const Key('sleigh-dash-board'),
         onSize: (s) {
           final board = VBoard(s);
-          // The board grows once "how to play" is gone: the gaps are laid out again to fit it.
-          if (board.height != _vb.height) _gates.clear();
+          // The board grows once "how to play" is gone: the gaps are laid out again to fit it. Only
+          // before the sleigh moves: an emoji in the message alone changes the height by a pixel.
+          if (_dist == 0 && board.height != _vb.height) _gates.clear();
           _vb = board;
         },
         onDown: (_) => _flapUp(),

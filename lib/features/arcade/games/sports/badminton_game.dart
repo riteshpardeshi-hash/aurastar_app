@@ -229,6 +229,7 @@ class _BadmintonPainter extends VBoardPainter {
       canvas.drawOval(Rect.fromCenter(center: g, width: 14, height: 6), Paint()..color = AfterHours.shadow);
       final at = g - Offset(0, shot.height * .6);
       final low = shot.incoming && shot.progress >= BadmintonShot.smashFrom;
+      if (low) AfterHours.paintGlow(canvas, at, 22, AfterHours.gold, 1);
       canvas.drawCircle(at, 6, Paint()..color = low ? AfterHours.gold : Colors.white);
       final dir = shot.incoming ? -1.0 : 1.0;
       canvas.drawPath(

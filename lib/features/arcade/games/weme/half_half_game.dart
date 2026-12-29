@@ -158,11 +158,16 @@ class _HalfPainter extends CustomPainter {
           const TextStyle(color: AfterHours.silver, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 4.8));
     } else {
       paintWemeChip(canvas, c, r, flavour: WemeFlavour.mirchi);
-      final guide = Paint()
-        ..color = AfterHours.silver.withValues(alpha: .25)
-        ..strokeWidth = 2;
       for (var y = c.dy - r - 10; y < c.dy + r + 10; y += 14) {
-        canvas.drawLine(Offset(c.dx, y), Offset(c.dx, y + 6), guide);
+        // Dark on the chip, light on the dark round it.
+        final onChip = (y + 3 - c.dy).abs() < r * .8;
+        canvas.drawLine(
+          Offset(c.dx, y),
+          Offset(c.dx, y + 6),
+          Paint()
+            ..color = onChip ? const Color(0x991D1A17) : AfterHours.silver.withValues(alpha: .5)
+            ..strokeWidth = 2,
+        );
       }
       if (s._phase == ArcadePhase.playing) {
         final kx = c.dx + s._knife * r;

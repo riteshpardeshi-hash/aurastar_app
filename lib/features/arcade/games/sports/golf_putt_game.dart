@@ -248,8 +248,8 @@ class _GolfPainter extends VBoardPainter {
     for (final b in s._blocks) {
       canvas.drawRRect(RRect.fromRectAndRadius(b, const Radius.circular(10)), Paint()..color = AfterHours.steel);
     }
-    canvas.drawCircle(s._cup, 13, Paint()..color = AfterHours.violet);
-    canvas.drawCircle(s._cup, 11, Paint()..color = AfterHours.page);
+    canvas.drawCircle(s._cup, 11, Paint()..color = AfterHours.violet);
+    canvas.drawCircle(s._cup, 9, Paint()..color = AfterHours.page);
     limb(canvas, s._cup, s._cup - const Offset(0, 46), Colors.white, 2);
     canvas.drawPath(
       Path()

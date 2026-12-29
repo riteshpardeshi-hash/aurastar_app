@@ -1,6 +1,6 @@
 # 053 — The After Hours Look, and Asking Before a Take Is Scored
 
-**Status**: Accepted
+**Status**: Accepted (who wears the look is amended by 054)
 **Date**: 2026-12-29
 
 ## Context

@@ -178,22 +178,22 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
     final accuracy = attempts > 0 ? (_correct / attempts * 100).round() : 0;
 
     return AfterHoursPage(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: Column(
-            children: [
-              _buildNav(),
-              const SizedBox(height: 18),
-              _buildHeader(),
-              const SizedBox(height: 18),
-              _buildStats(),
-              const SizedBox(height: 14),
-              Expanded(child: _buildBoard(accuracy)),
-              const SizedBox(height: 16),
-              if (_phase != _Phase.playing) _buildButton(),
-            ],
-          ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: Column(
+          children: [
+            _buildNav(),
+            const SizedBox(height: 18),
+            _buildHeader(),
+            const SizedBox(height: 18),
+            _buildStats(),
+            const SizedBox(height: 14),
+            Expanded(child: _buildBoard(accuracy)),
+            const SizedBox(height: 16),
+            if (_phase != _Phase.playing) _buildButton(),
+          ],
         ),
+      ),
     );
   }
 

@@ -1,6 +1,6 @@
 # 054 — Every Game but the Christmas Ones Wears After Hours
 
-**Status**: Accepted
+**Status**: Accepted (amends 053)
 **Date**: 2026-12-29
 
 ## Context

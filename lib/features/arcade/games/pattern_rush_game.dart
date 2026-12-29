@@ -305,22 +305,22 @@ class _PatternRushGameState extends State<PatternRushGame> {
   @override
   Widget build(BuildContext context) {
     return AfterHoursPage(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: Column(
-            children: [
-              _buildNav(),
-              const SizedBox(height: 18),
-              _buildHeader(),
-              const SizedBox(height: 20),
-              Expanded(child: _buildContent()),
-              if (_phase == _Phase.intro || _phase == _Phase.result) ...[
-                const SizedBox(height: 16),
-                _buildButton(),
-              ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: Column(
+          children: [
+            _buildNav(),
+            const SizedBox(height: 18),
+            _buildHeader(),
+            const SizedBox(height: 20),
+            Expanded(child: _buildContent()),
+            if (_phase == _Phase.intro || _phase == _Phase.result) ...[
+              const SizedBox(height: 16),
+              _buildButton(),
             ],
-          ),
+          ],
         ),
+      ),
     );
   }
 

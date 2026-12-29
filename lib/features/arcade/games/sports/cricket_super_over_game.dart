@@ -206,7 +206,8 @@ class _CricketPainter extends VBoardPainter {
       final x = w / 2 + s._line * p + s._swing * sin(p * pi);
       final bounce = p < .62 ? -(1 - pow(p / .62 * 2 - 1, 2)) * 40 : -(1 - pow((p - .62) / .38 * 2 - 1, 2)) * 22;
       canvas.drawOval(Rect.fromCenter(center: Offset(x, y + 6), width: 14, height: 6), Paint()..color = AfterHours.shadow);
-      AfterHours.paintBall(canvas, Offset(x, y + bounce), 8);
+      // The pink ball of a night match: the bat and stumps it reaches are silver.
+      canvas.drawCircle(Offset(x, y + bounce), 8, Paint()..color = AfterHours.magenta);
     }
     if (s._ball == _Ball.shot && s._shotPower > 0) {
       final d = min(1.0, s._t) * 520 * s._shotPower;
@@ -214,7 +215,7 @@ class _CricketPainter extends VBoardPainter {
       canvas.drawCircle(
         Offset(w / 2 + sin(s._shotAngle) * d, bat - cos(s._shotAngle) * d - lift),
         7 + lift / 40,
-        Paint()..color = const Color(0xFFD1222A),
+        Paint()..color = AfterHours.magenta,
       );
     }
 
@@ -251,7 +252,7 @@ class _CricketPainter extends VBoardPainter {
             _ => AfterHours.line,
           },
       );
-      if (x != null) sportsLabel(canvas, x == '0' ? '•' : x, c, Colors.white, size: 12);
+      if (x != null) sportsLabel(canvas, x == '0' ? '•' : x, c, x == '6' ? AfterHours.page : Colors.white, size: 12);
     }
     paintFloats(canvas, s._floats);
   }

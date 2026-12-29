@@ -64,7 +64,6 @@ class TrueOrFalseGame extends StatefulWidget {
 }
 
 class _TrueOrFalseGameState extends State<TrueOrFalseGame> with ArcadeClock {
-
   late final Random _rng = widget.random ?? Random();
   ArcadePhase _phase = ArcadePhase.intro;
   String _equation = '7 + 5 = 12';
