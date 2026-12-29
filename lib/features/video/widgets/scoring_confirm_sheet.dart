@@ -117,7 +117,7 @@ class _ScoringSheetState extends State<_ScoringSheet> {
                 foregroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(54),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk'),
               ),
               onPressed: () => Navigator.pop(context, !none),
               child: Text(none ? 'Got it' : 'Yes, score it'),
@@ -128,7 +128,7 @@ class _ScoringSheetState extends State<_ScoringSheet> {
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white70,
                   minimumSize: const Size.fromHeight(48),
-                  textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
                 ),
                 onPressed: () => Navigator.pop(context, false),
                 child: const Text('Not yet'),

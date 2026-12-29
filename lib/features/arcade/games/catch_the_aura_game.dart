@@ -191,7 +191,9 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
   @override
   Widget build(BuildContext context) {
     final still = popReduceMotion(context);
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AfterHours.overlay,
+      child: Scaffold(
       backgroundColor: AfterHours.page,
       body: SafeArea(
         child: Padding(
@@ -295,6 +297,7 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
           ),
         ),
       ),
+    ),
     );
   }
 

@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// "After Hours" (client, 29 Dec 2026): brushed metal lit violet and blue on pure black. Two games
 /// wear it so far ([AfterHours.games]). The art is drawn, not a picture, so it is sharp at any size
@@ -20,6 +21,13 @@ abstract final class AfterHours {
   static const violet = Color(0xFFA24BFF);
   static const blue = Color(0xFF4B74FF);
   static const bad = Color(0xFFFF6577);
+
+  /// Light status bar icons, also when the phone is in light mode.
+  static final overlay = SystemUiOverlayStyle.light.copyWith(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: page,
+    systemNavigationBarIconBrightness: Brightness.light,
+  );
 
   static const title = TextStyle(
     color: ink,

@@ -156,7 +156,9 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame> with SingleTickerPr
     final isPlaying = _phase == _Phase.waiting || _phase == _Phase.ready;
     final canStart = _phase == _Phase.intro || _phase == _Phase.result;
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AfterHours.overlay,
+      child: Scaffold(
       backgroundColor: AfterHours.page,
       body: CustomPaint(
         painter: _FlashPainter(
@@ -243,6 +245,7 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame> with SingleTickerPr
           ),
         ),
       ),
+    ),
     );
   }
 }
