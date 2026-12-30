@@ -33,8 +33,11 @@ class UploadQueueService {
     changes.value++;
   }
 
-  static Future<void> clear() async {
+  /// With [videoPath], only if that take is the saved one: an answer for an earlier take must not
+  /// drop a newer one.
+  static Future<void> clear({String? videoPath}) async {
     final prefs = await SharedPreferences.getInstance();
+    if (videoPath != null && prefs.getString(_keyVideoPath) != videoPath) return;
     await prefs.remove(_keyVideoPath);
     await prefs.remove(_keyChallengId);
     await prefs.remove(_keyChallengeTitle);

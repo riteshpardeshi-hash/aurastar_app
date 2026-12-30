@@ -102,7 +102,7 @@ class _GullyCatchGameState extends State<GullyCatchGame> with SingleTickerProvid
     }
     final f = _finger;
     if (f != null) {
-      final target = Offset(f.dx.clamp(lane.left, lane.right), f.dy.clamp(180.0, _vb.height - 40));
+      final target = Offset(f.dx.clamp(lane.left, lane.right), f.dy.clamp(180.0, max(180.0, _vb.height - 40)));
       final d = target - _me, step = 340 * dt;
       _me = d.distance <= step ? target : _me + d / d.distance * step;
     }
@@ -156,7 +156,7 @@ class _GullyCatchGameState extends State<GullyCatchGame> with SingleTickerProvid
           // place on it, and on their own side.
           final was = _vb.ready ? _vb.height : null;
           _vb = VBoard(s);
-          _me = was == null ? Offset(195, _vb.height - 140) : Offset(_me.dx, (_me.dy * _vb.height / was).clamp(180.0, _vb.height - 40));
+          _me = was == null ? Offset(195, _vb.height - 140) : Offset(_me.dx, (_me.dy * _vb.height / was).clamp(180.0, max(180.0, _vb.height - 40)));
         },
         onDown: _down,
         onMove: _move,

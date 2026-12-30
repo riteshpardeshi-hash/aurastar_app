@@ -399,107 +399,109 @@ class _PatternRushGameState extends State<PatternRushGame> {
 
   Widget _buildPuzzle() {
     final p = _problem!;
-    return Column(
-      children: [
-        // Score + combo row
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
-                decoration: BoxDecoration(color: _surfacePurple, borderRadius: BorderRadius.circular(18), border: Border.all(color: _violet)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('${arcadeAura('pattern-rush', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
-                decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // Sequence box
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: _borderBright)),
-          child: Column(
+    return ShrinkToFit(
+      child: Column(
+        children: [
+          // Score + combo row
+          Row(
             children: [
-              if (_phase == _Phase.feedback)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    _wasCorrect ? 'CLEAN · ${p.ruleLabel}' : (_selected == -1 ? 'TIME · ${p.ruleLabel}' : 'MISSED · ${p.ruleLabel}'),
-                    style: TextStyle(
-                      color: _wasCorrect ? _green : _danger,
-                      fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk',
-                    ),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+                  decoration: BoxDecoration(color: _surfacePurple, borderRadius: BorderRadius.circular(18), border: Border.all(color: _violet)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+                      Text('${arcadeAura('pattern-rush', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    ],
                   ),
                 ),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 10,
-                runSpacing: 6,
-                children: [
-                  ...p.sequence.map((v) => Text('$v  ·', style: const TextStyle(color: _textMuted, fontSize: 22, fontFamily: 'SpaceGrotesk'))),
-                  const Text('?', style: TextStyle(color: _warning, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
-                ],
               ),
-              if (_phase == _Phase.feedback)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text('Answer: ${p.answer}', style: const TextStyle(color: _textMuted, fontSize: 13, fontFamily: 'SpaceGrotesk')),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+                  decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+                      Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    ],
+                  ),
                 ),
+              ),
             ],
           ),
-        ),
-        const SizedBox(height: 16),
+          const SizedBox(height: 16),
 
-        // Options grid
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 2.6,
-          children: p.options.map((opt) {
-            Color bg = _surfaceElevated;
-            Color border = _borderBright;
-            if (_phase == _Phase.feedback) {
-              if (opt == p.answer) { bg = const Color(0xFF0D2B1A); border = _green; }
-              else if (opt == _selected) { bg = const Color(0xFF2B0D10); border = _danger; }
-            }
-            return GestureDetector(
-              key: Key('pattern-option-${p.options.indexOf(opt)}'),
-              onTap: _phase == _Phase.playing ? () => _onAnswer(opt) : null,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
-                alignment: Alignment.center,
-                child: Text('$opt', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5)),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
+          // Sequence box
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: _borderBright)),
+            child: Column(
+              children: [
+                if (_phase == _Phase.feedback)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      _wasCorrect ? 'CLEAN · ${p.ruleLabel}' : (_selected == -1 ? 'TIME · ${p.ruleLabel}' : 'MISSED · ${p.ruleLabel}'),
+                      style: TextStyle(
+                        color: _wasCorrect ? _green : _danger,
+                        fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk',
+                      ),
+                    ),
+                  ),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 6,
+                  children: [
+                    ...p.sequence.map((v) => Text('$v  ·', style: const TextStyle(color: _textMuted, fontSize: 22, fontFamily: 'SpaceGrotesk'))),
+                    const Text('?', style: TextStyle(color: _warning, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+                  ],
+                ),
+                if (_phase == _Phase.feedback)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('Answer: ${p.answer}', style: const TextStyle(color: _textMuted, fontSize: 13, fontFamily: 'SpaceGrotesk')),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Options grid
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 2.6,
+            children: p.options.map((opt) {
+              Color bg = _surfaceElevated;
+              Color border = _borderBright;
+              if (_phase == _Phase.feedback) {
+                if (opt == p.answer) { bg = const Color(0xFF0D2B1A); border = _green; }
+                else if (opt == _selected) { bg = const Color(0xFF2B0D10); border = _danger; }
+              }
+              return GestureDetector(
+                key: Key('pattern-option-${p.options.indexOf(opt)}'),
+                onTap: _phase == _Phase.playing ? () => _onAnswer(opt) : null,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
+                  alignment: Alignment.center,
+                  child: Text('$opt', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5)),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 

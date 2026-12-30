@@ -65,6 +65,9 @@ class ArcadeGameShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A quarter of the screen, ending in the middle of a line: a half line says there is more.
+    final line = MediaQuery.textScalerOf(context).scale(14) * 1.45;
+    final howToHeight = ((MediaQuery.sizeOf(context).height * .25 / line).floor() + .5) * line;
     return AfterHoursPage(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
@@ -101,7 +104,7 @@ class ArcadeGameShell extends StatelessWidget {
               const SizedBox(height: 6),
               // Scrolls when the text is big, so the board keeps its room.
               ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .25),
+                constraints: BoxConstraints(maxHeight: howToHeight),
                 child: SingleChildScrollView(
                   child: Text(
                     howTo,

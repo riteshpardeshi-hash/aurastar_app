@@ -80,6 +80,27 @@ void main() {
     }
   }
 
+  // A 360x640 phone without its bars, through answers, timeouts and the result.
+  for (final id in ['pattern-rush', 'rule-breaker', 'gully-catch', 'target-sum', 'swipe-direction-rush']) {
+    for (final (size, scale) in [(const Size(320, 568), 1.0), (const Size(360, 568), 1.3)]) {
+      testWidgets('$id: a whole run fits at ${size.width.round()}x568, text ${scale}x', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(MaterialApp(home: kArcadeGameScreens[id]!(0, () {}, (_) {})));
+        await start(tester);
+        for (var i = 0; i < 700; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(tester.takeException(), isNull, reason: '${i / 10} s into the run');
+        }
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 2));
+      });
+    }
+  }
+
   // Every frame used to rebuild the whole screen: 42 widgets, 60 times a second.
   for (final id in kArcadeGames.where((g) => g.category == 'Sports' || g.category == 'WeMe').map((g) => g.id)) {
     testWidgets('$id: a frame draws the board, not the whole screen again', (tester) async {

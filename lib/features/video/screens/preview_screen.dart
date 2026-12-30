@@ -285,7 +285,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       final submission = result.submission;
       _unansweredVideoId = null;
 
-      await UploadQueueService.clear();
+      await UploadQueueService.clear(videoPath: widget.videoPath);
       // The uploaded file itself stays un-mirrored (ADR 026), but nothing in
       // the /profile/videos response says so — record it locally, keyed by
       // this video's id, so My Videos / the video detail screen can flip
@@ -391,7 +391,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       }
       // Left before scoring began: it was saved then, and a newer try may own the queue now.
       if (!mounted && stage != 'submission') return;
-      await (alreadyIn ? UploadQueueService.clear() : _saveForLater());
+      await (alreadyIn ? UploadQueueService.clear(videoPath: widget.videoPath) : _saveForLater());
       if (!mounted) return;
       if (alreadyIn) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -406,7 +406,11 @@ class _PreviewScreenState extends State<PreviewScreen> {
       // showing the raw exception string with no auto-retry instead of the
       // friendly "we'll retry automatically" flow.
       final isNetworkError =
-          e is SocketException || e is TimeoutException || e is http.ClientException;
+          e is SocketException ||
+          e is TimeoutException ||
+          e is http.ClientException ||
+          // The lost answer's scoring still runs: its result comes by asking again.
+          '$e'.contains('still being scored');
       setState(() {
         _uploadState = _UploadState.failed;
         _isNetworkError = isNetworkError;

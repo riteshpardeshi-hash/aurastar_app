@@ -452,6 +452,23 @@ class AfterHoursBar extends StatelessWidget {
   );
 }
 
+/// [child] at full width, made smaller when it would be taller than its room (a small phone, big
+/// text), so nothing is cut off and every answer can be tapped.
+class ShrinkToFit extends StatelessWidget {
+  final Alignment alignment;
+  final Widget child;
+  const ShrinkToFit({super.key, this.alignment = Alignment.topCenter, required this.child});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: alignment,
+      child: SizedBox(width: box.maxWidth, child: child),
+    ),
+  );
+}
+
 /// START RUN / PLAY AGAIN. While [visible] is false it keeps its room, so nothing jumps.
 class AfterHoursButton extends StatelessWidget {
   final String label;
