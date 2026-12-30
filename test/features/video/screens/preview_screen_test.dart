@@ -148,8 +148,8 @@ void main() {
   group('a scoring answer', () {
     late List<String> sent;
 
-    // The first answer is lost; [then] are the ones after it.
-    void server(List<http.Response> then) {
+    // The first answer is lost, unless given; [then] are the ones after it.
+    void server(List<http.Response> then, {http.Response? first}) {
       sent = [];
       ApiClient.httpClient = MockClient((request) async {
         if (request.method == 'PUT') {
@@ -164,7 +164,7 @@ void main() {
         }
         if (request.method == 'POST' && request.url.path.endsWith('/submissions')) {
           sent.add((jsonDecode(request.body) as Map)['videoId'] as String);
-          if (sent.length == 1) throw http.ClientException('connection dropped');
+          if (sent.length == 1) return first ?? (throw http.ClientException('connection dropped'));
           return then[sent.length - 2];
         }
         return http.Response('{"status":"fail"}', 404);
@@ -248,6 +248,24 @@ void main() {
       expect(s3PutCalls, 1);
       expect(find.text('This take was already sent. See it in My Videos.'), findsOneWidget);
       expect(await tester.runAsync(UploadQueueService.getPending), isNull);
+      await close(tester);
+    });
+
+    testWidgets('that is a server error is retried with the same upload: the take may have been scored',
+        (tester) async {
+      server([already], first: http.Response('{"status":"error","message":"Something went wrong."}', 500));
+      await open(tester, videoFile.path);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Submit for Aura Score'));
+        await sayYes(tester);
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await tester.pump();
+        await tapAndWait(tester, 'Retry Upload');
+      });
+
+      expect(sent, ['video-1', 'video-1']);
+      expect(presignCalls, 1);
+      expect(find.text('This take was already sent. See it in My Videos.'), findsOneWidget);
       await close(tester);
     });
 

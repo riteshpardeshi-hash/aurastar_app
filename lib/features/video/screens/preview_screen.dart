@@ -382,10 +382,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
       );
       debugPrint('[Upload] failed: $e\n$st');
       final alreadyIn = _unansweredVideoId != null && '$e'.contains('already been submitted');
-      if (stage == 'submission' && e is! String) {
-        _unansweredVideoId = videoId; // no answer: it may have been scored
-      } else if (alreadyIn || '$e'.contains('Invalid video ID')) {
+      if (alreadyIn || '$e'.contains('Invalid video ID')) {
         _unansweredVideoId = null;
+      } else if (stage == 'submission') {
+        // It may have been scored, also when the server answered with an error: a new upload would
+        // use another of the day's tries.
+        _unansweredVideoId = videoId;
       }
       // Left before scoring began: it was saved then, and a newer try may own the queue now.
       if (!mounted && stage != 'submission') return;

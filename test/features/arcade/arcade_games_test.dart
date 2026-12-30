@@ -675,6 +675,19 @@ void main() {
       expect(tester.testTextInput.isVisible, isFalse, reason: 'the keyboard stays away');
     });
 
+    testWidgets('searching hides the sticker card without dropping it, so a sticker won meanwhile still plays', (tester) async {
+      await pumpArcade(tester);
+      final card = tester.element(find.byType(StickerCard));
+      await tester.tap(find.byKey(const Key('arcade-search-open')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('arcade-search')), 'echo');
+      await tester.pumpAndSettle();
+      expect(find.byType(StickerCard), findsNothing);
+      await tester.tap(find.byKey(const Key('arcade-search-clear')));
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(StickerCard)), same(card));
+    });
+
     testWidgets('the tab bar goes back to the shell, on that tab; Play stays', (tester) async {
       final asked = <int>[];
       final sub = MainShellController.instance.onSelect.listen(asked.add);
