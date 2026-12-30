@@ -65,6 +65,7 @@ class CrashReporter {
     StackTrace? stack, {
     String? reason,
   }) async {
+    if (kDebugMode) return; // see init
     try {
       await FirebaseCrashlytics.instance
           .recordError(error, stack, reason: reason);

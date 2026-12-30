@@ -35,5 +35,8 @@ Found in the 2026-10-16 App Store readiness review. It is not an App Review bloc
   one on 2026-10-16, so Firebase Hosting must be redeployed (`firebase deploy --only hosting`).
 - Not verifiable on Linux: the first Codemagic build after merge is the check (open the IPA's
   entitlements with `codesign -d --entitlements :- Runner.app`).
-- Flutter's own link handling is off on both platforms (30 Dec 2026): `app_links` opens our links, and
-  with both on every opened link was also pushed as an unknown route and reported as a crash.
+- Android: Flutter's own link handling is off (30 Dec 2026). `app_links` opens our links, and with both on
+  every opened link was also pushed as an unknown route and reported as a crash.
+- iPhone still has it on. `app_links` 6.4.1 never gets a link that starts the app (it has no scene
+  support), so a link opened with the app closed doesn't reach its screen, on or off. Fix both together
+  (app_links 7, or handing the link over in `SceneDelegate`), with an iPhone to test on.
