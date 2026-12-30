@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -101,7 +102,7 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
     _points += add;
     _hits++;
     _flinch = .18;
-    _floats.add(WemeFloat(add == 3 ? 'POW! +3' : 'JAB +1', at, add == 3 ? const Color(0xFFF59E0B) : Colors.white));
+    _floats.add(WemeFloat(add == 3 ? 'POW! +3' : 'JAB +1', at, add == 3 ? AfterHours.gold : Colors.white));
   }
 
   @override
@@ -114,13 +115,13 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
     if (_endIn != null) {
       _endIn = _endIn! - dt;
       if (_endIn! <= 0) return _finish();
-      setState(() {});
+      refresh();
       return;
     }
     _clock += dt;
     if (_clock >= roundFor) {
       _endIn = .6;
-      _floats.add(WemeFloat('DING DING', Offset(VBoard.width / 2, _vb.height * .2), const Color(0xFFF59E0B)));
+      _floats.add(WemeFloat('DING DING', Offset(VBoard.width / 2, _vb.height * .2), AfterHours.gold));
     }
     if (_dodgeFor > 0 && boxingSlipFades(_state)) {
       _dodgeFor -= dt;
@@ -141,11 +142,11 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
           _stateFor = .16;
           if (boxingSlips(_dodge, _side)) {
             _slips++;
-            _floats.add(WemeFloat('SLIPPED!', Offset(VBoard.width / 2, _vb.height * .55), const Color(0xFF36DCA2)));
+            _floats.add(WemeFloat('SLIPPED!', Offset(VBoard.width / 2, _vb.height * .55), AfterHours.good));
           } else {
             _taken++;
             _hitFlash = .3;
-            _floats.add(WemeFloat(_taken >= health ? 'K.O.' : 'OOF', Offset(VBoard.width / 2, _vb.height * .55), const Color(0xFFFF6577)));
+            _floats.add(WemeFloat(_taken >= health ? 'K.O.' : 'OOF', Offset(VBoard.width / 2, _vb.height * .55), AfterHours.bad));
             if (_taken >= health) _endIn = 1;
           }
         case BoxerState.punch:
@@ -159,7 +160,7 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
           _guard();
       }
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -170,7 +171,6 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
       eyebrow: 'SLIP & HIT',
       howTo:
           'One minute in the ring. When a glove glows he\'s about to throw it: swipe the other way to slip it, and he\'s wide open. Tap to punch: 3 while he\'s open, 1 while he winds up, nothing into his guard. Three punches taken is a K.O.',
-      accent: const Color(0xFFEF4444),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${clockLabel(roundFor - _clock)}  ·  ${'♥' * (health - _taken)}  ·  $score',
@@ -192,13 +192,13 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
 
 class _BoxingPainter extends VBoardPainter {
   final _BoxingGameState s;
-  _BoxingPainter(this.s);
+  _BoxingPainter(this.s) : super(repaint: s.frame);
 
-  static const _red = Color(0xFFDC2626), _blue = Color(0xFF2563EB), _skin = Color(0xFFC68642);
+  static const _red = AfterHours.magenta, _blue = AfterHours.blue, _skin = Color(0xFFA79DBD);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF140A0A));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = AfterHours.page);
     for (var i = 0; i < 3; i++) {
       final y = h * .15 + i * 26;
       canvas.drawLine(
@@ -209,7 +209,7 @@ class _BoxingPainter extends VBoardPainter {
           ..strokeWidth = 4,
       );
     }
-    canvas.drawRect(Rect.fromLTWH(0, h * .62, w, h * .38), Paint()..color = const Color(0xFF1E3A5F));
+    canvas.drawRect(Rect.fromLTWH(0, h * .62, w, h * .38), Paint()..color = const Color(0xFF1D1238));
     final st = s._state;
     final shift = (st == BoxerState.windUp ? s._side * 10.0 : 0) + (s._flinch > 0 ? sin(s._flinch * 60) * 6 : 0);
     final c = Offset(w / 2 + shift, h * .4);
@@ -240,7 +240,7 @@ class _BoxingPainter extends VBoardPainter {
       } else {
         glove = c + Offset(side * 34.0, 46);
       }
-      if (glow) canvas.drawCircle(glove, 46, Paint()..color = const Color(0x66F59E0B));
+      if (glow) canvas.drawCircle(glove, 46, Paint()..color = const Color(0x66FFD98A));
       canvas.drawCircle(glove, st == BoxerState.punch && side == s._side ? 48 : 32, Paint()..color = _red);
       canvas.drawCircle(glove - const Offset(8, 8), 9, Paint()..color = Colors.white24);
     }
@@ -254,9 +254,9 @@ class _BoxingPainter extends VBoardPainter {
     }
     if (s._hitFlash > 0) canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = Color.fromRGBO(255, 40, 40, s._hitFlash));
     if (s._phase == ArcadePhase.playing && st == BoxerState.windUp) {
-      sportsLabel(canvas, s._side > 0 ? '← SWIPE LEFT' : 'SWIPE RIGHT →', Offset(w / 2, h * .62 + 30), const Color(0xFFF59E0B), size: 16);
+      sportsLabel(canvas, s._side > 0 ? '← SWIPE LEFT' : 'SWIPE RIGHT →', Offset(w / 2, h * .62 + 30), AfterHours.gold, size: 16);
     } else if (s._phase == ArcadePhase.playing && st == BoxerState.open) {
-      sportsLabel(canvas, 'HE\'S OPEN · TAP TAP TAP', Offset(w / 2, h * .62 + 30), const Color(0xFF36DCA2), size: 16);
+      sportsLabel(canvas, 'HE\'S OPEN · TAP TAP TAP', Offset(w / 2, h * .62 + 30), AfterHours.good, size: 16);
     }
     paintFloats(canvas, s._floats);
   }

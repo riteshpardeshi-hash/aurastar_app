@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -96,12 +97,12 @@ class _GullyCatchGameState extends State<GullyCatchGame> with SingleTickerProvid
     if (_endIn != null) {
       _endIn = _endIn! - dt;
       if (_endIn! <= 0) return _finish();
-      setState(() {});
+      refresh();
       return;
     }
     final f = _finger;
     if (f != null) {
-      final target = Offset(f.dx.clamp(lane.left, lane.right), f.dy.clamp(180.0, _vb.height - 40));
+      final target = Offset(f.dx.clamp(lane.left, lane.right), f.dy.clamp(180.0, max(180.0, _vb.height - 40)));
       final d = target - _me, step = 340 * dt;
       _me = d.distance <= step ? target : _me + d / d.distance * step;
     }
@@ -120,16 +121,16 @@ class _GullyCatchGameState extends State<GullyCatchGame> with SingleTickerProvid
           _caught++;
           _streak++;
           _best = max(_best, _streak);
-          _floats.add(WemeFloat(_streak >= 3 ? 'SAFE HANDS! +$add' : 'CAUGHT! +$add', b.to - const Offset(0, 40), const Color(0xFF36DCA2)));
+          _floats.add(WemeFloat(_streak >= 3 ? 'SAFE HANDS! +$add' : 'CAUGHT! +$add', b.to - const Offset(0, 40), AfterHours.good));
         } else {
           _dropped++;
           _streak = 0;
-          _floats.add(WemeFloat(_dropped >= drops ? 'INNINGS OVER' : 'DROPPED!', b.to - const Offset(0, 40), const Color(0xFFFF6577)));
+          _floats.add(WemeFloat(_dropped >= drops ? 'INNINGS OVER' : 'DROPPED!', b.to - const Offset(0, 40), AfterHours.bad));
           if (_dropped >= drops) _endIn = 1;
         }
       }
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -140,7 +141,6 @@ class _GullyCatchGameState extends State<GullyCatchGame> with SingleTickerProvid
       eyebrow: 'CATCH',
       howTo:
           'The batter keeps skying it down the gully. Drag your fielder onto the ball\'s shadow before it lands. A catch is 10, plus 2 for every catch in a row; three drops and the innings is over.',
-      accent: const Color(0xFF14B8A6),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${'♥' * (drops - _dropped)}${'·' * _dropped}  ·  $score',
@@ -156,7 +156,7 @@ class _GullyCatchGameState extends State<GullyCatchGame> with SingleTickerProvid
           // place on it, and on their own side.
           final was = _vb.ready ? _vb.height : null;
           _vb = VBoard(s);
-          _me = was == null ? Offset(195, _vb.height - 140) : Offset(_me.dx, (_me.dy * _vb.height / was).clamp(180.0, _vb.height - 40));
+          _me = was == null ? Offset(195, _vb.height - 140) : Offset(_me.dx, (_me.dy * _vb.height / was).clamp(180.0, max(180.0, _vb.height - 40)));
         },
         onDown: _down,
         onMove: _move,
@@ -169,14 +169,14 @@ class _GullyCatchGameState extends State<GullyCatchGame> with SingleTickerProvid
 
 class _GullyPainter extends VBoardPainter {
   final _GullyCatchGameState s;
-  _GullyPainter(this.s);
+  _GullyPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
     const l = _GullyCatchGameState.lane;
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF3F3F46));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = AfterHours.page);
     // Houses down both sides of the lane.
-    const walls = [Color(0xFFF472B6), Color(0xFFFBBF24), Color(0xFF60A5FA), Color(0xFFA3E635), Color(0xFFFB923C)];
+    const walls = [Color(0xFF3E2166), Color(0xFF2A1A4A), Color(0xFF1F2A5C), Color(0xFF4A2054), Color(0xFF241640)];
     for (var i = 0; i * 120.0 < h; i++) {
       final y = i * 120.0;
       canvas.drawRect(Rect.fromLTWH(0, y, l.left - 6, 114), Paint()..color = walls[i % walls.length].withValues(alpha: .55));
@@ -184,32 +184,32 @@ class _GullyPainter extends VBoardPainter {
         Rect.fromLTWH(l.right + 6, y + 40, w - l.right - 6, 114),
         Paint()..color = walls[(i + 2) % walls.length].withValues(alpha: .55),
       );
-      canvas.drawRect(Rect.fromLTWH(8, y + 30, 18, 18), Paint()..color = const Color(0xFF1E293B));
-      canvas.drawRect(Rect.fromLTWH(w - 26, y + 70, 18, 18), Paint()..color = const Color(0xFF1E293B));
+      canvas.drawRect(Rect.fromLTWH(8, y + 30, 18, 18), Paint()..color = const Color(0x99B79CFF));
+      canvas.drawRect(Rect.fromLTWH(w - 26, y + 70, 18, 18), Paint()..color = const Color(0x99B79CFF));
     }
-    canvas.drawRect(Rect.fromLTRB(l.left, 0, l.right, h), Paint()..color = const Color(0xFF78716C));
-    canvas.drawRect(Rect.fromLTWH(w / 2 - 30, 70, 60, 120), Paint()..color = const Color(0xFFA8A29E));
+    canvas.drawRect(Rect.fromLTRB(l.left, 0, l.right, h), Paint()..color = const Color(0xFF14101F));
+    canvas.drawRect(Rect.fromLTWH(w / 2 - 30, 70, 60, 120), Paint()..color = const Color(0xFF3B3252));
     // Stumps (a crate) and the batter.
-    canvas.drawRect(Rect.fromLTWH(w / 2 - 14, 56, 28, 14), Paint()..color = const Color(0xFF92400E));
+    canvas.drawRect(Rect.fromLTWH(w / 2 - 14, 56, 28, 14), Paint()..color = AfterHours.silver);
     final bat = s._bat;
-    canvas.drawCircle(bat, 12, Paint()..color = const Color(0xFF7C3AED));
-    canvas.drawCircle(bat - const Offset(0, 2), 6, Paint()..color = const Color(0xFFC68642));
+    canvas.drawCircle(bat, 12, Paint()..color = AfterHours.blue);
+    canvas.drawCircle(bat - const Offset(0, 2), 6, Paint()..color = AfterHours.silver);
     final swing = s._swing > 0 ? -1.4 + (.25 - s._swing) * 10 : .6;
-    limb(canvas, bat + const Offset(8, 4), bat + Offset(8 + cos(swing) * 30, 4 + sin(swing) * 30), const Color(0xFFFDE68A), 6);
+    limb(canvas, bat + const Offset(8, 4), bat + Offset(8 + cos(swing) * 30, 4 + sin(swing) * 30), AfterHours.silver, 6);
     final b = s._ball;
     if (b != null) {
       final shadow = 8 + b.progress * 12;
-      canvas.drawCircle(b.to, _GullyCatchGameState.reach, Paint()..color = Colors.white.withValues(alpha: .08 + b.progress * .12));
-      canvas.drawOval(Rect.fromCenter(center: b.ground, width: shadow, height: shadow * .5), Paint()..color = Colors.black38);
+      canvas.drawCircle(b.to, _GullyCatchGameState.reach, Paint()..color = AfterHours.violet.withValues(alpha: .3 + b.progress * .25));
+      canvas.drawOval(Rect.fromCenter(center: b.ground, width: shadow, height: shadow * .5), Paint()..color = AfterHours.shadow);
     }
     canvas.drawCircle(s._me + const Offset(0, 3), 17, Paint()..color = Colors.black26);
-    canvas.drawCircle(s._me, 16, Paint()..color = const Color(0xFF14B8A6));
-    canvas.drawCircle(s._me, 7, Paint()..color = const Color(0xFFC68642));
-    limb(canvas, s._me + const Offset(-10, -10), s._me + const Offset(-18, -22), const Color(0xFFC68642), 4);
-    limb(canvas, s._me + const Offset(10, -10), s._me + const Offset(18, -22), const Color(0xFFC68642), 4);
+    canvas.drawCircle(s._me, 16, Paint()..color = AfterHours.magenta);
+    canvas.drawCircle(s._me, 7, Paint()..color = AfterHours.silver);
+    limb(canvas, s._me + const Offset(-10, -10), s._me + const Offset(-18, -22), AfterHours.silver, 4);
+    limb(canvas, s._me + const Offset(10, -10), s._me + const Offset(18, -22), AfterHours.silver, 4);
     if (b != null) {
       final at = b.ground - Offset(0, b.height);
-      canvas.drawCircle(at, 6 + b.height / 60, Paint()..color = const Color(0xFFEF4444));
+      AfterHours.paintBall(canvas, at, 6 + b.height / 60);
     }
     if (s._phase == ArcadePhase.playing && s._caught == 0 && s._dropped == 0) {
       sportsLabel(canvas, 'drag onto the shadow · catch it', Offset(w / 2, h - 40), Colors.white);

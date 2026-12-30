@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -90,17 +91,17 @@ class _GoalkeeperGameState extends State<GoalkeeperGame> with SingleTickerProvid
         if ((s.toX - _keeperX).abs() < reach) {
           _saves++;
           _points += 5;
-          _floats.add(WemeFloat('SAVE! +5', at, const Color(0xFF36DCA2)));
+          _floats.add(WemeFloat('SAVE! +5', at, AfterHours.good));
         } else {
           _conceded++;
           _points = max(0, _points - 3);
-          _floats.add(WemeFloat('GOAL −3', at, const Color(0xFFFF6577)));
+          _floats.add(WemeFloat('GOAL −3', at, AfterHours.bad));
         }
       }
     }
     _shots.removeWhere((s) => s.t > 1.15);
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -111,7 +112,6 @@ class _GoalkeeperGameState extends State<GoalkeeperGame> with SingleTickerProvid
       eyebrow: 'REFLEX',
       howTo:
           '40 seconds in goal. Drag left and right to get your gloves to each shot. A save is +5, a goal costs 3. The shots get faster and curl later as you go.',
-      accent: const Color(0xFFF107A3),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${clockLabel(_left)}  ·  $score',
@@ -133,7 +133,7 @@ class _GoalkeeperGameState extends State<GoalkeeperGame> with SingleTickerProvid
 
 class _KeeperPainter extends VBoardPainter {
   final _GoalkeeperGameState s;
-  _KeeperPainter(this.s);
+  _KeeperPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
@@ -145,7 +145,7 @@ class _KeeperPainter extends VBoardPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: const [Color(0xFF0B1A3A), Color(0xFF14305E), Color(0xFF2F8F3A), Color(0xFF1F6B2A)],
+          colors: AfterHours.field,
           stops: [0, (top - 30) / h, (top - 30) / h + .001, 1],
         ).createShader(all),
     );
@@ -154,8 +154,8 @@ class _KeeperPainter extends VBoardPainter {
     }
     for (var i = 0; i < 3; i++) {
       final x = w * (.25 + i * .25);
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 10, top - 26, 20, 26), const Radius.circular(6)), Paint()..color = const Color(0xFF06B6D4));
-      canvas.drawCircle(Offset(x, top - 34), 7, Paint()..color = const Color(0xFFFFD8B0));
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 10, top - 26, 20, 26), const Radius.circular(6)), Paint()..color = AfterHours.blue);
+      canvas.drawCircle(Offset(x, top - 34), 7, Paint()..color = AfterHours.silver);
     }
     const gl = _GoalkeeperGameState.goalLeft, gw = _GoalkeeperGameState.goalWidth;
     canvas.drawRect(Rect.fromLTWH(gl, line + 10, gw, 70), Paint()..color = Colors.white.withValues(alpha: .12));
@@ -168,23 +168,23 @@ class _KeeperPainter extends VBoardPainter {
       final x = shot.fromX + (shot.toX - shot.fromX) * p + sin(p * pi) * shot.curl;
       final y = top + (line - top) * p;
       final k = .5 + p * .7;
-      canvas.drawOval(Rect.fromCenter(center: Offset(x, y + 14 * k), width: 20 * k, height: 8 * k), Paint()..color = Colors.black26);
+      canvas.drawOval(Rect.fromCenter(center: Offset(x, y + 14 * k), width: 20 * k, height: 8 * k), Paint()..color = AfterHours.shadow);
       canvas.save();
       canvas.translate(x, y - sin(p * pi) * 30);
       canvas.scale(k);
-      canvas.drawCircle(Offset.zero, 14, Paint()..color = Colors.white);
-      canvas.drawCircle(Offset.zero, 4, Paint()..color = const Color(0xFF111111));
+      AfterHours.paintBall(canvas, Offset.zero, 14);
+      canvas.drawCircle(Offset.zero, 4, Paint()..color = AfterHours.gun);
       canvas.restore();
     }
 
     canvas.save();
     canvas.translate(s._keeperX, line);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-20, -56, 40, 50), const Radius.circular(12)), Paint()..color = const Color(0xFFF107A3));
-    canvas.drawCircle(const Offset(0, -66), 11, Paint()..color = const Color(0xFFFFD8B0));
-    limb(canvas, const Offset(-18, -46), const Offset(-46, -36), const Color(0xFFF107A3), 9);
-    limb(canvas, const Offset(18, -46), const Offset(46, -36), const Color(0xFFF107A3), 9);
-    canvas.drawCircle(const Offset(-50, -35), 9, Paint()..color = const Color(0xFF22C55E));
-    canvas.drawCircle(const Offset(50, -35), 9, Paint()..color = const Color(0xFF22C55E));
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-20, -56, 40, 50), const Radius.circular(12)), Paint()..color = AfterHours.magenta);
+    canvas.drawCircle(const Offset(0, -66), 11, Paint()..color = AfterHours.silver);
+    limb(canvas, const Offset(-18, -46), const Offset(-46, -36), AfterHours.magenta, 9);
+    limb(canvas, const Offset(18, -46), const Offset(46, -36), AfterHours.magenta, 9);
+    canvas.drawCircle(const Offset(-50, -35), 9, Paint()..color = AfterHours.ice);
+    canvas.drawCircle(const Offset(50, -35), 9, Paint()..color = AfterHours.ice);
     canvas.restore();
     if (s._phase == ArcadePhase.playing) sportsLabel(canvas, 'drag to move', Offset(w / 2, h - 30), Colors.white70);
     paintFloats(canvas, s._floats);

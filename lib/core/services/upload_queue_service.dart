@@ -1,34 +1,49 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 
 /// Persists a single pending video upload across app restarts.
 /// Only one pending upload is tracked at a time — the most recent failed one.
 class UploadQueueService {
+  /// Goes up when a take is saved or cleared, so Home's banner follows.
+  static final ValueNotifier<int> changes = ValueNotifier(0);
+
   static const _keyVideoPath      = 'uq_video_path';
   static const _keyChallengId     = 'uq_challenge_id';
   static const _keyChallengeTitle = 'uq_challenge_title';
   static const _keyMirrored       = 'uq_mirrored';
+  static const _keyVideoId        = 'uq_video_id';
 
   static Future<void> save({
     required String videoPath,
     required String challengeId,
     required String challengeTitle,
     bool mirrored = false,
+    String? videoId,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyVideoPath,      videoPath);
     await prefs.setString(_keyChallengId,     challengeId);
     await prefs.setString(_keyChallengeTitle, challengeTitle);
     await prefs.setBool(_keyMirrored,         mirrored);
+    videoId == null
+        ? await prefs.remove(_keyVideoId)
+        : await prefs.setString(_keyVideoId,  videoId);
+    changes.value++;
   }
 
-  static Future<void> clear() async {
+  /// With [videoPath], only if that take is the saved one: an answer for an earlier take must not
+  /// drop a newer one.
+  static Future<void> clear({String? videoPath}) async {
     final prefs = await SharedPreferences.getInstance();
+    if (videoPath != null && prefs.getString(_keyVideoPath) != videoPath) return;
     await prefs.remove(_keyVideoPath);
     await prefs.remove(_keyChallengId);
     await prefs.remove(_keyChallengeTitle);
     await prefs.remove(_keyMirrored);
+    await prefs.remove(_keyVideoId);
+    changes.value++;
   }
 
   /// Returns null if nothing is queued or the file no longer exists on disk.
@@ -50,6 +65,7 @@ class UploadQueueService {
       challengeId:    challengeId,
       challengeTitle: challengeTitle,
       mirrored:       prefs.getBool(_keyMirrored) ?? false,
+      videoId:        prefs.getString(_keyVideoId),
     );
   }
 
@@ -96,10 +112,15 @@ class PendingUpload {
   /// a platform that records the front camera un-mirrored). See ADR 026.
   final bool mirrored;
 
+  /// The finished upload that was sent for scoring but never answered (ADR 053); null when the
+  /// take still has to be uploaded.
+  final String? videoId;
+
   const PendingUpload({
     required this.videoPath,
     required this.challengeId,
     required this.challengeTitle,
     this.mirrored = false,
+    this.videoId,
   });
 }

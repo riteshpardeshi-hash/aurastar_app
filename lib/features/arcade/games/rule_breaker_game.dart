@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../after_hours/after_hours.dart';
 import '../arcade_scoring.dart';
 
 // ── Data model ────────────────────────────────────────────────────────────────
@@ -181,16 +182,15 @@ class RuleBreakerGame extends StatefulWidget {
 class _RuleBreakerGameState extends State<RuleBreakerGame> {
   static const _kRounds = 10;
   static const _kRoundSeconds = 10;
-  static const _bg = Color(0xFF070B18);
-  static const _surface = Color(0xFF0F1629);
-  static const _surfaceElevated = Color(0xFF18203A);
-  static const _surfacePurple = Color(0xFF1A0D38);
-  static const _borderBright = Color(0xFF3A4870);
-  static const _text = Color(0xFFF7F8FF);
-  static const _textMuted = Color(0xFF9CA8C7);
-  static const _violet = Color(0xFF8C6CFF);
-  static const _danger = Color(0xFFFF6577);
-  static const _green = Color(0xFF36DCA2);
+  static const _surface = Color(0xFF120E1C);
+  static const _surfaceElevated = Color(0xFF1D1730);
+  static const _surfacePurple = Color(0xFF24123F);
+  static const _borderBright = Color(0xFF3A3152);
+  static const _text = AfterHours.ink;
+  static const _textMuted = AfterHours.mute;
+  static const _violet = AfterHours.violet;
+  static const _danger = AfterHours.bad;
+  static const _green = AfterHours.good;
 
   _Phase _phase = _Phase.intro;
   int _round = 0;
@@ -276,44 +276,30 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 16, 22, 22),
-          child: Column(
-            children: [
-              _buildNav(),
-              const SizedBox(height: 18),
-              _buildHeader(),
-              const SizedBox(height: 20),
-              Expanded(child: _buildContent()),
-              if (_phase == _Phase.intro || _phase == _Phase.result) ...[
-                const SizedBox(height: 16),
-                _buildButton(),
-              ],
+    return AfterHoursPage(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: Column(
+          children: [
+            _buildNav(),
+            const SizedBox(height: 18),
+            _buildHeader(),
+            const SizedBox(height: 20),
+            Expanded(child: _buildContent()),
+            if (_phase == _Phase.intro || _phase == _Phase.result) ...[
+              const SizedBox(height: 16),
+              _buildButton(),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildNav() => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      GestureDetector(
-        onTap: widget.onBack,
-        child: const Text('‹ ARCADE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
-      ),
-      if (_phase == _Phase.playing || _phase == _Phase.feedback)
-        Text('ROUND ${_round + 1} / $_kRounds', style: const TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(border: Border.all(color: _borderBright), borderRadius: BorderRadius.circular(13)),
-        child: Text('BEST ${widget.bestScore}', style: const TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'SpaceGrotesk')),
-      ),
-    ],
+  Widget _buildNav() => AfterHoursBar(
+    status: _phase == _Phase.playing || _phase == _Phase.feedback ? 'ROUND ${_round + 1} / $_kRounds' : 'IQ',
+    bestScore: widget.bestScore,
+    onBack: widget.onBack,
   );
 
   Widget _buildHeader() => Row(
@@ -323,9 +309,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('IQ', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-            const SizedBox(height: 6),
-            const Text('Rule Breaker', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+            const Text('Rule Breaker', style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
             const SizedBox(height: 5),
             const Text('Find the one that breaks the rule.', style: TextStyle(color: _textMuted, fontSize: 13, fontFamily: 'SpaceGrotesk')),
           ],
@@ -339,7 +323,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
           decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(17), border: Border.all(color: _borderBright)),
           child: Column(
             children: [
-              Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5)),
+              Text('$_timeLeft', style: const TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5)),
               const Text('SEC', style: TextStyle(color: _textMuted, fontSize: 8, fontWeight: FontWeight.w700, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
             ],
           ),
@@ -355,17 +339,16 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
     return _buildGame();
   }
 
-  Widget _buildIntro() => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Container(
+  Widget _buildIntro() => Center(
+    child: SingleChildScrollView(
+      child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: _borderBright)),
         child: Column(
           children: [
             const Text('HOW TO PLAY', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 12),
-            const Text('One of these doesn\'t belong', style: TextStyle(color: _text, fontSize: 24, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+            const Text('One of these doesn\'t belong', style: TextStyle(color: _text, fontSize: 24, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
             const SizedBox(height: 10),
             const Text(
               'Five numbers appear. Four of them share a hidden rule. One breaks it. Tap the outsider before time runs out. Speed earns bonus points.',
@@ -382,115 +365,117 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: v == 7 ? _danger : _borderBright),
                 ),
-                child: Text('$v', style: TextStyle(color: v == 7 ? _danger : _textMuted, fontSize: 18, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 4)),
+                child: Text('$v', style: TextStyle(color: v == 7 ? _danger : _textMuted, fontSize: 18, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 4)),
               )).toList(),
             ),
           ],
         ),
       ),
-    ],
+    ),
   );
 
   Widget _buildGame() {
     final c = _challenge!;
     final isFeedback = _phase == _Phase.feedback;
 
-    return Column(
-      children: [
-        // Stats row
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
-                decoration: BoxDecoration(color: _surfacePurple, borderRadius: BorderRadius.circular(18), border: Border.all(color: _violet)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('${arcadeAura('rule-breaker', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
-                  ],
+    return ShrinkToFit(
+      child: Column(
+        children: [
+          // Stats row
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+                  decoration: BoxDecoration(color: _surfacePurple, borderRadius: BorderRadius.circular(18), border: Border.all(color: _violet)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+                      Text('${arcadeAura('rule-breaker', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
-                decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 7)),
-                  ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+                  decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+                      Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        // Instruction
-        if (isFeedback)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              _wasCorrect ? 'RULE BROKEN' : (_tapped == -1 ? 'TIME FADED' : 'WRONG OUTSIDER'),
-              style: TextStyle(color: _wasCorrect ? _green : _danger, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk'),
-            ),
-          )
-        else
-          const Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: Text('TAP THE ONE THAT DOESN\'T BELONG', style: TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
+            ],
           ),
+          const SizedBox(height: 20),
 
-        // Value cards
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.center,
-          children: List.generate(c.values.length, (i) {
-            final v = c.values[i];
-            final isBreaker = i == c.breakerIndex;
-            final isTapped = _tapped == i;
-
-            Color bg = _surfaceElevated;
-            Color border = _borderBright;
-            Color textColor = _text;
-
-            if (isFeedback) {
-              if (isBreaker) { bg = const Color(0xFF0D2B1A); border = _green; textColor = _green; }
-              else if (isTapped) { bg = const Color(0xFF2B0D10); border = _danger; textColor = _danger; }
-            }
-
-            return GestureDetector(
-              key: Key('rule-option-$i'),
-              onTap: _phase == _Phase.playing ? () => _onTap(i) : null,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 90,
-                height: 80,
-                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: border, width: 2)),
-                alignment: Alignment.center,
-                child: Text('$v', style: TextStyle(color: textColor, fontSize: 26, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+          // Instruction
+          if (isFeedback)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                _wasCorrect ? 'RULE BROKEN' : (_tapped == -1 ? 'TIME FADED' : 'WRONG OUTSIDER'),
+                style: TextStyle(color: _wasCorrect ? _green : _danger, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk'),
               ),
-            );
-          }),
-        ),
-        const SizedBox(height: 16),
+            )
+          else
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text('TAP THE ONE THAT DOESN\'T BELONG', style: TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
+            ),
 
-        // Rule label (shown after answer)
-        if (isFeedback)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright)),
-            child: Text(c.ruleLabel, textAlign: TextAlign.center,
-              style: const TextStyle(color: _textMuted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
+          // Value cards
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.center,
+            children: List.generate(c.values.length, (i) {
+              final v = c.values[i];
+              final isBreaker = i == c.breakerIndex;
+              final isTapped = _tapped == i;
+
+              Color bg = _surfaceElevated;
+              Color border = _borderBright;
+              Color textColor = _text;
+
+              if (isFeedback) {
+                if (isBreaker) { bg = const Color(0xFF0D2B1A); border = _green; textColor = _green; }
+                else if (isTapped) { bg = const Color(0xFF2B0D10); border = _danger; textColor = _danger; }
+              }
+
+              return GestureDetector(
+                key: Key('rule-option-$i'),
+                onTap: _phase == _Phase.playing ? () => _onTap(i) : null,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 90,
+                  height: 80,
+                  decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: border, width: 2)),
+                  alignment: Alignment.center,
+                  child: Text('$v', style: TextStyle(color: textColor, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+                ),
+              );
+            }),
           ),
-      ],
+          const SizedBox(height: 16),
+
+          // Rule label (shown after answer)
+          if (isFeedback)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright)),
+              child: Text(c.ruleLabel, textAlign: TextAlign.center,
+                style: const TextStyle(color: _textMuted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
+            ),
+        ],
+      ),
     );
   }
 
@@ -505,7 +490,7 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
           children: [
             const Text('BREAKER RUN COMPLETE', style: TextStyle(color: _danger, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
             const SizedBox(height: 8),
-            Text('${arcadeAura('rule-breaker', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+            Text('${arcadeAura('rule-breaker', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 12)),
             const SizedBox(height: 6),
             Text('$_correct / $_kRounds broken', style: const TextStyle(color: _textMuted, fontSize: 15, fontFamily: 'SpaceGrotesk')),
           ],
@@ -514,17 +499,5 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
     ],
   );
 
-  Widget _buildButton() => GestureDetector(
-    onTap: _start,
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 18),
-      decoration: BoxDecoration(color: _surfacePurple, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright, width: 2)),
-      child: Text(
-        _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk'),
-      ),
-    ),
-  );
+  Widget _buildButton() => AfterHoursButton(label: _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN', visible: true, onTap: _start);
 }

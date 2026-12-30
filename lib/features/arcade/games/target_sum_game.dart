@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../after_hours/after_hours.dart';
 import '../widgets/arcade_game_shell.dart';
 import '../arcade_scoring.dart';
 
@@ -31,7 +32,7 @@ class TargetSumGame extends StatefulWidget {
 }
 
 class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
-  static const _accent = Color(0xFFFF6577);
+  static const _accent = AfterHours.gold;
 
   late final Random _rng = widget.random ?? Random();
   ArcadePhase _phase = ArcadePhase.intro;
@@ -108,7 +109,6 @@ class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
       title: 'Target Sum',
       eyebrow: 'MATHS',
       howTo: 'Tap the two numbers that add up to the target. +15 a pair, −5 a wrong one. Forty seconds.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: '$clockLabel  ·  ${arcadeAura('target-sum', _score)}',
@@ -117,64 +117,67 @@ class _TargetSumGameState extends State<TargetSumGame> with ArcadeClock {
       resultLine: '$_pairs pairs, $_wrong wrong',
       onBack: widget.onBack,
       onStart: _start,
-      board: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            'TARGET',
-            style: TextStyle(
-              color: ArcadeColors.muted,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.6,
-              fontFamily: 'SpaceGrotesk',
+      board: ShrinkToFit(
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'TARGET',
+              style: TextStyle(
+                color: ArcadeColors.muted,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.6,
+                fontFamily: 'SpaceGrotesk',
+              ),
             ),
-          ),
-          Text(
-            '$_target',
-            key: const Key('target-sum-target'),
-            style: const TextStyle(
-              color: _accent,
-              fontSize: 56,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'ClashDisplay', wordSpacing: 12.3,
+            Text(
+              '$_target',
+              key: const Key('target-sum-target'),
+              style: const TextStyle(
+                color: _accent,
+                fontSize: 56,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'ClashDisplay', wordSpacing: 12.3,
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.4,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              for (var i = 0; i < _numbers.length; i++)
-                GestureDetector(
-                  key: Key('target-sum-$i'),
-                  onTapDown: (_) => _tap(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 100),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _first == i ? ArcadeColors.text : ArcadeColors.surfaceHigh,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: ArcadeColors.border),
-                    ),
-                    child: Text(
-                      playing || _phase == ArcadePhase.result ? '${_numbers[i]}' : '?',
-                      style: TextStyle(
-                        color: _first == i ? ArcadeColors.bg : ArcadeColors.text,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'SpaceGrotesk',
+            const SizedBox(height: 18),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.4,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                for (var i = 0; i < _numbers.length; i++)
+                  GestureDetector(
+                    key: Key('target-sum-$i'),
+                    onTapDown: (_) => _tap(i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 100),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: _first == i ? ArcadeColors.text : ArcadeColors.surfaceHigh,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: ArcadeColors.border),
+                      ),
+                      child: Text(
+                        playing || _phase == ArcadePhase.result ? '${_numbers[i]}' : '?',
+                        style: TextStyle(
+                          color: _first == i ? ArcadeColors.bg : ArcadeColors.text,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'SpaceGrotesk',
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../after_hours/after_hours.dart';
 import '../widgets/arcade_game_shell.dart';
 import '../arcade_scoring.dart';
 
@@ -21,7 +22,7 @@ class DotCountGame extends StatefulWidget {
 }
 
 class _DotCountGameState extends State<DotCountGame> {
-  static const _accent = Color(0xFF2EE6D6);
+  static const _accent = AfterHours.ice;
   static const _rounds = 10;
 
   late final Random _rng = widget.random ?? Random();
@@ -128,7 +129,6 @@ class _DotCountGameState extends State<DotCountGame> {
       eyebrow: 'ESTIMATE',
       howTo:
           'Dots flash for a moment. Pick how many you saw. Faster answers score more; a wrong one costs 50. Ten rounds.',
-      accent: _accent,
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'ROUND $_round / $_rounds',

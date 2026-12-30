@@ -1,15 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../core/config/api_config.dart';
 import '../../../core/services/api_client.dart';
+import '../after_hours/after_hours.dart';
 import '../arcade_scoring.dart';
 import '../pop/arcade_toast.dart';
-import '../pop/pop_palette.dart';
-import '../pop/pop_widgets.dart';
 import '../widgets/game_card.dart';
 import 'brand_game_page.dart';
 
@@ -208,95 +206,52 @@ class _BrandGameScreenState extends State<BrandGameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pal = PopPalette.of(context);
-    final label = TextStyle(
-      color: pal.mute,
-      fontSize: 11,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 1.4,
-      fontFamily: 'SpaceGrotesk',
-    );
     final covered = _phase == _Phase.loading || _phase == _Phase.failed;
     return PopScope(
       canPop: !_running || _leaving,
       onPopInvokedWithResult: (popped, _) {
         if (!popped) _warnBeforeLeaving();
       },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: pal.overlay,
-        child: Scaffold(
-          backgroundColor: pal.page,
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Row(
-                      children: [
-                        Semantics(
-                          button: true,
-                          child: GestureDetector(
-                            key: const Key('arcade-back'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: widget.onBack,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              child: Text('BACK', style: label),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            widget.game.eyebrow,
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: label.copyWith(color: pal.ink, letterSpacing: .4),
-                          ),
-                        ),
-                        Text('BEST ${widget.bestScore}', style: label),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(28),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          ExcludeSemantics(excluding: covered, child: WebViewWidget(controller: _web)),
-                          if (covered) ColoredBox(color: pal.panel, child: _cover(pal)),
-                          if (_phase == _Phase.over)
-                            Positioned(
-                              left: 20,
-                              right: 20,
-                              bottom: 20,
-                              child: _button('brand-game-again', 'PLAY AGAIN', _start),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+      child: AfterHoursPage(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: AfterHoursBar(status: widget.game.eyebrow, bestScore: widget.bestScore, onBack: widget.onBack),
               ),
-            ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ExcludeSemantics(excluding: covered, child: WebViewWidget(controller: _web)),
+                      if (covered) ColoredBox(color: AfterHours.panel, child: _cover()),
+                      if (_phase == _Phase.over)
+                        Positioned(
+                          left: 20,
+                          right: 20,
+                          bottom: 20,
+                          child: _button('brand-game-again', 'PLAY AGAIN', _start),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _button(String key, String text, VoidCallback onTap) => PopButton(
-    key: Key(key),
-    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 15),
-    radius: 18,
-    onTap: onTap,
-    child: Text(text, style: const TextStyle(color: PopPalette.yellowInk, fontSize: 16)),
-  );
+  Widget _button(String key, String text, VoidCallback onTap) =>
+      AfterHoursButton(key: Key(key), label: text, visible: true, onTap: onTap);
 
-  Widget _cover(PopPalette pal) {
+  Widget _cover() {
     final failed = _phase == _Phase.failed;
     final gone = _problem == _Problem.gone;
     return Center(
@@ -307,26 +262,19 @@ class _BrandGameScreenState extends State<BrandGameScreen> {
             if (failed)
               ExcludeSemantics(child: Text(_problem.emoji, style: const TextStyle(fontSize: 52)))
             else
-              const CircularProgressIndicator(color: PopPalette.purple),
+              const CircularProgressIndicator(color: AfterHours.violet),
             const SizedBox(height: 18),
             Text(
               failed ? _problem.title : widget.game.title,
               key: Key(failed ? 'brand-game-${_problem.name}' : 'brand-game-loading'),
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: pal.ink,
-                fontSize: 24,
-                height: 1.1,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'ClashDisplay',
-                wordSpacing: 5,
-              ),
+              style: AfterHours.title.copyWith(fontSize: 24, height: 1.1),
             ),
             const SizedBox(height: 8),
             Text(
               failed ? _problem.detail : 'Loading your game…',
               textAlign: TextAlign.center,
-              style: TextStyle(color: pal.mute, fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
+              style: const TextStyle(color: AfterHours.mute, fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w600, fontFamily: 'SpaceGrotesk'),
             ),
             if (failed) ...[
               const SizedBox(height: 22),

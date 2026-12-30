@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import '../../widgets/arcade_demo.dart';
@@ -52,7 +53,7 @@ class _Boost {
 class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProviderStateMixin, WemeTicker {
   static const id = 'car-racing';
   static const lanes = CarRacingLanes.centres;
-  static const _colours = [Color(0xFFF59E0B), Color(0xFF22C55E), Color(0xFF06B6D4), Color(0xFFE11D48), Color(0xFFEEEEEE)];
+  static const _colours = [AfterHours.gold, AfterHours.good, AfterHours.blue, AfterHours.bad, AfterHours.silver];
 
   late final Random _rng = widget.random ?? Random();
   ArcadePhase _phase = ArcadePhase.intro;
@@ -110,7 +111,7 @@ class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProvider
     if (_crashed) {
       _crashFor += dt;
       if (_crashFor > 1) return _finish();
-      setState(() {});
+      refresh();
       return;
     }
     _speed = min(900, _speed + 12 * dt);
@@ -131,7 +132,7 @@ class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProvider
       c.y += _speed * (1 - c.pace) * dt;
       if ((lanes[c.lane] - _x).abs() < 40 && (c.y - y).abs() < 70) {
         _crashed = true;
-        _floats.add(WemeFloat('CRASH!', Offset(_x, y - 80), const Color(0xFFFF6577)));
+        _floats.add(WemeFloat('CRASH!', Offset(_x, y - 80), AfterHours.bad));
       }
     }
     for (final b in _pickups) {
@@ -140,13 +141,13 @@ class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProvider
     _pickups.removeWhere((b) {
       if ((lanes[b.lane] - _x).abs() < 40 && (b.y - y).abs() < 50) {
         _boosts++;
-        _floats.add(WemeFloat('+20 ⚡', Offset(lanes[b.lane], y - 60), const Color(0xFFF59E0B)));
+        _floats.add(WemeFloat('+20 ⚡', Offset(lanes[b.lane], y - 60), AfterHours.gold));
         return true;
       }
       return b.y > _vb.height + 60;
     });
     _cars.removeWhere((c) => c.y > _vb.height + 100);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -162,7 +163,6 @@ class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProvider
       eyebrow: 'DODGE',
       howTo:
           'Tap a lane to drive into it, or swipe left and right. Dodge the traffic and grab the ⚡ boosts (+20). It keeps getting faster, and one crash ends the race.',
-      accent: const Color(0xFFF107A3),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${(_dist / 10).floor()}M  ·  $score',
@@ -184,27 +184,27 @@ class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProvider
 
 class _RacingPainter extends VBoardPainter {
   final _CarRacingGameState s;
-  _RacingPainter(this.s);
+  _RacingPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF14361D));
-    canvas.drawRect(Rect.fromLTWH(w / 2 - 155, 0, 310, h), Paint()..color = const Color(0xFF2B2B33));
-    final dash = Paint()..color = const Color(0xFFFFD23F);
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = AfterHours.page);
+    canvas.drawRect(Rect.fromLTWH(w / 2 - 155, 0, 310, h), Paint()..color = const Color(0xFF14101F));
+    final dash = Paint()..color = AfterHours.violet;
     for (var y = -60 + s._dist % 60; y < h; y += 60) {
       canvas.drawRect(Rect.fromLTWH(w / 2 - 52, y, 6, 32), dash);
       canvas.drawRect(Rect.fromLTWH(w / 2 + 46, y, 6, 32), dash);
     }
     canvas.drawRect(Rect.fromLTWH(w / 2 - 155, 0, 6, h), Paint()..color = Colors.white);
     canvas.drawRect(Rect.fromLTWH(w / 2 + 149, 0, 6, h), Paint()..color = Colors.white);
-    final tree = Paint()..color = const Color(0xFF1F5C2C);
+    final tree = Paint()..color = const Color(0xFF2A1A4A);
     for (var y = -80 + (s._dist * .9) % 80; y < h; y += 80) {
       canvas.drawCircle(Offset(22, y), 16, tree);
       canvas.drawCircle(Offset(w - 22, y + 40), 16, tree);
     }
     for (final b in s._pickups) {
       final at = Offset(_CarRacingGameState.lanes[b.lane], b.y);
-      canvas.drawCircle(at, 16, Paint()..color = const Color(0xFFF59E0B));
+      canvas.drawCircle(at, 16, Paint()..color = AfterHours.gold);
       paintCentredText(canvas, '⚡', at, const TextStyle(fontSize: 16));
     }
     for (final c in s._cars) {
@@ -217,7 +217,7 @@ class _RacingPainter extends VBoardPainter {
       canvas.rotate(s._crashFor * 6);
       canvas.translate(-me.dx, -me.dy);
     }
-    _car(canvas, me, const Color(0xFFF107A3), true);
+    _car(canvas, me, AfterHours.magenta, true);
     canvas.restore();
     paintFloats(canvas, s._floats);
   }
@@ -231,7 +231,7 @@ class _RacingPainter extends VBoardPainter {
       RRect.fromRectAndRadius(Rect.fromLTWH(-19, mine ? -24 : 4, 38, 20), const Radius.circular(6)),
       Paint()..color = const Color(0xBF0A0A1E),
     );
-    final light = Paint()..color = mine ? const Color(0xFFFFF7D6) : const Color(0xFFEF4444);
+    final light = Paint()..color = mine ? const Color(0xFFFFF7D6) : AfterHours.bad;
     canvas.drawRect(Rect.fromLTWH(-20, mine ? -44 : 40, 10, 5), light);
     canvas.drawRect(Rect.fromLTWH(10, mine ? -44 : 40, 10, 5), light);
     canvas.restore();

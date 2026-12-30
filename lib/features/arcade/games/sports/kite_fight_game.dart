@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -44,7 +45,7 @@ class _Rival {
 class _KiteFightGameState extends State<KiteFightGame> with SingleTickerProviderStateMixin, WemeTicker {
   static const id = 'kite-fight';
   static const _length = 45.0, touch = 12.0;
-  static const _colours = [Color(0xFFF59E0B), Color(0xFF22C55E), Color(0xFF06B6D4), Color(0xFFEF4444), Color(0xFFA855F7)];
+  static const _colours = [AfterHours.gold, AfterHours.good, AfterHours.blue, AfterHours.bad, AfterHours.violet];
 
   late final Random _rng = widget.random ?? Random();
   ArcadePhase _phase = ArcadePhase.intro;
@@ -122,18 +123,18 @@ class _KiteFightGameState extends State<KiteFightGame> with SingleTickerProvider
         r.dead = true;
         _cuts++;
         _points += 5;
-        _floats.add(WemeFloat('KAI PO CHE! +5', r.kite - const Offset(0, 30), const Color(0xFFF59E0B)));
+        _floats.add(WemeFloat('KAI PO CHE! +5', r.kite - const Offset(0, 30), AfterHours.gold));
       } else if (distanceToSegment(r.kite, _anchor, _me) < touch) {
         _lost++;
         _points = max(0, _points - 8);
         _shield = 1.5;
         r.vx = -r.vx;
-        _floats.add(WemeFloat("YOU'RE CUT! −8", _me - const Offset(0, 40), const Color(0xFFFF6577)));
+        _floats.add(WemeFloat("YOU'RE CUT! −8", _me - const Offset(0, 40), AfterHours.bad));
       }
     }
     _rivals.removeWhere((r) => r.kite.dy > _vb.height + 40 || r.kite.dx < -80 || r.kite.dx > VBoard.width + 80);
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -144,7 +145,6 @@ class _KiteFightGameState extends State<KiteFightGame> with SingleTickerProvider
       eyebrow: 'PATANG',
       howTo:
           '45 seconds of Makar Sankranti. Drag to fly your kite. Swoop it across a rival kite\'s string to cut it: +5, Kai Po Che! Keep your own string away from their kites: if one crosses it, you\'re cut (−8).',
-      accent: const Color(0xFFFF9A3C),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${clockLabel(_left)}  ·  $score',
@@ -166,7 +166,7 @@ class _KiteFightGameState extends State<KiteFightGame> with SingleTickerProvider
 
 class _KitePainter extends VBoardPainter {
   final _KiteFightGameState s;
-  _KitePainter(this.s);
+  _KitePainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
@@ -177,20 +177,20 @@ class _KitePainter extends VBoardPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF9A3C), Color(0xFFFFCF7A), Color(0xFFFFE8B8)],
+          colors: [Color(0xFF000000), Color(0xFF1B0E36), Color(0xFF5A2A92)],
           stops: [0, .55, 1],
         ).createShader(sky),
     );
-    canvas.drawCircle(const Offset(80, 70), 36, Paint()..color = Colors.white.withValues(alpha: .55));
+    canvas.drawCircle(const Offset(80, 70), 36, Paint()..color = AfterHours.silver.withValues(alpha: .8));
     for (var i = 0; i < 9; i++) {
       final x = i * 48.0 - 10, bh = 60.0 + (i * 37) % 50;
-      canvas.drawRect(Rect.fromLTWH(x, h - 120 - bh, 44, bh + 120), Paint()..color = const Color(0xFF7A3B1D));
-      canvas.drawRect(Rect.fromLTWH(x + 4, h - 112 - bh, 10, 10), Paint()..color = const Color(0xFF8F4A25));
+      canvas.drawRect(Rect.fromLTWH(x, h - 120 - bh, 44, bh + 120), Paint()..color = AfterHours.floorDeep);
+      canvas.drawRect(Rect.fromLTWH(x + 4, h - 112 - bh, 10, 10), Paint()..color = const Color(0x99B79CFF));
     }
     final string = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
-      ..color = const Color(0x8C3C1E0A);
+      ..color = Colors.white54;
     for (final r in s._rivals) {
       final mid = Offset((r.anchor.dx + r.kite.dx) / 2, (r.anchor.dy + r.kite.dy) / 2 + 40);
       canvas.drawPath(Path()..moveTo(r.anchor.dx, r.anchor.dy)..quadraticBezierTo(mid.dx, mid.dy, r.kite.dx, r.kite.dy + 20), string);
@@ -205,10 +205,10 @@ class _KitePainter extends VBoardPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
-        ..color = cut ? const Color(0xCCEF4444) : const Color(0xFFF107A3),
+        ..color = cut ? const Color(0xCCFF6577) : AfterHours.magenta,
     );
-    _kite(canvas, s._me, cut ? const Color(0x66F107A3) : const Color(0xFFF107A3), sin(s.clock * 3) * .15);
-    if (s._phase == ArcadePhase.playing) sportsLabel(canvas, 'drag to fly', Offset(w / 2, h - 24), const Color(0xB33C1E0A));
+    _kite(canvas, s._me, cut ? const Color(0x66E23BD0) : AfterHours.magenta, sin(s.clock * 3) * .15);
+    if (s._phase == ArcadePhase.playing) sportsLabel(canvas, 'drag to fly', Offset(w / 2, h - 24), Colors.white70);
     paintFloats(canvas, s._floats);
   }
 

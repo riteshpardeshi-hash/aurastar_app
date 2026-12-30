@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -89,7 +90,7 @@ class _CricketSuperOverGameState extends State<CricketSuperOverGame> with Single
       if (r == null && _rng.nextBool()) {
         _out++;
         _log.add('W');
-        _floats.add(WemeFloat('CAUGHT! OUT', _note, const Color(0xFFFF6577)));
+        _floats.add(WemeFloat('CAUGHT! OUT', _note, AfterHours.bad));
       } else {
         r ??= 0;
         _runs += r;
@@ -98,7 +99,7 @@ class _CricketSuperOverGameState extends State<CricketSuperOverGame> with Single
         _floats.add(WemeFloat(
           switch (r) { 6 => 'SIX! 🔥', 4 => 'FOUR!', 0 => 'DOT', 1 => '1 RUN', _ => '$r RUNS' },
           _note,
-          r >= 4 ? const Color(0xFFF59E0B) : Colors.white,
+          r >= 4 ? AfterHours.gold : Colors.white,
         ));
       }
       _shotAngle = _rng.nextDouble() * 2.4 - 1.2;
@@ -120,7 +121,7 @@ class _CricketSuperOverGameState extends State<CricketSuperOverGame> with Single
       if (_line.abs() < 26) {
         _out++;
         _log.add('W');
-        _floats.add(WemeFloat('BOWLED!', _note, const Color(0xFFFF6577)));
+        _floats.add(WemeFloat('BOWLED!', _note, AfterHours.bad));
       } else {
         _log.add('0');
         _floats.add(WemeFloat('LEFT · DOT', _note, Colors.white70));
@@ -132,7 +133,7 @@ class _CricketSuperOverGameState extends State<CricketSuperOverGame> with Single
       if (_phase != ArcadePhase.playing) return;
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -143,7 +144,6 @@ class _CricketSuperOverGameState extends State<CricketSuperOverGame> with Single
       eyebrow: 'TIMING',
       howTo:
           '12 balls, 2 wickets. Tap to swing as the ball reaches your bat. Perfect timing is a SIX; a bit off is 4, 2 or 1. Way off is an edge that may be caught. Leave a straight ball and you\'re bowled.',
-      accent: const Color(0xFF36DCA2),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '$_runs/$_out  ·  ${balls - _bowled} BALLS',
@@ -164,7 +164,7 @@ class _CricketSuperOverGameState extends State<CricketSuperOverGame> with Single
 
 class _CricketPainter extends VBoardPainter {
   final _CricketSuperOverGameState s;
-  _CricketPainter(this.s);
+  _CricketPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
@@ -173,7 +173,7 @@ class _CricketPainter extends VBoardPainter {
     canvas.drawRect(
       field,
       Paint()
-        ..shader = const RadialGradient(colors: [Color(0xFF3FAE5A), Color(0xFF14592B)], radius: 1).createShader(field),
+        ..shader = const RadialGradient(colors: [Color(0xFF2E1B57), AfterHours.floorDeep], radius: 1).createShader(field),
     );
     for (var i = 0; i < 10; i++) {
       canvas.drawRect(Rect.fromLTWH(0, i * 110.0, w, 55), Paint()..color = Colors.white.withValues(alpha: .04));
@@ -187,7 +187,7 @@ class _CricketPainter extends VBoardPainter {
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(Rect.fromLTWH(w / 2 - 48, top - 20, 96, bat - top + 70), const Radius.circular(6)),
-      Paint()..color = const Color(0xFFC9A46A),
+      Paint()..color = const Color(0xFF3B3252),
     );
     final crease = Paint()
       ..color = Colors.white
@@ -198,15 +198,16 @@ class _CricketPainter extends VBoardPainter {
 
     // Bowler.
     final runY = s._ball == _Ball.runUp ? top - 60 + s._t * 60 : top;
-    _figure(canvas, Offset(w / 2 + 14, runY), const Color(0xFFF59E0B), s._ball == _Ball.runUp ? sin(s.clock * 10) : 0);
+    _figure(canvas, Offset(w / 2 + 14, runY), AfterHours.magenta, s._ball == _Ball.runUp ? sin(s.clock * 10) : 0);
 
     if (s._ball == _Ball.coming) {
       final p = s._t;
       final y = top + 30 + (bat + 10 - top - 30) * p;
       final x = w / 2 + s._line * p + s._swing * sin(p * pi);
       final bounce = p < .62 ? -(1 - pow(p / .62 * 2 - 1, 2)) * 40 : -(1 - pow((p - .62) / .38 * 2 - 1, 2)) * 22;
-      canvas.drawOval(Rect.fromCenter(center: Offset(x, y + 6), width: 14, height: 6), Paint()..color = Colors.black26);
-      canvas.drawCircle(Offset(x, y + bounce), 8, Paint()..color = const Color(0xFFD1222A));
+      canvas.drawOval(Rect.fromCenter(center: Offset(x, y + 6), width: 14, height: 6), Paint()..color = AfterHours.shadow);
+      // The pink ball of a night match: the bat and stumps it reaches are silver.
+      canvas.drawCircle(Offset(x, y + bounce), 8, Paint()..color = AfterHours.magenta);
     }
     if (s._ball == _Ball.shot && s._shotPower > 0) {
       final d = min(1.0, s._t) * 520 * s._shotPower;
@@ -214,7 +215,7 @@ class _CricketPainter extends VBoardPainter {
       canvas.drawCircle(
         Offset(w / 2 + sin(s._shotAngle) * d, bat - cos(s._shotAngle) * d - lift),
         7 + lift / 40,
-        Paint()..color = const Color(0xFFD1222A),
+        Paint()..color = AfterHours.magenta,
       );
     }
 
@@ -224,16 +225,16 @@ class _CricketPainter extends VBoardPainter {
     canvas.save();
     canvas.translate(w / 2 - 26, bat + 20);
     limb(canvas, Offset.zero, const Offset(0, -34), Colors.white, 9);
-    canvas.drawCircle(const Offset(0, -44), 9, Paint()..color = const Color(0xFFFFD8B0));
-    canvas.drawArc(Rect.fromCircle(center: const Offset(0, -48), radius: 9), pi, pi, true, Paint()..color = const Color(0xFF1D4ED8));
+    canvas.drawCircle(const Offset(0, -44), 9, Paint()..color = AfterHours.silver);
+    canvas.drawArc(Rect.fromCircle(center: const Offset(0, -48), radius: 9), pi, pi, true, Paint()..color = AfterHours.violet);
     canvas.rotate(-1.1 + swing * 2.2);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-5, -6, 11, 46), const Radius.circular(4)), Paint()..color = const Color(0xFFE8C486));
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-5, -6, 11, 46), const Radius.circular(4)), Paint()..color = AfterHours.silver);
     canvas.restore();
 
     // This over, ball by ball.
     canvas.drawRRect(
       RRect.fromRectAndRadius(Rect.fromLTWH(14, h - 66, w - 28, 50), const Radius.circular(16)),
-      Paint()..color = const Color(0xCC070B18),
+      Paint()..color = const Color(0xCC05030A),
     );
     final log = s._log;
     for (var i = 0; i < _CricketSuperOverGameState.balls; i++) {
@@ -244,23 +245,23 @@ class _CricketPainter extends VBoardPainter {
         12,
         Paint()
           ..color = switch (x) {
-            'W' => const Color(0xFFEF4444),
-            '6' => const Color(0xFFF59E0B),
-            '4' => const Color(0xFF06B6D4),
+            'W' => AfterHours.bad,
+            '6' => AfterHours.gold,
+            '4' => AfterHours.blue,
             null => Colors.white12,
-            _ => const Color(0xFF29314F),
+            _ => AfterHours.line,
           },
       );
-      if (x != null) sportsLabel(canvas, x == '0' ? '•' : x, c, Colors.white, size: 12);
+      if (x != null) sportsLabel(canvas, x == '0' ? '•' : x, c, x == '6' ? AfterHours.page : Colors.white, size: 12);
     }
     paintFloats(canvas, s._floats);
   }
 
   void _stumps(Canvas canvas, double x, double y, double k) {
     for (var i = -1; i <= 1; i++) {
-      canvas.drawRect(Rect.fromLTWH(x + i * 9 * k - 2, y - 30 * k, 4 * k, 30 * k), Paint()..color = const Color(0xFFF3E2B8));
+      canvas.drawRect(Rect.fromLTWH(x + i * 9 * k - 2, y - 30 * k, 4 * k, 30 * k), Paint()..color = AfterHours.silver);
     }
-    canvas.drawRect(Rect.fromLTWH(x - 12 * k, y - 32 * k, 24 * k, 3 * k), Paint()..color = const Color(0xFFB5182B));
+    canvas.drawRect(Rect.fromLTWH(x - 12 * k, y - 32 * k, 24 * k, 3 * k), Paint()..color = AfterHours.magenta);
   }
 
   void _figure(Canvas canvas, Offset at, Color colour, double stride) {
@@ -271,7 +272,7 @@ class _CricketPainter extends VBoardPainter {
     limb(canvas, const Offset(0, -20), Offset(a, 0), colour, 7);
     limb(canvas, const Offset(0, -20), Offset(-a, 0), colour, 7);
     limb(canvas, const Offset(0, -20), const Offset(0, -46), colour, 7);
-    canvas.drawCircle(const Offset(0, -54), 8, Paint()..color = const Color(0xFFFFD8B0));
+    canvas.drawCircle(const Offset(0, -54), 8, Paint()..color = AfterHours.silver);
     canvas.restore();
   }
 }

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'weme_common.dart';
@@ -98,11 +99,11 @@ class _FlavourCatchGameState extends State<FlavourCatchGame> with SingleTickerPr
         if (it.flavour == _call) {
           _points += 5;
           _good++;
-          _floats.add(WemeFloat('+5', Offset(it.x, it.y), WemeColors.green));
+          _floats.add(WemeFloat('+5', Offset(it.x, it.y), AfterHours.good));
         } else {
           _points = max(0, _points - 6);
           _bad++;
-          _floats.add(WemeFloat(it.flavour == null ? 'BURNT −6' : 'WRONG −6', Offset(it.x, it.y), WemeColors.red));
+          _floats.add(WemeFloat(it.flavour == null ? 'BURNT −6' : 'WRONG −6', Offset(it.x, it.y), AfterHours.bad));
         }
         return true;
       }
@@ -112,12 +113,13 @@ class _FlavourCatchGameState extends State<FlavourCatchGame> with SingleTickerPr
       f.age += dt;
     }
     _floats.removeWhere((f) => f.age > .9);
-    setState(() {});
+    refresh();
   }
 
   void _moveTo(double dx) {
     if (_phase != ArcadePhase.playing || _board.width == 0) return;
-    setState(() => _px = (dx / _board.width).clamp(.12, .88));
+    _px = (dx / _board.width).clamp(.12, .88);
+    frame.value++;
   }
 
   @override
@@ -127,7 +129,6 @@ class _FlavourCatchGameState extends State<FlavourCatchGame> with SingleTickerPr
       eyebrow: 'WEME · REFLEX',
       howTo:
           'A flavour is called at the top. Drag to slide the packet and catch only that flavour. Other flavours and burnt chips cost points. The call changes every few seconds. 45 seconds.',
-      accent: WemeColors.yellow,
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${clockLabel(_left)}  ·  ${arcadeAura(id, _points)}',
@@ -145,32 +146,38 @@ class _FlavourCatchGameState extends State<FlavourCatchGame> with SingleTickerPr
             behavior: HitTestBehavior.opaque,
             onPanDown: (d) => _moveTo(d.localPosition.dx),
             onPanUpdate: (d) => _moveTo(d.localPosition.dx),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Stack(
-                children: [
-                  Positioned.fill(child: CustomPaint(painter: _CatchPainter(this))),
-                  if (_phase == ArcadePhase.playing)
-                    Positioned(
-                      left: _px * w - 40,
-                      top: h - 110 - 52,
-                      width: 80,
-                      height: 104,
-                      child: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 6))],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.asset(_call.packAsset, fit: BoxFit.cover),
+            child: RepaintBoundary(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                // The packet moves with the board, every frame.
+                child: ValueListenableBuilder<int>(
+                  valueListenable: frame,
+                  builder: (_, _, _) => Stack(
+                  children: [
+                    Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _CatchPainter(this)))),
+                    if (_phase == ArcadePhase.playing)
+                      Positioned(
+                        left: _px * w - 40,
+                        top: h - 110 - 52,
+                        width: 80,
+                        height: 104,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 6))],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.asset(_call.packAsset, fit: BoxFit.cover),
+                          ),
                         ),
                       ),
-                    ),
-                  Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _FloatPainter(_floats)))),
-                ],
+                    Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _FloatPainter(_floats)))),
+                  ],
+                ),
+                ),
               ),
             ),
           );

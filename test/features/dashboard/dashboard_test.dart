@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aura_app/core/services/api_client.dart';
 import 'package:aura_app/core/services/connectivity_probe.dart';
+import 'package:aura_app/core/services/upload_queue_service.dart';
 import 'package:aura_app/features/dashboard/dashboard.dart';
 import 'package:aura_app/shared/widgets/avatar_widget.dart';
 
@@ -174,5 +175,38 @@ void main() {
     expect(profileCalls, greaterThanOrEqualTo(2),
         reason: 'the first attempt fails and at least one subsequent '
             'attempt must succeed for the dashboard to ever render');
+  });
+
+  testWidgets('a take saved while Home is alive gets its banner, and loses it once sent', (tester) async {
+    ApiClient.httpClient = MockClient((request) async => request.url.path.endsWith('/profile')
+        ? http.Response(
+            jsonEncode({
+              'status': 'success',
+              'data': {
+                'user': {'_id': 'user-1', 'displayName': 'Asha', 'auraPoints': 0, 'level': 1, 'tier': 'rookie', 'isProfileComplete': true},
+              },
+            }),
+            200)
+        : http.Response(jsonEncode({'status': 'fail'}), 404));
+    final take = File('${Directory.systemTemp.createTempSync('take').path}/take.mp4')..writeAsBytesSync([0]);
+    addTearDown(() => take.parent.deleteSync(recursive: true));
+    await tester.pumpWidget(const MaterialApp(home: Dashboard()));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final banner = find.text('Upload pending', skipOffstage: false);
+    expect(banner, findsNothing);
+
+    await UploadQueueService.save(videoPath: take.path, challengeId: 'c1', challengeTitle: 'Lemon face');
+    await tester.pump();
+    await tester.pump();
+    expect(banner, findsOneWidget);
+
+    await UploadQueueService.clear();
+    await tester.pump();
+    await tester.pump();
+    expect(banner, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
   });
 }

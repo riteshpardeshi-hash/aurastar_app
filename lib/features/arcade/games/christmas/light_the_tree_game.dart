@@ -7,6 +7,7 @@ import '../../arcade_scoring.dart';
 import '../../widgets/arcade_demo.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'xmas_common.dart';
+import 'xmas_game_shell.dart';
 
 /// Light the Tree (Christmas, 18 Dec 2026): six big bulbs on a Christmas tree flash a sequence;
 /// tap them back in the same order. The first round is one bulb and each round adds one. +10 a
@@ -136,7 +137,7 @@ class LightTheTreeGameState extends State<LightTheTreeGame> {
   @override
   Widget build(BuildContext context) {
     final score = arcadeAura(id, _points);
-    return ArcadeGameShell(
+    return XmasGameShell(
       demo: const ArcadeDemo([
         ArcadeDemoStep.tap(Offset(.5, .3), 'Watch the lights'),
         ArcadeDemoStep.tap(Offset(.5, .7), 'Tap them back in order'),

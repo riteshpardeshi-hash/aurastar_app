@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../after_hours/after_hours.dart';
+
 /// WeMe chips, the arcade's first brand (9 Dec 2026): the three flavours, their pack art and
 /// colours, and the drawing shared by the four WeMe games.
 enum WemeFlavour { nimbu, mirchi, cream }
@@ -13,8 +15,6 @@ class WemeColors {
   static const teal = Color(0xFF1FA6A8);
   static const green = Color(0xFF2E9E4F);
   static const peach = Color(0xFFFF9A6B);
-  static const cream = Color(0xFFFFF8E7);
-  static const ink = Color(0xFF1D1A17);
 }
 
 extension WemeFlavourInfo on WemeFlavour {
@@ -92,29 +92,51 @@ void paintBurntChip(Canvas canvas, Offset c, double r, double rot) {
   canvas.rotate(rot);
   canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 1.6), Paint()..color = const Color(0xFF4A2B17));
   final spot = Paint()..color = const Color(0xFF2A170B);
+  // Still glowing at the edge, or the thing to dodge is lost in the dark.
+  canvas.drawOval(
+    Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 1.6),
+    Paint()
+      ..color = AfterHours.bad
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * .12,
+  );
   canvas.drawCircle(Offset(-r * .2, -r * .1), r * .25, spot);
   canvas.drawCircle(Offset(r * .3, r * .2), r * .18, spot);
   canvas.restore();
 }
 
-/// The WeMe sunburst behind every game: [base] with lighter rays turning slowly.
+/// The WeMe sunburst behind every game, after hours (ADR 053): rays of [base] turning slowly in
+/// the dark.
 void paintSunburst(Canvas canvas, Size size, Color base, double t) {
-  canvas.drawRect(Offset.zero & size, Paint()..color = base);
-  final ray = Paint()..color = Color.lerp(base, Colors.white, .18)!;
+  final c = Offset(size.width / 2, size.height * .55);
+  canvas.drawRect(Offset.zero & size, Paint()..color = AfterHours.floorDeep);
+  final ray = Paint()..color = base.withValues(alpha: .13);
   canvas.save();
-  canvas.translate(size.width / 2, size.height * .55);
+  canvas.translate(c.dx, c.dy);
   canvas.rotate(t * .05);
   for (var i = 0; i < 18; i++) {
     canvas.rotate(pi * 2 / 18);
     canvas.drawPath(Path()..moveTo(0, 0)..lineTo(-60, -1400)..lineTo(60, -1400)..close(), ray);
   }
   canvas.restore();
+  AfterHours.paintGlow(canvas, c, size.width * .8, base, .28);
 }
 
-/// Draws [text] centred at [c].
-void paintCentredText(Canvas canvas, String text, Offset c, TextStyle style) {
-  final tp = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)..layout();
+final _laidOut = <(String, TextStyle), TextPainter>{};
+
+/// Draws [text] centred at [c]. Its layout is kept for the next frames; not with [keep] false, for
+/// text whose style changes all the time.
+void paintCentredText(Canvas canvas, String text, Offset c, TextStyle style, {bool keep = true}) {
+  TextPainter lay() => TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)..layout();
+  if (_laidOut.length > 200) {
+    for (final old in _laidOut.values) {
+      old.dispose();
+    }
+    _laidOut.clear();
+  }
+  final tp = keep ? _laidOut[(text, style)] ??= lay() : lay();
   tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+  if (!keep) tp.dispose();
 }
 
 /// A floating "+5" / "WRONG" note that rises and fades.
@@ -139,6 +161,7 @@ void paintFloats(Canvas canvas, List<WemeFloat> floats) {
         fontFamily: 'ClashDisplay',
         wordSpacing: 4.4,
       ),
+      keep: false, // it fades
     );
   }
 }
@@ -148,6 +171,19 @@ mixin WemeTicker<T extends StatefulWidget> on State<T>, SingleTickerProviderStat
   late final Ticker _ticker = createTicker(_tick);
   Duration _last = Duration.zero;
   double clock = 0;
+
+  /// Repaints the board alone (the painter's `repaint`).
+  final frame = ValueNotifier<int>(0);
+  double _rebuiltAt = -1;
+
+  /// After a tick: the board is drawn again at once; the words round it follow ten times a second,
+  /// as rebuilding the whole screen every frame was most of a game's work.
+  void refresh() {
+    frame.value++;
+    if (clock - _rebuiltAt < .1) return;
+    _rebuiltAt = clock;
+    setState(() {});
+  }
 
   void onTick(double dt);
 
@@ -170,6 +206,7 @@ mixin WemeTicker<T extends StatefulWidget> on State<T>, SingleTickerProviderStat
   @override
   void dispose() {
     _ticker.dispose();
+    frame.dispose();
     super.dispose();
   }
 }

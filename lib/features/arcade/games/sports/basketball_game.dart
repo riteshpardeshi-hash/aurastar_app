@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import '../../widgets/arcade_demo.dart';
@@ -107,7 +108,7 @@ class _BasketballGameState extends State<BasketballGame> with SingleTickerProvid
         _floats.add(WemeFloat(
           '${_rim ? '+' : 'SWISH +'}$g${_streak >= 3 ? ' 🔥' : ''}',
           Offset(_hoopX, _rimY - 40),
-          _streak >= 3 ? const Color(0xFFF97316) : Colors.white,
+          _streak >= 3 ? AfterHours.gold : Colors.white,
         ));
       }
       if (_ball.dy > _vb.height + 40 || _ball.dx < -40 || _ball.dx > VBoard.width + 40) {
@@ -116,7 +117,7 @@ class _BasketballGameState extends State<BasketballGame> with SingleTickerProvid
       }
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -131,7 +132,6 @@ class _BasketballGameState extends State<BasketballGame> with SingleTickerProvid
       eyebrow: 'FLICK',
       howTo:
           '45 seconds. Flick the ball up into the hoop. A clean swish earns a bonus, and 3 in a row puts you on fire for double points. Once you have 10 points, the hoop starts moving.',
-      accent: const Color(0xFFF97316),
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${clockLabel(_left)}  ·  $score',
@@ -153,7 +153,7 @@ class _BasketballGameState extends State<BasketballGame> with SingleTickerProvid
 
 class _BasketPainter extends VBoardPainter {
   final _BasketballGameState s;
-  _BasketPainter(this.s);
+  _BasketPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
@@ -164,24 +164,30 @@ class _BasketPainter extends VBoardPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF1A1030), Color(0xFF2A1A40), Color(0xFFC98B4A), Color(0xFF9A6330)],
+          colors: AfterHours.field,
           stops: [0, .62, .63, 1],
         ).createShader(all),
     );
-    final board = Paint()..color = Colors.black12..strokeWidth = 1;
+    final board = Paint()..color = Colors.white.withValues(alpha: .05)..strokeWidth = 1;
     for (var y = h * .63; y < h; y += 40) {
       canvas.drawLine(Offset(0, y), Offset(w, y), board);
     }
     final hx = s._hoopX, ry = s._rimY;
     const rw = _BasketballGameState.rimHalf;
+    // Dark with a silver edge: the ball is silver.
+    final glass = RRect.fromRectAndRadius(Rect.fromLTWH(hx - 70, ry - 110, 140, 90), const Radius.circular(8));
+    canvas.drawRRect(glass, Paint()..color = AfterHours.gun);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(hx - 70, ry - 110, 140, 90), const Radius.circular(8)),
-      Paint()..color = Colors.white.withValues(alpha: .9),
+      glass,
+      Paint()
+        ..color = AfterHours.silver
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
     );
     canvas.drawRect(
       Rect.fromLTWH(hx - 30, ry - 70, 60, 46),
       Paint()
-        ..color = const Color(0xFFEF4444)
+        ..color = AfterHours.magenta
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4,
     );
@@ -197,9 +203,9 @@ class _BasketPainter extends VBoardPainter {
     canvas.translate(s._ball.dx, s._ball.dy);
     canvas.scale(k);
     canvas.rotate(s._ball.dx / 40);
-    canvas.drawCircle(Offset.zero, 20, Paint()..color = const Color(0xFFF97316));
+    AfterHours.paintBall(canvas, Offset.zero, 20);
     final seam = Paint()
-      ..color = const Color(0xFF5A1F00)
+      ..color = const Color(0xFF4A2A8C)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
     canvas.drawCircle(Offset.zero, 20, seam);
@@ -207,7 +213,7 @@ class _BasketPainter extends VBoardPainter {
     canvas.drawLine(const Offset(0, -20), const Offset(0, 20), seam);
     canvas.restore();
     // The front of the rim, over the ball.
-    limb(canvas, Offset(hx - rw, ry), Offset(hx + rw, ry), const Color(0xFFEF4444), 6);
+    limb(canvas, Offset(hx - rw, ry), Offset(hx + rw, ry), AfterHours.magenta, 6);
     if (s._phase == ArcadePhase.playing && !s._live) {
       sportsLabel(canvas, 'flick up to shoot', Offset(w / 2, h - 80), Colors.white70);
     }

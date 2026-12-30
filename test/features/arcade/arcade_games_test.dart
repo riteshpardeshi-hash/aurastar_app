@@ -24,7 +24,9 @@ import 'package:aura_app/features/arcade/games/number_hunt_game.dart';
 import 'package:aura_app/features/arcade/games/target_sum_game.dart';
 import 'package:aura_app/features/arcade/games/true_or_false_game.dart';
 import 'package:aura_app/features/arcade/games/unscramble_game.dart';
+import 'package:aura_app/features/arcade/pop/sticker_card.dart';
 import 'package:aura_app/features/arcade/screens/arcade_screen.dart';
+import 'package:aura_app/features/shell/main_shell_controller.dart';
 import 'package:aura_app/features/explore/screens/brand_profile_screen.dart';
 import 'package:aura_app/features/arcade/services/arcade_progress_service.dart';
 import 'package:aura_app/features/arcade/widgets/game_card.dart';
@@ -423,11 +425,8 @@ void main() {
         'START RUN',
       );
       for (var t = 0; t < 22000; t += 300) {
-        final orb = find.byType(IgnorePointer).evaluate().where((e) {
-          final w = e.widget as IgnorePointer;
-          return w.ignoring && w.child is Container;
-        });
-        if (orb.isNotEmpty) await tester.tapAt(tester.getCenter(find.byWidget(orb.first.widget)));
+        final orb = find.byKey(const Key('catch-orb'));
+        if (orb.evaluate().isNotEmpty) await tester.tapAt(tester.getCenter(orb.first));
         await tester.pump(const Duration(milliseconds: 300));
       }
       await tester.pump(const Duration(seconds: 2));
@@ -556,7 +555,8 @@ void main() {
     tearDown(() => ApiClient.httpClient = http.Client());
 
     Future<void> pumpArcade(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1080, 2340);
+      // Tall: the list builds its cards only as they scroll in, and this shows all of them.
+      tester.view.physicalSize = const Size(1080, 14000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       // The arcade's pixel screens run on a clock; reduced motion holds it still, so
@@ -571,29 +571,37 @@ void main() {
       await tester.pump();
     }
 
+    /// Picks an entry of the "All games" menu.
+    Future<void> choose(WidgetTester tester, String key) async {
+      await tester.tap(find.byKey(const Key('arcade-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
     String pixel(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
 
     Finder cards() => find.byType(GameCard);
 
-    testWidgets('lists all 40; chips filter to reflex, brain or sports', (tester) async {
+    testWidgets('lists all 40; the menu filters to reflex, brain or sports', (tester) async {
       await pumpArcade(tester);
       expect(cards(), findsNWidgets(40));
       expect(pixel(tester, 'arcade-today'), '0/40');
-      await tester.tap(find.byKey(const Key('arcade-filter-Aura IQ')));
-      await tester.pump();
+      await choose(tester, 'arcade-filter-Aura IQ');
       expect(cards(), findsNWidgets(8));
       expect(find.byKey(const Key('arcade-game-glow-hunt')), findsNothing);
-      await tester.tap(find.byKey(const Key('arcade-filter-Sports')));
-      await tester.pump();
+      await choose(tester, 'arcade-filter-Sports');
       expect(cards(), findsNWidgets(20));
       expect(find.byKey(const Key('arcade-game-rooftop-runner')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('arcade-filter-all')));
-      await tester.pump();
+      await choose(tester, 'arcade-filter-all');
       expect(cards(), findsNWidgets(40));
     });
 
     testWidgets('search narrows the list, names an empty result, and clears', (tester) async {
       await pumpArcade(tester);
+      expect(find.byKey(const Key('arcade-search')), findsNothing);
+      await tester.tap(find.byKey(const Key('arcade-search-open')));
+      await tester.pump();
       await tester.enterText(find.byKey(const Key('arcade-search')), 'echo');
       await tester.pump();
       expect(cards(), findsOneWidget);
@@ -602,18 +610,110 @@ void main() {
       await tester.enterText(find.byKey(const Key('arcade-search')), 'zzz');
       await tester.pump();
       expect(find.text('No games match "zzz"'), findsOneWidget);
+      expect(find.byKey(const Key('arcade-daily-pick')), findsNothing, reason: 'only results while searching');
 
       await tester.tap(find.byKey(const Key('arcade-search-clear')));
       await tester.pump();
       expect(cards(), findsNWidgets(40));
     });
 
+    testWidgets('the first six games are the design\'s, in its order, under PLAY', (tester) async {
+      await pumpArcade(tester);
+      final titles = tester.widgetList<GameCard>(cards()).take(6).map((c) => c.game.title);
+      expect(titles, ['Aura Flash Tap', 'Catch the Aura', 'Swipe Direction', 'Glow Hunt', 'Perfect Stop', 'Odd Shade']);
+      expect(find.text('PLAY'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('arcade-daily-pick'))).dy,
+        greaterThan(tester.getBottomLeft(find.byKey(const Key('arcade-game-odd-shade'))).dy),
+      );
+    });
+
+    testWidgets('search, filter and sort work together, and closing search clears it', (tester) async {
+      await pumpArcade(tester);
+      await choose(tester, 'arcade-filter-Sports');
+      await choose(tester, 'arcade-sort-nameZa');
+      await tester.tap(find.byKey(const Key('arcade-search-open')));
+      await tester.pump();
+      await tester.enterText(find.byKey(const Key('arcade-search')), 'aim');
+      await tester.pump();
+      final ids = tester.widgetList<GameCard>(cards()).map((c) => c.game.id).toList();
+      expect(ids, ['darts', 'carrom', 'archery']);
+      await tester.tap(find.byKey(const Key('arcade-search-open')));
+      await tester.pump();
+      expect(cards(), findsNWidgets(20));
+    });
+
+    for (final (width, scale) in [(320.0, 1.0), (360.0, 2.0)]) {
+      testWidgets('the page fits a ${width.round()} wide phone at ${scale}x text, and loads its cards as they scroll in', (tester) async {
+        await pumpArcade(tester);
+        tester.view.physicalSize = Size(width, 640);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('arcade-game-weme-half-half')), findsNothing);
+        await choose(tester, 'arcade-filter-Aura Arcade');
+        await tester.scrollUntilVisible(find.byKey(const Key('arcade-game-color-clash')), 300, scrollable: find.byType(Scrollable).first);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the search field and the sticker card survive a scroll to the end of the list', (tester) async {
+      await pumpArcade(tester);
+      tester.view.physicalSize = const Size(390, 700);
+      await tester.tap(find.byKey(const Key('arcade-search-open')));
+      await tester.pumpAndSettle();
+      final field = tester.state(find.byKey(const Key('arcade-search')));
+      final card = tester.element(find.byType(StickerCard, skipOffstage: false));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -6000));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('arcade-search')), findsNothing, reason: 'scrolled away');
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 6000));
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byKey(const Key('arcade-search'))), same(field));
+      expect(tester.element(find.byType(StickerCard, skipOffstage: false)), same(card));
+      expect(tester.testTextInput.isVisible, isFalse, reason: 'the keyboard stays away');
+    });
+
+    testWidgets('searching hides the sticker card without dropping it, so a sticker won meanwhile still plays', (tester) async {
+      await pumpArcade(tester);
+      final card = tester.element(find.byType(StickerCard));
+      await tester.tap(find.byKey(const Key('arcade-search-open')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('arcade-search')), 'echo');
+      await tester.pumpAndSettle();
+      expect(find.byType(StickerCard), findsNothing);
+      await tester.tap(find.byKey(const Key('arcade-search-clear')));
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(StickerCard)), same(card));
+    });
+
+    testWidgets('the tab bar goes back to the shell, on that tab; Play stays', (tester) async {
+      final asked = <int>[];
+      final sub = MainShellController.instance.onSelect.listen(asked.add);
+      addTearDown(sub.cancel);
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(MaterialApp(
+        navigatorKey: nav,
+        builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(disableAnimations: true), child: child!),
+        home: const Scaffold(body: Text('shell')),
+      ));
+      for (final (tab, index) in [('home', 0), ('leaderboard', 2), ('profile', 3)]) {
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const ArcadeScreen()));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('arcade-nav-play')));
+        await tester.pumpAndSettle();
+        expect(find.byType(ArcadeScreen), findsOneWidget);
+        await tester.tap(find.byKey(Key('arcade-nav-$tab')));
+        await tester.pumpAndSettle();
+        expect(find.byType(ArcadeScreen), findsNothing);
+        expect(asked.removeLast(), index);
+      }
+    });
+
     testWidgets('sort menu reorders the cards', (tester) async {
       await pumpArcade(tester);
-      await tester.tap(find.byKey(const Key('arcade-sort')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('arcade-sort-nameZa')));
-      await tester.pumpAndSettle();
+      await choose(tester, 'arcade-sort-nameZa');
       final first = tester.widget<GameCard>(cards().first).game.id;
       expect(first, 'unscramble');
       expect(find.text('Name Z–A'), findsOneWidget);

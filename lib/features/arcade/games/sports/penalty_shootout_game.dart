@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -128,13 +129,13 @@ class _PenaltyShootoutGameState extends State<PenaltyShootoutGame> with SingleTi
         _floats.add(WemeFloat(
           switch (r) { KickResult.goal => 'GOAL! ⚽', KickResult.saved => 'SAVED!', KickResult.wide => 'WIDE!', KickResult.over => 'OVER THE BAR' },
           Offset(VBoard.width / 2, _goalTop + goalHeight + 80),
-          r == KickResult.goal ? const Color(0xFF36DCA2) : const Color(0xFFFF6577),
+          r == KickResult.goal ? AfterHours.good : AfterHours.bad,
         ));
         _nextIn = .9;
       }
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -145,7 +146,6 @@ class _PenaltyShootoutGameState extends State<PenaltyShootoutGame> with SingleTi
       eyebrow: 'SWIPE',
       howTo:
           '10 kicks. Swipe up from the ball towards the goal: the direction picks the spot, a longer swipe shoots higher. Too long flies over the bar. The keeper can\'t reach the top corners.',
-      accent: const Color(0xFF48D7FF),
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'KICK ${min(kicks, _taken + 1)}/$kicks  ·  $score',
@@ -167,7 +167,7 @@ class _PenaltyShootoutGameState extends State<PenaltyShootoutGame> with SingleTi
 
 class _PenaltyPainter extends VBoardPainter {
   final _PenaltyShootoutGameState s;
-  _PenaltyPainter(this.s);
+  _PenaltyPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
@@ -180,7 +180,7 @@ class _PenaltyPainter extends VBoardPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: const [Color(0xFF0B1A3A), Color(0xFF1B3D7A), Color(0xFF2F8F3A), Color(0xFF1F6B2A)],
+          colors: AfterHours.field,
           stops: [0, (gy + gh * .6) / h, (gy + gh * .6) / h + .001, 1],
         ).createShader(all),
     );
@@ -212,13 +212,13 @@ class _PenaltyPainter extends VBoardPainter {
     canvas.save();
     canvas.translate(s._keeperX, gy + gh - 10);
     canvas.rotate(s._dive * dv * 1.1);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-16, -62, 32, 44), const Radius.circular(10)), Paint()..color = const Color(0xFFF59E0B));
-    canvas.drawRect(const Rect.fromLTWH(-14, -20, 28, 20), Paint()..color = const Color(0xFF111111));
-    canvas.drawCircle(const Offset(0, -72), 10, Paint()..color = const Color(0xFFFFD8B0));
-    limb(canvas, const Offset(-14, -56), const Offset(-38, -80), const Color(0xFFF59E0B), 8);
-    limb(canvas, const Offset(14, -56), const Offset(38, -80), const Color(0xFFF59E0B), 8);
-    canvas.drawCircle(const Offset(-40, -82), 7, Paint()..color = const Color(0xFF22C55E));
-    canvas.drawCircle(const Offset(40, -82), 7, Paint()..color = const Color(0xFF22C55E));
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-16, -62, 32, 44), const Radius.circular(10)), Paint()..color = AfterHours.violet);
+    canvas.drawRect(const Rect.fromLTWH(-14, -20, 28, 20), Paint()..color = AfterHours.gun);
+    canvas.drawCircle(const Offset(0, -72), 10, Paint()..color = AfterHours.silver);
+    limb(canvas, const Offset(-14, -56), const Offset(-38, -80), AfterHours.violet, 8);
+    limb(canvas, const Offset(14, -56), const Offset(38, -80), AfterHours.violet, 8);
+    canvas.drawCircle(const Offset(-40, -82), 7, Paint()..color = AfterHours.ice);
+    canvas.drawCircle(const Offset(40, -82), 7, Paint()..color = AfterHours.ice);
     canvas.restore();
 
     // Ball.
@@ -232,8 +232,8 @@ class _PenaltyPainter extends VBoardPainter {
     canvas.save();
     canvas.translate(at.dx, at.dy);
     canvas.scale(k);
-    canvas.drawCircle(Offset.zero, 16, Paint()..color = Colors.white);
-    final patch = Paint()..color = const Color(0xFF111111);
+    AfterHours.paintBall(canvas, Offset.zero, 16);
+    final patch = Paint()..color = AfterHours.gun;
     canvas.drawCircle(Offset.zero, 5, patch);
     for (var i = 0; i < 5; i++) {
       final a = i * 1.257 + (s._kickTo != null ? s._kickT * 12 : 0);
@@ -245,7 +245,7 @@ class _PenaltyPainter extends VBoardPainter {
     for (var i = 0; i < _PenaltyShootoutGameState.kicks; i++) {
       final c = Offset(w / 2 - 108 + i * 24, h - 40);
       if (i < s._log.length) {
-        canvas.drawCircle(c, 8, Paint()..color = s._log[i] ? const Color(0xFF22C55E) : const Color(0xFFEF4444));
+        canvas.drawCircle(c, 8, Paint()..color = s._log[i] ? AfterHours.good : AfterHours.bad);
       } else {
         canvas.drawCircle(c, 8, Paint()..color = Colors.white38..style = PaintingStyle.stroke..strokeWidth = 2);
       }

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'sports_common.dart';
@@ -147,12 +148,12 @@ class _FreeKickGameState extends State<FreeKickGame> with SingleTickerProviderSt
           _points += corner ? 15 : 10;
           note = corner ? 'TOP BINS! +15' : 'GOAL! +10';
         }
-        _floats.add(WemeFloat(note, const Offset(VBoard.width / 2, goalTop + goalHeight + 90), good ? const Color(0xFF36DCA2) : const Color(0xFFFF6577)));
+        _floats.add(WemeFloat(note, const Offset(VBoard.width / 2, goalTop + goalHeight + 90), good ? AfterHours.good : AfterHours.bad));
         _nextIn = 1;
       }
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -163,7 +164,6 @@ class _FreeKickGameState extends State<FreeKickGame> with SingleTickerProviderSt
       eyebrow: 'CURL',
       howTo:
           '8 free kicks over the wall. Swipe up from the ball: the end of your swipe aims, a curved swipe bends the shot round the wall, and a longer swipe lifts it. 10 a goal, 15 in a top corner.',
-      accent: const Color(0xFF06B6D4),
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'KICK ${min(kicks, _taken + 1)}/$kicks  ·  $score',
@@ -186,7 +186,7 @@ class _FreeKickGameState extends State<FreeKickGame> with SingleTickerProviderSt
 
 class _FreeKickPainter extends VBoardPainter {
   final _FreeKickGameState s;
-  _FreeKickPainter(this.s);
+  _FreeKickPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
@@ -200,7 +200,7 @@ class _FreeKickPainter extends VBoardPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: const [Color(0xFF0B1A3A), Color(0xFF1B3D7A), Color(0xFF2F8F3A), Color(0xFF1F6B2A)],
+          colors: AfterHours.field,
           stops: [0, grass, grass + .001, 1],
         ).createShader(all),
     );
@@ -218,12 +218,12 @@ class _FreeKickPainter extends VBoardPainter {
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(Rect.fromLTWH(s._keeper - 14, gy + gh - 52, 28, 44), const Radius.circular(9)),
-      Paint()..color = const Color(0xFFF59E0B),
+      Paint()..color = AfterHours.violet,
     );
-    canvas.drawCircle(Offset(s._keeper, gy + gh - 60), 8, Paint()..color = const Color(0xFFFFD8B0));
+    canvas.drawCircle(Offset(s._keeper, gy + gh - 60), 8, Paint()..color = AfterHours.silver);
     for (final x in s._wall) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 12, wallY - 46, 24, 46), const Radius.circular(8)), Paint()..color = const Color(0xFFE11D48));
-      canvas.drawCircle(Offset(x, wallY - 54), 8, Paint()..color = const Color(0xFFFFD8B0));
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 12, wallY - 46, 24, 46), const Radius.circular(8)), Paint()..color = AfterHours.magenta);
+      canvas.drawCircle(Offset(x, wallY - 54), 8, Paint()..color = AfterHours.silver);
     }
     var at = s._ball, lift = 0.0, k = 1.0;
     final kick = s._kick;
@@ -235,10 +235,10 @@ class _FreeKickPainter extends VBoardPainter {
       if (kick.blocked && at.dy < wallY) at = Offset(at.dx, wallY + 10);
     }
     if (at != Offset.zero) {
-      canvas.drawOval(Rect.fromCenter(center: at + const Offset(0, 8), width: 24 * k, height: 10 * k), Paint()..color = Colors.black26);
+      canvas.drawOval(Rect.fromCenter(center: at + const Offset(0, 8), width: 24 * k, height: 10 * k), Paint()..color = AfterHours.shadow);
       final ball = at - Offset(0, lift * .35);
-      canvas.drawCircle(ball, 14 * k, Paint()..color = Colors.white);
-      canvas.drawCircle(ball, 4 * k, Paint()..color = const Color(0xFF111111));
+      AfterHours.paintBall(canvas, ball, 14 * k);
+      canvas.drawCircle(ball, 4 * k, Paint()..color = AfterHours.gun);
     }
     final swipe = s._swipe;
     if (swipe != null && swipe.length > 1) {

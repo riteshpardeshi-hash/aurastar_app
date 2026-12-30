@@ -194,13 +194,16 @@ class _MyAppState extends State<MyApp> {
 
   // Returns whether the app was cold-started from a link.
   Future<bool> _initDeepLinks() async {
-    // Cold-start: app was opened via a link
     final initial = await _appLinks.getInitialLink();
-    if (initial != null && mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _handleLink(initial));
-    }
-    // Warm: app was already running when user tapped a link
+    // The link that opened the app comes through the stream too, as its first one: handled here
+    // as well, its screen opened twice.
+    var cold = initial != null;
     _linkSub = _appLinks.uriLinkStream.listen((uri) {
+      if (cold) {
+        cold = false; // initState logs this open
+        WidgetsBinding.instance.addPostFrameCallback((_) => _handleLink(uri));
+        return;
+      }
       AnalyticsService().logAppOpen('deeplink');
       _handleLink(uri);
     }, onError: (_) {});

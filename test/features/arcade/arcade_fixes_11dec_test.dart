@@ -48,11 +48,8 @@ void main() {
   testWidgets('Catch The Aura: once the run is over, the combo stat is the best combo', (tester) async {
     await open(tester, (fin) => CatchTheAuraGame(bestScore: 0, onBack: () {}, onFinish: fin), 'START RUN');
     for (var t = 0; t < 22000; t += 300) {
-      final orb = find.byType(IgnorePointer).evaluate().where((e) {
-        final w = e.widget as IgnorePointer;
-        return w.ignoring && w.child is Container;
-      });
-      if (orb.isNotEmpty) await tester.tapAt(tester.getCenter(find.byWidget(orb.first.widget)));
+      final orb = find.byKey(const Key('catch-orb'));
+      if (orb.evaluate().isNotEmpty) await tester.tapAt(tester.getCenter(orb.first));
       await tester.pump(const Duration(milliseconds: 300));
     }
     await tester.pump(const Duration(seconds: 2));
@@ -70,7 +67,7 @@ void main() {
     expect(panel.right - hint.right, greaterThan(16));
   });
 
-  testWidgets('a game played for 0 is not "Not tried yet"', (tester) async {
+  testWidgets('a game played for 0 is not "Not played"', (tester) async {
     final game = kArcadeGames.first;
     Future<void> card({required bool tried}) => tester.pumpWidget(
       MaterialApp(
@@ -86,9 +83,9 @@ void main() {
       ),
     );
     await card(tried: false);
-    expect(find.text('Not tried yet'), findsOneWidget);
+    expect(find.text('Not played'), findsOneWidget);
     await card(tried: true);
-    expect(find.text('Not tried yet'), findsNothing);
-    expect(find.text('Best 0 / 100'), findsOneWidget);
+    expect(find.text('Not played'), findsNothing);
+    expect(find.text('Best 0'), findsOneWidget);
   });
 }

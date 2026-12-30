@@ -113,7 +113,7 @@ class _PackTheCrunchGameState extends State<PackTheCrunchGame> with SingleTicker
       f.age += dt;
     }
     _floats.removeWhere((f) => f.age > .9);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -123,7 +123,6 @@ class _PackTheCrunchGameState extends State<PackTheCrunchGame> with SingleTicker
       eyebrow: 'WEME · AIM',
       howTo:
           'The packet spins. Tap to launch a chip into it; it sticks. Hit a chip that\'s already there and you lose a life. Pack every chip to clear a level: each one spins faster, and later ones change direction. 3 lives.',
-      accent: WemeColors.green,
       bestScore: widget.bestScore,
       phase: _phase,
       status: 'LEVEL $_level · ${'♥' * _lives} · ${arcadeAura(id, _total)}',
@@ -141,7 +140,7 @@ class _PackTheCrunchGameState extends State<PackTheCrunchGame> with SingleTicker
             onTapDown: (_) => _launch(),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(24),
-              child: CustomPaint(size: box.biggest, painter: _PackPainter(this)),
+              child: RepaintBoundary(child: CustomPaint(size: box.biggest, painter: _PackPainter(this))),
             ),
           );
         },
@@ -152,7 +151,7 @@ class _PackTheCrunchGameState extends State<PackTheCrunchGame> with SingleTicker
 
 class _PackPainter extends CustomPainter {
   final _PackTheCrunchGameState s;
-  _PackPainter(this.s);
+  _PackPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paint(Canvas canvas, Size size) {

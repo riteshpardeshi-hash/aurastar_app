@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'package:aura_app/core/config/api_config.dart';
+import 'package:aura_app/features/arcade/after_hours/after_hours.dart';
 import 'package:aura_app/features/arcade/brand/brand_game_page.dart';
 import 'package:aura_app/features/arcade/brand/brand_game_screen.dart';
 import 'package:aura_app/features/arcade/pop/arcade_toast.dart';
@@ -278,6 +279,7 @@ void main() {
 
     testWidgets('one run gives one score, and PLAY AGAIN gets the game afresh', (tester) async {
       await open(tester);
+      expect(find.byType(AfterHoursBar), findsOneWidget, reason: 'the frame wears After Hours (ADR 054)');
       await say(tester, '{"type":"ready"}');
       await say(tester, '{"type":"finish","score":99,"durationMs":1}');
       expect(scores, isEmpty, reason: 'nothing was started');
@@ -359,7 +361,7 @@ void main() {
 
   group('in the Arcade', () {
     Future<void> pumpArcade(WidgetTester tester, {String? gameId}) async {
-      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.physicalSize = const Size(1080, 14000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -384,9 +386,9 @@ void main() {
     testWidgets('a brand game has its card, plays, and its score goes the way of every game', (tester) async {
       await pumpArcade(tester);
       expect(find.byKey(const Key('arcade-game-a-game-from-the-future')), findsNothing);
-      final chip = find.byKey(const Key('arcade-filter-$kBrandGamesCategory'));
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
+      await tester.tap(find.byKey(const Key('arcade-menu')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('arcade-filter-$kBrandGamesCategory')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('arcade-game-$_id')));
       await settle(tester);

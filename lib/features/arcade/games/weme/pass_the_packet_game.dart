@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../after_hours/after_hours.dart';
 import '../../arcade_scoring.dart';
 import '../../widgets/arcade_game_shell.dart';
 import 'weme_common.dart';
@@ -101,7 +102,7 @@ class _PassThePacketGameState extends State<PassThePacketGame> with SingleTicker
       f.age += dt;
     }
     _floats.removeWhere((f) => f.age > .9);
-    setState(() {});
+    refresh();
   }
 
   Offset get _note => Offset(_board.width / 2, _board.height * .85);
@@ -119,7 +120,7 @@ class _PassThePacketGameState extends State<PassThePacketGame> with SingleTicker
         _points = max(0, _points - 5);
         _fouls++;
         _shake = 1;
-        _floats.add(WemeFloat('NOT YOUR TURN −5', _note, WemeColors.red));
+        _floats.add(WemeFloat('NOT YOUR TURN −5', _note, AfterHours.bad));
       }
     });
   }
@@ -131,7 +132,6 @@ class _PassThePacketGameState extends State<PassThePacketGame> with SingleTicker
       eyebrow: 'WEME · TIMING',
       howTo:
           'The packet goes round the friend circle. Tap only when it waits in front of YOU (bottom, glowing): a quick grab scores more. Tapping on anyone else\'s turn costs points. It gets faster. 30 seconds.',
-      accent: WemeColors.teal,
       bestScore: widget.bestScore,
       phase: _phase,
       status: '${clockLabel(_left)}  ·  ${arcadeAura(id, _points)}',
@@ -149,7 +149,7 @@ class _PassThePacketGameState extends State<PassThePacketGame> with SingleTicker
             onTapDown: (_) => _tap(),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(24),
-              child: CustomPaint(size: box.biggest, painter: _PassPainter(this)),
+              child: RepaintBoundary(child: CustomPaint(size: box.biggest, painter: _PassPainter(this))),
             ),
           );
         },
@@ -160,7 +160,7 @@ class _PassThePacketGameState extends State<PassThePacketGame> with SingleTicker
 
 class _PassPainter extends CustomPainter {
   final _PassThePacketGameState s;
-  _PassPainter(this.s);
+  _PassPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -174,7 +174,7 @@ class _PassPainter extends CustomPainter {
       if (glow) {
         canvas.drawCircle(at, 46 + sin(s.clock * 12) * 4, Paint()..color = WemeColors.yellow.withValues(alpha: .6)..style = PaintingStyle.stroke..strokeWidth = 6);
       }
-      canvas.drawCircle(at, you ? 38 : 30, Paint()..color = glow ? WemeColors.yellow : (you ? WemeColors.cream : Colors.white));
+      canvas.drawCircle(at, you ? 38 : 30, Paint()..color = glow ? WemeColors.yellow : (you ? AfterHours.silver : const Color(0xFF2A2140)));
       paintCentredText(canvas, _PassThePacketGameState.faces[i], at, TextStyle(fontSize: you ? 36 : 28));
       if (you) {
         paintCentredText(canvas, 'YOU', at + const Offset(0, 54),
