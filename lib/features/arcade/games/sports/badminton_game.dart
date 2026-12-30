@@ -119,7 +119,7 @@ class _BadmintonGameState extends State<BadmintonGame> with SingleTickerProvider
     if (_endIn != null) {
       _endIn = _endIn! - dt;
       if (_endIn! <= 0) return _finish();
-      setState(() {});
+      refresh();
       return;
     }
     final f = _finger;
@@ -161,7 +161,7 @@ class _BadmintonGameState extends State<BadmintonGame> with SingleTickerProvider
         }
       }
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -200,7 +200,7 @@ class _BadmintonGameState extends State<BadmintonGame> with SingleTickerProvider
 
 class _BadmintonPainter extends VBoardPainter {
   final _BadmintonGameState s;
-  _BadmintonPainter(this.s);
+  _BadmintonPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

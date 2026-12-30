@@ -117,7 +117,7 @@ class _BasketballGameState extends State<BasketballGame> with SingleTickerProvid
       }
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -153,7 +153,7 @@ class _BasketballGameState extends State<BasketballGame> with SingleTickerProvid
 
 class _BasketPainter extends VBoardPainter {
   final _BasketballGameState s;
-  _BasketPainter(this.s);
+  _BasketPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
@@ -174,9 +174,15 @@ class _BasketPainter extends VBoardPainter {
     }
     final hx = s._hoopX, ry = s._rimY;
     const rw = _BasketballGameState.rimHalf;
+    // Dark with a silver edge: the ball is silver.
+    final glass = RRect.fromRectAndRadius(Rect.fromLTWH(hx - 70, ry - 110, 140, 90), const Radius.circular(8));
+    canvas.drawRRect(glass, Paint()..color = AfterHours.gun);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(hx - 70, ry - 110, 140, 90), const Radius.circular(8)),
-      Paint()..color = AfterHours.silver,
+      glass,
+      Paint()
+        ..color = AfterHours.silver
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
     );
     canvas.drawRect(
       Rect.fromLTWH(hx - 30, ry - 70, 60, 46),

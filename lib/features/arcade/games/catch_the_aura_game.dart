@@ -306,39 +306,45 @@ class _CatchTheAuraGameState extends State<CatchTheAuraGame>
     const body = TextStyle(color: AfterHours.ink, fontSize: 15, height: 1.45, fontFamily: 'SpaceGrotesk');
     return switch (_phase) {
       _Phase.playing => null,
-      _Phase.intro => Padding(
-        padding: const EdgeInsets.fromLTRB(26, 0, 26, 22),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            const Text('HOW TO PLAY', style: AfterHours.label),
-            const SizedBox(height: 6),
-            Text('Follow the glow', textAlign: TextAlign.center, style: AfterHours.title.copyWith(fontSize: 26)),
-            const SizedBox(height: 6),
-            const Text(
-              'Tap each aura before its ring runs out. Build a combo for bonus points. It speeds up as you do.',
-              textAlign: TextAlign.center,
-              style: body,
-            ),
-          ],
+      // Both scroll on a small phone.
+      _Phase.intro => Align(
+        alignment: Alignment.bottomCenter,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(26, 0, 26, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('HOW TO PLAY', style: AfterHours.label),
+              const SizedBox(height: 6),
+              Text('Follow the glow', textAlign: TextAlign.center, style: AfterHours.title.copyWith(fontSize: 26)),
+              const SizedBox(height: 6),
+              const Text(
+                'Tap each aura before its ring runs out. Build a combo for bonus points. It speeds up as you do.',
+                textAlign: TextAlign.center,
+                style: body,
+              ),
+            ],
+          ),
         ),
       ),
-      _Phase.result => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 26),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('RUN COMPLETE', style: AfterHours.label),
-            Text(
-              '${arcadeAura('catch-the-aura', _score)} / 100',
-              style: AfterHours.title.copyWith(fontSize: 54, wordSpacing: 10),
-            ),
-            Text(
-              '$_hits caught · $_accuracy% accuracy · $_wrongTaps off-target · best combo x$_bestCombo',
-              textAlign: TextAlign.center,
-              style: body.copyWith(color: AfterHours.mute),
-            ),
-          ],
+      _Phase.result => Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('RUN COMPLETE', style: AfterHours.label),
+              Text(
+                '${arcadeAura('catch-the-aura', _score)} / 100',
+                style: AfterHours.title.copyWith(fontSize: 54, wordSpacing: 10),
+              ),
+              Text(
+                '$_hits caught · $_accuracy% accuracy · $_wrongTaps off-target · best combo x$_bestCombo',
+                textAlign: TextAlign.center,
+                style: body.copyWith(color: AfterHours.mute),
+              ),
+            ],
+          ),
         ),
       ),
     };

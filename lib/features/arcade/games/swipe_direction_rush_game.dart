@@ -296,74 +296,84 @@ class _SwipeDirectionRushGameState extends State<SwipeDirectionRushGame>
       case _Feedback.neutral: feedbackColor = _violet; discBorder = _violet;
     }
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(feedbackText, style: TextStyle(color: feedbackColor, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 2.5, fontFamily: 'SpaceGrotesk')),
-        const SizedBox(height: 18),
-        AnimatedBuilder(
-          animation: _arrowAnim,
-          builder: (_, __) => Transform.scale(
-            scale: _arrowAnim.value,
-            child: Container(
-              width: 154,
-              height: 154,
-              decoration: BoxDecoration(color: _surfacePurple, shape: BoxShape.circle, border: Border.all(color: discBorder, width: 2)),
-              alignment: Alignment.center,
-              child: Text(_arrowFor(_direction), style: const TextStyle(color: _text, fontSize: 76, fontFamily: 'SpaceGrotesk')),
+    // Shrinks on a small phone, so no line is cut off.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(feedbackText, style: TextStyle(color: feedbackColor, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 2.5, fontFamily: 'SpaceGrotesk')),
+          const SizedBox(height: 18),
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _arrowAnim,
+              builder: (_, __) => Transform.scale(
+                scale: _arrowAnim.value,
+                child: Container(
+                  width: 154,
+                  height: 154,
+                  decoration: BoxDecoration(color: _surfacePurple, shape: BoxShape.circle, border: Border.all(color: discBorder, width: 2)),
+                  alignment: Alignment.center,
+                  child: Text(_arrowFor(_direction), style: const TextStyle(color: _text, fontSize: 76, fontFamily: 'SpaceGrotesk')),
+                ),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Text(_labelFor(_direction), style: const TextStyle(color: _text, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: 3, fontFamily: 'SpaceGrotesk')),
-        const SizedBox(height: 8),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20),
-          child: Text('Swipe anywhere in this panel', textAlign: TextAlign.center, style: TextStyle(color: _textMuted, fontSize: 12, fontFamily: 'SpaceGrotesk')),
-        ),
-      ],
+          const SizedBox(height: 16),
+          Text(_labelFor(_direction), style: const TextStyle(color: _text, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: 3, fontFamily: 'SpaceGrotesk')),
+          const SizedBox(height: 8),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: Text('Swipe anywhere in this panel', textAlign: TextAlign.center, style: TextStyle(color: _textMuted, fontSize: 12, fontFamily: 'SpaceGrotesk')),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildIntro() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 34),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Text('HOW TO PLAY', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
-        const SizedBox(height: 12),
-        const Text('Follow the signal', style: TextStyle(color: _text, fontSize: 27, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 6)),
-        const SizedBox(height: 10),
-        const Text(
-          'Swipe in the direction shown. Correct swipes build your combo, and each new signal gives you less time to react.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: _textMuted, fontSize: 14, height: 1.5, fontFamily: 'SpaceGrotesk'),
-        ),
-        const SizedBox(height: 26),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: ['↑', '→', '↓', '←'].map((a) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 9),
-            child: Text(a, style: const TextStyle(color: _violet, fontSize: 30, fontWeight: FontWeight.w800)),
-          )).toList(),
-        ),
-      ],
+  Widget _buildIntro() => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 34),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text('HOW TO PLAY', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
+          const SizedBox(height: 12),
+          const Text('Follow the signal', style: TextStyle(color: _text, fontSize: 27, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 6)),
+          const SizedBox(height: 10),
+          const Text(
+            'Swipe in the direction shown. Correct swipes build your combo, and each new signal gives you less time to react.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: _textMuted, fontSize: 14, height: 1.5, fontFamily: 'SpaceGrotesk'),
+          ),
+          const SizedBox(height: 26),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: ['↑', '→', '↓', '←'].map((a) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              child: Text(a, style: const TextStyle(color: _violet, fontSize: 30, fontWeight: FontWeight.w800)),
+            )).toList(),
+          ),
+        ],
+      ),
     ),
   );
 
-  Widget _buildResult(int accuracy) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 34),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Text('RUSH COMPLETE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
-        const SizedBox(height: 7),
-        Text('${arcadeAura('swipe-direction-rush', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 12)),
-        const SizedBox(height: 10),
-        Text('$_correct clean swipes · $accuracy% accuracy · best combo x$_bestCombo',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: _textMuted, fontSize: 14, height: 1.5, fontFamily: 'SpaceGrotesk')),
-      ],
+  Widget _buildResult(int accuracy) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 34),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text('RUSH COMPLETE', style: TextStyle(color: _violet, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk')),
+          const SizedBox(height: 7),
+          Text('${arcadeAura('swipe-direction-rush', _score)} / 100', style: const TextStyle(color: _text, fontSize: 54, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 12)),
+          const SizedBox(height: 10),
+          Text('$_correct clean swipes · $accuracy% accuracy · best combo x$_bestCombo',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: _textMuted, fontSize: 14, height: 1.5, fontFamily: 'SpaceGrotesk')),
+        ],
+      ),
     ),
   );
 

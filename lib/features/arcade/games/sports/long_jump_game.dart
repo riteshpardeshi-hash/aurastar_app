@@ -140,7 +140,7 @@ class _LongJumpGameState extends State<LongJumpGame> with SingleTickerProviderSt
         _land();
       }
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -172,7 +172,7 @@ class _LongJumpGameState extends State<LongJumpGame> with SingleTickerProviderSt
 
 class _LongJumpPainter extends VBoardPainter {
   final _LongJumpGameState s;
-  _LongJumpPainter(this.s);
+  _LongJumpPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

@@ -115,7 +115,7 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
     if (_endIn != null) {
       _endIn = _endIn! - dt;
       if (_endIn! <= 0) return _finish();
-      setState(() {});
+      refresh();
       return;
     }
     _clock += dt;
@@ -160,7 +160,7 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
           _guard();
       }
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -192,7 +192,7 @@ class _BoxingGameState extends State<BoxingGame> with SingleTickerProviderStateM
 
 class _BoxingPainter extends VBoardPainter {
   final _BoxingGameState s;
-  _BoxingPainter(this.s);
+  _BoxingPainter(this.s) : super(repaint: s.frame);
 
   static const _red = AfterHours.magenta, _blue = AfterHours.blue, _skin = Color(0xFFA79DBD);
 

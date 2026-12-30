@@ -111,7 +111,7 @@ class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProvider
     if (_crashed) {
       _crashFor += dt;
       if (_crashFor > 1) return _finish();
-      setState(() {});
+      refresh();
       return;
     }
     _speed = min(900, _speed + 12 * dt);
@@ -147,7 +147,7 @@ class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProvider
       return b.y > _vb.height + 60;
     });
     _cars.removeWhere((c) => c.y > _vb.height + 100);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -184,7 +184,7 @@ class _CarRacingGameState extends State<CarRacingGame> with SingleTickerProvider
 
 class _RacingPainter extends VBoardPainter {
   final _CarRacingGameState s;
-  _RacingPainter(this.s);
+  _RacingPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

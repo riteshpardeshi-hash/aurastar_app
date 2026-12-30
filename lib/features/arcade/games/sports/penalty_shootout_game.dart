@@ -135,7 +135,7 @@ class _PenaltyShootoutGameState extends State<PenaltyShootoutGame> with SingleTi
       }
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -167,7 +167,7 @@ class _PenaltyShootoutGameState extends State<PenaltyShootoutGame> with SingleTi
 
 class _PenaltyPainter extends VBoardPainter {
   final _PenaltyShootoutGameState s;
-  _PenaltyPainter(this.s);
+  _PenaltyPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

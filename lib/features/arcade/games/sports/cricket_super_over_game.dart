@@ -133,7 +133,7 @@ class _CricketSuperOverGameState extends State<CricketSuperOverGame> with Single
       if (_phase != ArcadePhase.playing) return;
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -164,7 +164,7 @@ class _CricketSuperOverGameState extends State<CricketSuperOverGame> with Single
 
 class _CricketPainter extends VBoardPainter {
   final _CricketSuperOverGameState s;
-  _CricketPainter(this.s);
+  _CricketPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

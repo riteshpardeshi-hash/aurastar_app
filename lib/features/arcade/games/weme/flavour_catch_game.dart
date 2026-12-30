@@ -113,12 +113,13 @@ class _FlavourCatchGameState extends State<FlavourCatchGame> with SingleTickerPr
       f.age += dt;
     }
     _floats.removeWhere((f) => f.age > .9);
-    setState(() {});
+    refresh();
   }
 
   void _moveTo(double dx) {
     if (_phase != ArcadePhase.playing || _board.width == 0) return;
-    setState(() => _px = (dx / _board.width).clamp(.12, .88));
+    _px = (dx / _board.width).clamp(.12, .88);
+    frame.value++;
   }
 
   @override
@@ -145,32 +146,38 @@ class _FlavourCatchGameState extends State<FlavourCatchGame> with SingleTickerPr
             behavior: HitTestBehavior.opaque,
             onPanDown: (d) => _moveTo(d.localPosition.dx),
             onPanUpdate: (d) => _moveTo(d.localPosition.dx),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Stack(
-                children: [
-                  Positioned.fill(child: CustomPaint(painter: _CatchPainter(this))),
-                  if (_phase == ArcadePhase.playing)
-                    Positioned(
-                      left: _px * w - 40,
-                      top: h - 110 - 52,
-                      width: 80,
-                      height: 104,
-                      child: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 6))],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.asset(_call.packAsset, fit: BoxFit.cover),
+            child: RepaintBoundary(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                // The packet moves with the board, every frame.
+                child: ValueListenableBuilder<int>(
+                  valueListenable: frame,
+                  builder: (_, _, _) => Stack(
+                  children: [
+                    Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _CatchPainter(this)))),
+                    if (_phase == ArcadePhase.playing)
+                      Positioned(
+                        left: _px * w - 40,
+                        top: h - 110 - 52,
+                        width: 80,
+                        height: 104,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 6))],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.asset(_call.packAsset, fit: BoxFit.cover),
+                          ),
                         ),
                       ),
-                    ),
-                  Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _FloatPainter(_floats)))),
-                ],
+                    Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _FloatPainter(_floats)))),
+                  ],
+                ),
+                ),
               ),
             ),
           );

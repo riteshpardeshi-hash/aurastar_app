@@ -84,7 +84,7 @@ class StickerCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (done == 3) _OneLeft(time: time),
+              if (done == 3) RepaintBoundary(child: _OneLeft(time: time)),
             ],
           ),
           const SizedBox(height: 14),
@@ -367,35 +367,38 @@ class _ChestSpot extends StatelessWidget {
             SizedBox(
               width: 58,
               height: 56,
-              child: Celebrate(
-                active: opened,
-                duration: const Duration(milliseconds: 1400),
-                builder: (context, t) => Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    ValueListenableBuilder<double>(
-                      valueListenable: time,
-                      builder: (_, now, _) => Transform.translate(
-                        offset: Offset(0, ready ? -4 * math.sin(now * 5).abs() : 0),
-                        child: CustomPaint(
-                          size: const Size(58, 54),
-                          painter: PopChestPainter(
-                            open: opened ? Curves.easeOutBack.transform(t.clamp(0, 1)) : 0,
-                            time: now,
-                            wobble: done == 3 || ready,
+              // It moves all the time; the page round it doesn't.
+              child: RepaintBoundary(
+                child: Celebrate(
+                  active: opened,
+                  duration: const Duration(milliseconds: 1400),
+                  builder: (context, t) => Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ValueListenableBuilder<double>(
+                        valueListenable: time,
+                        builder: (_, now, _) => Transform.translate(
+                          offset: Offset(0, ready ? -4 * math.sin(now * 5).abs() : 0),
+                          child: CustomPaint(
+                            size: const Size(58, 54),
+                            painter: PopChestPainter(
+                              open: opened ? Curves.easeOutBack.transform(t.clamp(0, 1)) : 0,
+                              time: now,
+                              wobble: done == 3 || ready,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    if (opened && t > 0 && t < 1)
-                      Positioned(
-                        left: -80,
-                        top: -80,
-                        right: -80,
-                        bottom: -80,
-                        child: IgnorePointer(child: CustomPaint(painter: ConfettiPainter(t: t, seed: 42, count: 40, spread: 110))),
-                      ),
-                  ],
+                      if (opened && t > 0 && t < 1)
+                        Positioned(
+                          left: -80,
+                          top: -80,
+                          right: -80,
+                          bottom: -80,
+                          child: IgnorePointer(child: CustomPaint(painter: ConfettiPainter(t: t, seed: 42, count: 40, spread: 110))),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -170,77 +170,79 @@ class _AuraFlashTapGameState extends State<AuraFlashTapGame> with SingleTickerPr
           idle: canStart,
           still: popReduceMotion(context),
         ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-            child: Column(
-              children: [
-                AfterHoursBar(
-                  status: _phase == _Phase.intro ? 'REACTION' : 'ROUND $_round / $_totalRounds',
-                  bestScore: widget.bestScore,
-                  onBack: widget.onBack,
-                ),
-                const SizedBox(height: 8),
-                _RoundDots(times: _reactionTimes, total: _totalRounds),
+        child: RepaintBoundary(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+              child: Column(
+                children: [
+                  AfterHoursBar(
+                    status: _phase == _Phase.intro ? 'REACTION' : 'ROUND $_round / $_totalRounds',
+                    bestScore: widget.bestScore,
+                    onBack: widget.onBack,
+                  ),
+                  const SizedBox(height: 8),
+                  _RoundDots(times: _reactionTimes, total: _totalRounds),
 
-                // The whole middle of the screen takes the tap, not just the bolt: a tap beside it
-                // used to do nothing while the clock ran on (a tester, 11 Dec 2026: 9.8 s average).
-                // Full width too (phone test, 14 Dec 2026).
-                Expanded(
-                  child: GestureDetector(
-                    key: const Key('flash-area'),
-                    behavior: HitTestBehavior.opaque,
-                    // On touch, not on release: the reaction is what is timed.
-                    onTapDown: isPlaying ? (_) => _handleTap() : null,
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 18),
-                          Text('Aura Flash Tap', textAlign: TextAlign.center, style: AfterHours.title.copyWith(fontSize: 32)),
-                          const SizedBox(height: 6),
-                          Text(
-                            _message,
-                            style: TextStyle(
-                              color: _phase == _Phase.ready ? AfterHours.ink : AfterHours.mute,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'SpaceGrotesk',
-                            ),
-                          ),
-                          const Spacer(),
-                          if (_phase == _Phase.intro) ...[
-                            const Text('HOW TO PLAY', style: AfterHours.label),
+                  // The whole middle of the screen takes the tap, not just the bolt: a tap beside it
+                  // used to do nothing while the clock ran on (a tester, 11 Dec 2026: 9.8 s average).
+                  // Full width too (phone test, 14 Dec 2026).
+                  Expanded(
+                    child: GestureDetector(
+                      key: const Key('flash-area'),
+                      behavior: HitTestBehavior.opaque,
+                      // On touch, not on release: the reaction is what is timed.
+                      onTapDown: isPlaying ? (_) => _handleTap() : null,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 18),
+                            Text('Aura Flash Tap', textAlign: TextAlign.center, style: AfterHours.title.copyWith(fontSize: 32)),
                             const SizedBox(height: 6),
-                            const Text(
-                              'Tap only when the bolt lights up. Five flashes. Fastest average wins.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AfterHours.ink, fontSize: 15, height: 1.45, fontFamily: 'SpaceGrotesk'),
-                            ),
-                          ],
-                          if (_phase == _Phase.result) ...[
-                            const Text('AURA SCORE', style: AfterHours.label),
                             Text(
-                              '${arcadeAura('aura-flash-tap', _finalScore)} / 100',
-                              style: AfterHours.title.copyWith(fontSize: 50, wordSpacing: 9),
+                              _message,
+                              style: TextStyle(
+                                color: _phase == _Phase.ready ? AfterHours.ink : AfterHours.mute,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'SpaceGrotesk',
+                              ),
                             ),
-                            Text(
-                              '$_avgMs ms average reaction',
-                              style: const TextStyle(color: AfterHours.mute, fontSize: 15, fontFamily: 'SpaceGrotesk'),
-                            ),
+                            const Spacer(),
+                            if (_phase == _Phase.intro) ...[
+                              const Text('HOW TO PLAY', style: AfterHours.label),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Tap only when the bolt lights up. Five flashes. Fastest average wins.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: AfterHours.ink, fontSize: 15, height: 1.45, fontFamily: 'SpaceGrotesk'),
+                              ),
+                            ],
+                            if (_phase == _Phase.result) ...[
+                              const Text('AURA SCORE', style: AfterHours.label),
+                              Text(
+                                '${arcadeAura('aura-flash-tap', _finalScore)} / 100',
+                                style: AfterHours.title.copyWith(fontSize: 50, wordSpacing: 9),
+                              ),
+                              Text(
+                                '$_avgMs ms average reaction',
+                                style: const TextStyle(color: AfterHours.mute, fontSize: 15, fontFamily: 'SpaceGrotesk'),
+                              ),
+                            ],
+                            const SizedBox(height: 18),
                           ],
-                          const SizedBox(height: 18),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                AfterHoursButton(
-                  label: _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
-                  visible: canStart,
-                  onTap: _start,
-                ),
-              ],
+                  AfterHoursButton(
+                    label: _phase == _Phase.result ? 'PLAY AGAIN' : 'START RUN',
+                    visible: canStart,
+                    onTap: _start,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

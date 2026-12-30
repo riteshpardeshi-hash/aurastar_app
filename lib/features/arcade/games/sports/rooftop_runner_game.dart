@@ -125,7 +125,7 @@ class _RooftopRunnerGameState extends State<RooftopRunnerGame> with SingleTicker
       _deadFor += dt;
       ageFloats(_floats, dt);
       if (_deadFor > .9) return _finish();
-      setState(() {});
+      refresh();
       return;
     }
     _speed = min(620, _speed + 9 * dt);
@@ -179,7 +179,7 @@ class _RooftopRunnerGameState extends State<RooftopRunnerGame> with SingleTicker
       }
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -211,7 +211,7 @@ class _RooftopRunnerGameState extends State<RooftopRunnerGame> with SingleTicker
 
 class _RunnerPainter extends VBoardPainter {
   final _RooftopRunnerGameState s;
-  _RunnerPainter(this.s);
+  _RunnerPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

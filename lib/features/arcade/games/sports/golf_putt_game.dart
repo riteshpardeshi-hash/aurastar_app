@@ -138,7 +138,7 @@ class _GolfPuttGameState extends State<GolfPuttGame> with SingleTickerProviderSt
         if (_hole + 1 >= _holes.length) return _finish();
         _setHole(_hole + 1);
       }
-      setState(() {});
+      refresh();
       return;
     }
     if (_rolling) {
@@ -177,7 +177,7 @@ class _GolfPuttGameState extends State<GolfPuttGame> with SingleTickerProviderSt
         }
       }
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -216,7 +216,7 @@ class _GolfPuttGameState extends State<GolfPuttGame> with SingleTickerProviderSt
 
 class _GolfPainter extends VBoardPainter {
   final _GolfPuttGameState s;
-  _GolfPainter(this.s);
+  _GolfPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

@@ -367,10 +367,9 @@ class _PatternRushGameState extends State<PatternRushGame> {
     return _buildPuzzle();
   }
 
-  Widget _buildIntro() => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Container(
+  Widget _buildIntro() => Center(
+    child: SingleChildScrollView(
+      child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: _borderBright)),
         child: Column(
@@ -395,7 +394,7 @@ class _PatternRushGameState extends State<PatternRushGame> {
           ],
         ),
       ),
-    ],
+    ),
   );
 
   Widget _buildPuzzle() {

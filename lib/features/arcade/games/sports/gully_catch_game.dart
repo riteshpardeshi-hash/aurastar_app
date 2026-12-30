@@ -97,7 +97,7 @@ class _GullyCatchGameState extends State<GullyCatchGame> with SingleTickerProvid
     if (_endIn != null) {
       _endIn = _endIn! - dt;
       if (_endIn! <= 0) return _finish();
-      setState(() {});
+      refresh();
       return;
     }
     final f = _finger;
@@ -130,7 +130,7 @@ class _GullyCatchGameState extends State<GullyCatchGame> with SingleTickerProvid
         }
       }
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -169,7 +169,7 @@ class _GullyCatchGameState extends State<GullyCatchGame> with SingleTickerProvid
 
 class _GullyPainter extends VBoardPainter {
   final _GullyCatchGameState s;
-  _GullyPainter(this.s);
+  _GullyPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
@@ -199,7 +199,7 @@ class _GullyPainter extends VBoardPainter {
     final b = s._ball;
     if (b != null) {
       final shadow = 8 + b.progress * 12;
-      canvas.drawCircle(b.to, _GullyCatchGameState.reach, Paint()..color = Colors.white.withValues(alpha: .08 + b.progress * .12));
+      canvas.drawCircle(b.to, _GullyCatchGameState.reach, Paint()..color = AfterHours.violet.withValues(alpha: .3 + b.progress * .25));
       canvas.drawOval(Rect.fromCenter(center: b.ground, width: shadow, height: shadow * .5), Paint()..color = AfterHours.shadow);
     }
     canvas.drawCircle(s._me + const Offset(0, 3), 17, Paint()..color = Colors.black26);

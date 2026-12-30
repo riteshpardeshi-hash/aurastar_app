@@ -109,7 +109,7 @@ class _DartsGameState extends State<DartsGame> with SingleTickerProviderStateMix
       if (_endIn! <= 0) return _finish();
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -140,7 +140,7 @@ class _DartsGameState extends State<DartsGame> with SingleTickerProviderStateMix
 
 class _DartsPainter extends VBoardPainter {
   final _DartsGameState s;
-  _DartsPainter(this.s);
+  _DartsPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {
@@ -177,13 +177,16 @@ class _DartsPainter extends VBoardPainter {
     }
     if (s._phase == ArcadePhase.playing && s._thrown < _DartsGameState.darts) {
       final a = s._aim;
-      final sight = Paint()
-        ..color = AfterHours.ice
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5;
-      canvas.drawCircle(a, 12, sight);
-      canvas.drawLine(a - const Offset(20, 0), a + const Offset(20, 0), sight);
-      canvas.drawLine(a - const Offset(0, 20), a + const Offset(0, 20), sight);
+      // Dark under light, or it is lost on the silver segments.
+      for (final (colour, width) in [(AfterHours.page, 7.0), (AfterHours.ice, 3.0)]) {
+        final sight = Paint()
+          ..color = colour
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width;
+        canvas.drawCircle(a, 12, sight);
+        canvas.drawLine(a - const Offset(20, 0), a + const Offset(20, 0), sight);
+        canvas.drawLine(a - const Offset(0, 20), a + const Offset(0, 20), sight);
+      }
     }
     sportsText(canvas, '${s._total}', Offset(w / 2, h - 80), 40, AfterHours.gold);
     sportsLabel(canvas, 'POINTS', Offset(w / 2, h - 50), AfterHours.mute, size: 12);

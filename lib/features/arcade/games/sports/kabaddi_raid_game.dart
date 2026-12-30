@@ -111,7 +111,7 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
         if (_raid >= raids) return _finish();
         _line();
       }
-      setState(() {});
+      refresh();
       return;
     }
     final f = _finger;
@@ -125,19 +125,19 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
     if (!_crossed) {
       _wait += dt;
       if (_wait > 6) _endRaid('EMPTY RAID', Colors.white54, bank: false);
-      setState(() {});
+      refresh();
       return;
     }
     if (inTheirHalf) {
       _breath -= dt;
       if (_breath <= 0) {
         _endRaid('OUT OF BREATH', AfterHours.bad, bank: false);
-        setState(() {});
+        refresh();
         return;
       }
     } else {
       _endRaid(_raidPoints > 0 ? 'SAFE! +$_raidPoints' : 'BACK SAFE', _raidPoints > 0 ? AfterHours.good : Colors.white, bank: true);
-      setState(() {});
+      refresh();
       return;
     }
     if (!_bonus && _me.dy < bonusY) {
@@ -165,7 +165,7 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
       _tackles++;
       _endRaid('TACKLED!', AfterHours.bad, bank: false);
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -204,7 +204,7 @@ class _KabaddiRaidGameState extends State<KabaddiRaidGame> with SingleTickerProv
 
 class _KabaddiPainter extends VBoardPainter {
   final _KabaddiRaidGameState s;
-  _KabaddiPainter(this.s);
+  _KabaddiPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

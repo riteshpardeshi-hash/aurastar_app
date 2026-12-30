@@ -153,7 +153,7 @@ class _FreeKickGameState extends State<FreeKickGame> with SingleTickerProviderSt
       }
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -186,7 +186,7 @@ class _FreeKickGameState extends State<FreeKickGame> with SingleTickerProviderSt
 
 class _FreeKickPainter extends VBoardPainter {
   final _FreeKickGameState s;
-  _FreeKickPainter(this.s);
+  _FreeKickPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

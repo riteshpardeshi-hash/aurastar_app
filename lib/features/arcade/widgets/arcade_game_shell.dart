@@ -99,10 +99,16 @@ class ArcadeGameShell extends StatelessWidget {
             if (phase == ArcadePhase.intro) ...[
               const Text('HOW TO PLAY', style: AfterHours.label),
               const SizedBox(height: 6),
-              Text(
-                howTo,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AfterHours.ink, fontSize: 14, height: 1.45, fontFamily: 'SpaceGrotesk'),
+              // Scrolls when the text is big, so the board keeps its room.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .25),
+                child: SingleChildScrollView(
+                  child: Text(
+                    howTo,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AfterHours.ink, fontSize: 14, height: 1.45, fontFamily: 'SpaceGrotesk'),
+                  ),
+                ),
               ),
             ],
             if (phase == ArcadePhase.result) ...[
