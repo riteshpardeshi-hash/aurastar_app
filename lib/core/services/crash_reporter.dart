@@ -19,6 +19,9 @@ class CrashReporter {
     try {
       final crashlytics = FirebaseCrashlytics.instance;
       await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
+      // A report recorded with collection off waits on the phone and goes out with the next normal
+      // build, so a developer's debug-only error looked like a player's crash.
+      if (kDebugMode) return;
 
       // Framework errors (build/layout/paint/gesture): keep the default
       // console output, then also report as fatal.
@@ -62,6 +65,7 @@ class CrashReporter {
     StackTrace? stack, {
     String? reason,
   }) async {
+    if (kDebugMode) return; // see init
     try {
       await FirebaseCrashlytics.instance
           .recordError(error, stack, reason: reason);
