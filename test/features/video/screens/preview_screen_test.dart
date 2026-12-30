@@ -94,10 +94,19 @@ void main() {
     if (await videoFile.exists()) await videoFile.delete();
   });
 
+  // Inside runAsync: real time, as long as a busy machine needs (15 s at most).
+  Future<void> until(WidgetTester tester, bool Function() done) async {
+    for (var i = 0; i < 150 && !done(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await tester.pump();
+    }
+  }
+
+  bool shows(String text) => find.textContaining(text).evaluate().isNotEmpty;
+
   // Submit asks "are you sure?" first (client, 29 Dec 2026). Inside runAsync: real time.
   Future<void> sayYes(WidgetTester tester) async {
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    await tester.pump();
+    await until(tester, () => find.byKey(const Key('scoring-yes')).evaluate().isNotEmpty);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('scoring-yes')));
     await tester.pump();
@@ -132,7 +141,8 @@ void main() {
       await tester.tap(submitButton);
       await tester.tap(submitButton);
       await sayYes(tester);
-      await Future<void>.delayed(const Duration(seconds: 2));
+      await until(tester, () => createSubmissionCalls > 0);
+      await Future<void>.delayed(const Duration(milliseconds: 500)); // room for a second upload
     });
     await tester.pump();
 
@@ -167,6 +177,10 @@ void main() {
           if (sent.length == 1) return first ?? (throw http.ClientException('connection dropped'));
           return then[sent.length - 2];
         }
+        // The home screen, once the take is in.
+        if (request.url.path.endsWith('/categories')) {
+          return http.Response('{"status":"success","data":{"categories":[{"_id":"c1","name":"Funny","slug":"funny"}]}}', 200);
+        }
         return http.Response('{"status":"fail"}', 404);
       });
     }
@@ -188,9 +202,10 @@ void main() {
     }
 
     Future<void> tapAndWait(WidgetTester tester, String label) async {
+      final before = sent.length;
       await tester.tap(find.text(label));
-      await Future<void>.delayed(const Duration(seconds: 2));
       await tester.pump();
+      await until(tester, () => sent.length > before && (shows('Retry Upload') || shows('already sent')));
     }
 
     testWidgets('is not at stake when the player leaves during the upload: nothing is scored',
@@ -208,16 +223,16 @@ void main() {
       await tester.runAsync(() async {
         await tester.tap(find.text('Submit for Aura Score'));
         await sayYes(tester);
-        await Future<void>.delayed(const Duration(seconds: 2));
-        await tester.pump();
+        await until(tester, () => presignCalls > 0);
         expect(tester.widget<PopScope>(find.byType(PopScope).first).canPop, isTrue);
         await tester.pumpWidget(const SizedBox());
         uploading.complete();
-        for (var i = 0; i < 5; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 200));
+        PendingUpload? pending;
+        for (var i = 0; i < 150 && (pending == null || s3PutCalls == 0); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
           await tester.pump();
+          pending = await UploadQueueService.getPending();
         }
-        final pending = await UploadQueueService.getPending();
         expect(pending?.videoPath, videoFile.path);
         expect(pending?.videoId, isNull);
       });
@@ -237,8 +252,7 @@ void main() {
       await tester.runAsync(() async {
         await tester.tap(find.text('Submit for Aura Score'));
         await sayYes(tester);
-        await Future<void>.delayed(const Duration(seconds: 2));
-        await tester.pump();
+        await until(tester, () => shows('Retry Upload'));
         await tapAndWait(tester, 'Retry Upload');
         await tapAndWait(tester, 'Retry Upload');
       });
@@ -258,14 +272,29 @@ void main() {
       await tester.runAsync(() async {
         await tester.tap(find.text('Submit for Aura Score'));
         await sayYes(tester);
-        await Future<void>.delayed(const Duration(seconds: 2));
-        await tester.pump();
+        await until(tester, () => shows('Retry Upload'));
         await tapAndWait(tester, 'Retry Upload');
       });
 
       expect(sent, ['video-1', 'video-1']);
       expect(presignCalls, 1);
       expect(find.text('This take was already sent. See it in My Videos.'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('that is still on its way says so, not that the phone is offline', (tester) async {
+      server([], first: http.Response(
+          '{"status":"fail","message":"Your last video is still being scored. Try again in a moment."}', 409));
+      await open(tester, videoFile.path);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Submit for Aura Score'));
+        await sayYes(tester);
+        await until(tester, () => shows('Still scoring your take'));
+      });
+
+      expect(find.text('Still scoring your take'), findsOneWidget);
+      expect(find.text('Auto-retry on'), findsOneWidget);
+      expect(find.byIcon(Icons.wifi_off_rounded), findsNothing);
       await close(tester);
     });
 
@@ -277,7 +306,7 @@ void main() {
       await tester.runAsync(() async {
         await tester.tap(find.text('Submit for Aura Score'));
         await sayYes(tester);
-        await Future<void>.delayed(const Duration(seconds: 2));
+        await until(tester, () => shows('Retry Upload'));
         await tester.pumpWidget(const SizedBox());
         pending = (await UploadQueueService.getPending())!;
       });
@@ -368,7 +397,7 @@ void main() {
     await tester.runAsync(() async {
       await tester.tap(find.text('Submit for Aura Score'));
       await sayYes(tester);
-      await Future<void>.delayed(const Duration(seconds: 2));
+      await until(tester, () => shows('Update profile photo'));
     });
     await tester.pump();
 
@@ -450,7 +479,7 @@ void main() {
     await tester.runAsync(() async {
       await tester.tap(find.text('Submit for Aura Score'));
       await sayYes(tester);
-      await Future<void>.delayed(const Duration(seconds: 2));
+      await until(tester, () => shows('the only'));
     });
     await tester.pump();
 
@@ -545,7 +574,7 @@ void main() {
     await tester.runAsync(() async {
       await tester.tap(find.text('Submit for Aura Score'));
       await sayYes(tester);
-      await Future<void>.delayed(const Duration(seconds: 2));
+      await until(tester, () => shows('Submissions closed'));
     });
     await tester.pump();
 
