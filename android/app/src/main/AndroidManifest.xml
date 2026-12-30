@@ -104,6 +104,11 @@
                     android:host="aura-app-efae1.web.app"
                     android:pathPrefix="/founders"/>
             </intent-filter>
+            <!-- app_links opens our links (main.dart). Left on, Flutter also pushes the link as a named
+                 route, which we don't have, and every opened link is reported as a crash. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

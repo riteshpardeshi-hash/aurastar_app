@@ -39,7 +39,7 @@
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Allow this so we can see which of our Facebook and Instagram ads brought you to Aura Arena, and show our ads to people likely to enjoy it. It doesn't change what you see in the app.</string>
 	<key>FlutterDeepLinkingEnabled</key>
-	<true/>
+	<false/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
