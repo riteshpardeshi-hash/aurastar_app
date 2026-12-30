@@ -99,7 +99,7 @@ class _HalfHalfGameState extends State<HalfHalfGame> with SingleTickerProviderSt
         _dir = 1;
       }
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -126,7 +126,7 @@ class _HalfHalfGameState extends State<HalfHalfGame> with SingleTickerProviderSt
             onTapDown: (_) => _cut(),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(24),
-              child: CustomPaint(size: box.biggest, painter: _HalfPainter(this)),
+              child: RepaintBoundary(child: CustomPaint(size: box.biggest, painter: _HalfPainter(this))),
             ),
           );
         },
@@ -137,7 +137,7 @@ class _HalfHalfGameState extends State<HalfHalfGame> with SingleTickerProviderSt
 
 class _HalfPainter extends CustomPainter {
   final _HalfHalfGameState s;
-  _HalfPainter(this.s);
+  _HalfPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paint(Canvas canvas, Size size) {

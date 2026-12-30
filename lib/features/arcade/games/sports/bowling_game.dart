@@ -185,7 +185,7 @@ class _BowlingGameState extends State<BowlingGame> with SingleTickerProviderStat
       }
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -222,7 +222,7 @@ class _BowlingGameState extends State<BowlingGame> with SingleTickerProviderStat
 
 class _BowlingPainter extends VBoardPainter {
   final _BowlingGameState s;
-  _BowlingPainter(this.s);
+  _BowlingPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

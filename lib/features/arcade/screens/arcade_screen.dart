@@ -647,35 +647,40 @@ class _ArcadeScreenState extends State<ArcadeScreen> with SingleTickerProviderSt
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PopIn(intro: _intro, index: 0, child: _header(context)),
-                if (_searching) _searchField(),
-                if (_sort != ArcadeSort.featured)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10, left: 4),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.swap_vert_rounded, color: AfterHours.mute, size: 16),
-                        const SizedBox(width: 4),
-                        Text(_sort.label, style: _menuText.copyWith(color: AfterHours.mute, fontSize: 13)),
-                      ],
+                children: [
+                  PopIn(intro: _intro, index: 0, child: _header(context)),
+                  if (_searching) _searchField(),
+                  if (_sort != ArcadeSort.featured)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10, left: 4),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.swap_vert_rounded, color: AfterHours.mute, size: 16),
+                          const SizedBox(width: 4),
+                          Text(_sort.label, style: _menuText.copyWith(color: AfterHours.mute, fontSize: 13)),
+                        ],
+                      ),
                     ),
-                  ),
-                const SizedBox(height: 14),
-                if (shownGames.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 40),
-                    child: Text(
-                      _search.text.trim().isEmpty ? 'No games here right now' : 'No games match "${_search.text.trim()}"',
-                      key: const Key('arcade-empty'),
-                      textAlign: TextAlign.center,
-                      style: _menuText.copyWith(color: AfterHours.mute),
+                  const SizedBox(height: 14),
+                  if (shownGames.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Text(
+                        _search.text.trim().isEmpty ? 'No games here right now' : 'No games match "${_search.text.trim()}"',
+                        key: const Key('arcade-empty'),
+                        textAlign: TextAlign.center,
+                        style: _menuText.copyWith(color: AfterHours.mute),
+                      ),
                     ),
+                  ...first,
+                  // Out of the way of search results, but kept: a sticker won meanwhile plays once it shows again.
+                  Visibility(
+                    key: const Key('arcade-day'),
+                    visible: _search.text.trim().isEmpty,
+                    maintainState: true,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _today(visibleGames, pick, time)),
                   ),
-                ...first,
-                // Search results stay together.
-                if (_search.text.trim().isEmpty) ..._today(visibleGames, pick, time),
-              ],
+                ],
               ),
             ),
           ),

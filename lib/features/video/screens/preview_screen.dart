@@ -285,7 +285,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       final submission = result.submission;
       _unansweredVideoId = null;
 
-      await UploadQueueService.clear();
+      await UploadQueueService.clear(videoPath: widget.videoPath);
       // The uploaded file itself stays un-mirrored (ADR 026), but nothing in
       // the /profile/videos response says so — record it locally, keyed by
       // this video's id, so My Videos / the video detail screen can flip
@@ -382,14 +382,16 @@ class _PreviewScreenState extends State<PreviewScreen> {
       );
       debugPrint('[Upload] failed: $e\n$st');
       final alreadyIn = _unansweredVideoId != null && '$e'.contains('already been submitted');
-      if (stage == 'submission' && e is! String) {
-        _unansweredVideoId = videoId; // no answer: it may have been scored
-      } else if (alreadyIn || '$e'.contains('Invalid video ID')) {
+      if (alreadyIn || '$e'.contains('Invalid video ID')) {
         _unansweredVideoId = null;
+      } else if (stage == 'submission') {
+        // It may have been scored, also when the server answered with an error: a new upload would
+        // use another of the day's tries.
+        _unansweredVideoId = videoId;
       }
       // Left before scoring began: it was saved then, and a newer try may own the queue now.
       if (!mounted && stage != 'submission') return;
-      await (alreadyIn ? UploadQueueService.clear() : _saveForLater());
+      await (alreadyIn ? UploadQueueService.clear(videoPath: widget.videoPath) : _saveForLater());
       if (!mounted) return;
       if (alreadyIn) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -404,7 +406,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
       // showing the raw exception string with no auto-retry instead of the
       // friendly "we'll retry automatically" flow.
       final isNetworkError =
-          e is SocketException || e is TimeoutException || e is http.ClientException;
+          e is SocketException ||
+          e is TimeoutException ||
+          e is http.ClientException ||
+          '$e'.contains('still being scored'); // asking again gets its result
       setState(() {
         _uploadState = _UploadState.failed;
         _isNetworkError = isNetworkError;
@@ -479,6 +484,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
 
   // The day's scorings are used up (backend ADR 201): retrying can't help before midnight.
   bool get _isDailyLimit => (_lastError ?? '').toLowerCase().contains('daily scoring limit');
+
+  // The lost answer's scoring still runs (backend ADR 201); the auto-retry gets its result.
+  bool get _isStillScoring => (_lastError ?? '').contains('still being scored');
 
   // ── Build ───────────────────────────────────────────────────────────────────
 
@@ -746,12 +754,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         ? Icons.pause_circle_outline_rounded
                         : _isMissingRubric
                             ? Icons.rule_folder_outlined
-                            : _isDailyLimit
+                            : _isDailyLimit || _isStillScoring
                             ? Icons.hourglass_bottom_rounded
                             : _isNetworkError
                                 ? Icons.wifi_off_rounded
                                 : Icons.error_outline_rounded,
-                    color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
+                    color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit || _isStillScoring)
                         ? Colors.amber
                         : Colors.redAccent,
                     size: 18),
@@ -763,9 +771,11 @@ class _PreviewScreenState extends State<PreviewScreen> {
                             ? 'Challenge not ready'
                             : _isDailyLimit
                             ? 'Daily limit reached'
+                            : _isStillScoring
+                            ? 'Still scoring your take'
                             : 'Upload failed',
                     style: TextStyle(
-                        color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit)
+                        color: (_isMissingRubric || _isChallengeNotAccepting || _isDailyLimit || _isStillScoring)
                             ? Colors.amber
                             : Colors.redAccent,
                         fontSize: 14,
@@ -796,6 +806,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
                   ? 'This challenge isn\'t accepting submissions right now. Your video wasn\'t the problem — please try a different challenge instead.'
                   : _isMissingRubric
                   ? 'This challenge hasn\'t been set up for scoring yet. Your video wasn\'t the problem — please try a different challenge instead.'
+                  : _isStillScoring
+                      ? "Your video is in. We'll check for the score again by ourselves."
                   : _isNetworkError
                       ? "Your video is saved. We'll retry automatically once we can reach Aura again."
                       // The raw backend message just states the mismatch,
@@ -830,7 +842,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                 ),
               ),
             ],
-            if (_isNetworkError && _lastError != null) ...[
+            if (_isNetworkError && !_isStillScoring && _lastError != null) ...[
               const SizedBox(height: 6),
               Text(
                 _lastError!,

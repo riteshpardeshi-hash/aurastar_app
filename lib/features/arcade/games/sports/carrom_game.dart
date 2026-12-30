@@ -140,7 +140,7 @@ class _CarromGameState extends State<CarromGame> with SingleTickerProviderStateM
       _endIn = _endIn! - dt;
       ageFloats(_floats, dt);
       if (_endIn! <= 0) return _finish();
-      setState(() {});
+      refresh();
       return;
     }
     for (var k = 0; k < 3; k++) {
@@ -173,7 +173,7 @@ class _CarromGameState extends State<CarromGame> with SingleTickerProviderStateM
       }
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -206,7 +206,7 @@ class _CarromGameState extends State<CarromGame> with SingleTickerProviderStateM
 
 class _CarromPainter extends VBoardPainter {
   final _CarromGameState s;
-  _CarromPainter(this.s);
+  _CarromPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

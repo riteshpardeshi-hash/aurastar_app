@@ -102,7 +102,7 @@ class _PassThePacketGameState extends State<PassThePacketGame> with SingleTicker
       f.age += dt;
     }
     _floats.removeWhere((f) => f.age > .9);
-    setState(() {});
+    refresh();
   }
 
   Offset get _note => Offset(_board.width / 2, _board.height * .85);
@@ -149,7 +149,7 @@ class _PassThePacketGameState extends State<PassThePacketGame> with SingleTicker
             onTapDown: (_) => _tap(),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(24),
-              child: CustomPaint(size: box.biggest, painter: _PassPainter(this)),
+              child: RepaintBoundary(child: CustomPaint(size: box.biggest, painter: _PassPainter(this))),
             ),
           );
         },
@@ -160,7 +160,7 @@ class _PassThePacketGameState extends State<PassThePacketGame> with SingleTicker
 
 class _PassPainter extends CustomPainter {
   final _PassThePacketGameState s;
-  _PassPainter(this.s);
+  _PassPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -105,7 +105,7 @@ class SportsBoard extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(24)),
             foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: edge)),
-            child: CustomPaint(size: box.biggest, painter: painter),
+            child: RepaintBoundary(child: CustomPaint(size: box.biggest, painter: painter)),
           ),
         );
       },
@@ -115,6 +115,8 @@ class SportsBoard extends StatelessWidget {
 
 /// A painter that draws in board units: [paintBoard] gets the canvas already scaled.
 abstract class VBoardPainter extends CustomPainter {
+  VBoardPainter({super.repaint});
+
   void paintBoard(Canvas canvas, double w, double h);
 
   @override

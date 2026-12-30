@@ -26,3 +26,5 @@ clear: all games follow it, except the Christmas ones, which keep their own look
 - The Arcade's own page (lobby, stickers, game sheet) keeps Playful Pop and follows the phone's mode.
 - A brand's AI-made game is drawn by our web page in the brand's colours; its card and the frame
   round it change.
+- A sports or WeMe game's board repaints alone (`WemeTicker.refresh`, `frame`); the words round it follow
+  ten times a second (30 Dec 2026). A frame rebuilt 42 widgets before, 6 now.

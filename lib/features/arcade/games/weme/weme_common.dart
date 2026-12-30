@@ -122,10 +122,21 @@ void paintSunburst(Canvas canvas, Size size, Color base, double t) {
   AfterHours.paintGlow(canvas, c, size.width * .8, base, .28);
 }
 
-/// Draws [text] centred at [c].
-void paintCentredText(Canvas canvas, String text, Offset c, TextStyle style) {
-  final tp = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)..layout();
+final _laidOut = <(String, TextStyle), TextPainter>{};
+
+/// Draws [text] centred at [c]. Its layout is kept for the next frames; not with [keep] false, for
+/// text whose style changes all the time.
+void paintCentredText(Canvas canvas, String text, Offset c, TextStyle style, {bool keep = true}) {
+  TextPainter lay() => TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)..layout();
+  if (_laidOut.length > 200) {
+    for (final old in _laidOut.values) {
+      old.dispose();
+    }
+    _laidOut.clear();
+  }
+  final tp = keep ? _laidOut[(text, style)] ??= lay() : lay();
   tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+  if (!keep) tp.dispose();
 }
 
 /// A floating "+5" / "WRONG" note that rises and fades.
@@ -150,6 +161,7 @@ void paintFloats(Canvas canvas, List<WemeFloat> floats) {
         fontFamily: 'ClashDisplay',
         wordSpacing: 4.4,
       ),
+      keep: false, // it fades
     );
   }
 }
@@ -159,6 +171,19 @@ mixin WemeTicker<T extends StatefulWidget> on State<T>, SingleTickerProviderStat
   late final Ticker _ticker = createTicker(_tick);
   Duration _last = Duration.zero;
   double clock = 0;
+
+  /// Repaints the board alone (the painter's `repaint`).
+  final frame = ValueNotifier<int>(0);
+  double _rebuiltAt = -1;
+
+  /// After a tick: the board is drawn again at once; the words round it follow ten times a second,
+  /// as rebuilding the whole screen every frame was most of a game's work.
+  void refresh() {
+    frame.value++;
+    if (clock - _rebuiltAt < .1) return;
+    _rebuiltAt = clock;
+    setState(() {});
+  }
 
   void onTick(double dt);
 
@@ -181,6 +206,7 @@ mixin WemeTicker<T extends StatefulWidget> on State<T>, SingleTickerProviderStat
   @override
   void dispose() {
     _ticker.dispose();
+    frame.dispose();
     super.dispose();
   }
 }

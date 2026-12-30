@@ -72,7 +72,7 @@ class _TableTennisGameState extends State<TableTennisGame> with SingleTickerProv
     ageFloats(_floats, dt);
     if (_serve > 0) {
       _serve -= dt;
-      setState(() {});
+      refresh();
       return;
     }
     _me += (_target.clamp(left, right) - _me) * min(1, dt * 18);
@@ -106,7 +106,7 @@ class _TableTennisGameState extends State<TableTennisGame> with SingleTickerProv
       _floats.add(WemeFloat('WINNER! +5', const Offset(VBoard.width / 2, top + 60), AfterHours.gold));
       _serveBall();
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -138,7 +138,7 @@ class _TableTennisGameState extends State<TableTennisGame> with SingleTickerProv
 
 class _TablePainter extends VBoardPainter {
   final _TableTennisGameState s;
-  _TablePainter(this.s);
+  _TablePainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

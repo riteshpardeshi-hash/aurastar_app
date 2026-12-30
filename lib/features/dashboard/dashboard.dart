@@ -2016,28 +2016,34 @@ class _PendingUploadBanner extends StatefulWidget {
 
 class _PendingUploadBannerState extends State<_PendingUploadBanner> {
   PendingUpload? _pending;
-  bool _dismissed = false;
   bool _checked = false;
 
   @override
   void initState() {
     super.initState();
+    UploadQueueService.changes.addListener(_check);
     _check();
+  }
+
+  @override
+  void dispose() {
+    UploadQueueService.changes.removeListener(_check);
+    super.dispose();
   }
 
   Future<void> _check() async {
     final p = await UploadQueueService.getPending();
-    if (mounted)
+    if (mounted) {
       setState(() {
         _pending = p;
         _checked = true;
       });
+    }
   }
 
   Future<void> _retry() async {
     final p = _pending;
     if (p == null) return;
-    setState(() => _dismissed = true);
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -2087,13 +2093,11 @@ class _PendingUploadBannerState extends State<_PendingUploadBanner> {
     );
     if (confirmed != true) return;
     await UploadQueueService.clear();
-    if (mounted) setState(() => _dismissed = true);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_checked || _pending == null || _dismissed)
-      return const SizedBox.shrink();
+    if (!_checked || _pending == null) return const SizedBox.shrink();
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       decoration: BoxDecoration(

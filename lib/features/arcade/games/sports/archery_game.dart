@@ -118,7 +118,7 @@ class _ArcheryGameState extends State<ArcheryGame> with SingleTickerProviderStat
       if (_endIn! <= 0) return _finish();
     }
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -151,7 +151,7 @@ class _ArcheryGameState extends State<ArcheryGame> with SingleTickerProviderStat
 
 class _ArcheryPainter extends VBoardPainter {
   final _ArcheryGameState s;
-  _ArcheryPainter(this.s);
+  _ArcheryPainter(this.s) : super(repaint: s.frame);
 
   static const _rings = [
     AfterHours.silver, AfterHours.silver, AfterHours.gun, AfterHours.gun, AfterHours.blue,

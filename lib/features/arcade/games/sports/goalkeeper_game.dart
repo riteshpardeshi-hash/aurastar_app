@@ -101,7 +101,7 @@ class _GoalkeeperGameState extends State<GoalkeeperGame> with SingleTickerProvid
     }
     _shots.removeWhere((s) => s.t > 1.15);
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -133,7 +133,7 @@ class _GoalkeeperGameState extends State<GoalkeeperGame> with SingleTickerProvid
 
 class _KeeperPainter extends VBoardPainter {
   final _GoalkeeperGameState s;
-  _KeeperPainter(this.s);
+  _KeeperPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

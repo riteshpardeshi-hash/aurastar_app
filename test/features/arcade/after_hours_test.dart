@@ -52,4 +52,71 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  Future<void> start(WidgetTester tester) async {
+    final button = find.byKey(const Key('arcade-start'));
+    await tester.tap(button.evaluate().isNotEmpty ? button : find.byType(AfterHoursButton));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  for (final (width, height, scale) in [(320.0, 568.0, 1.0), (360.0, 640.0, 1.3)]) {
+    for (final game in kArcadeGames.where(wearsAfterHours)) {
+      testWidgets('${game.title}: nothing is cut off at ${width.round()}x${height.round()}, text ${scale}x', (tester) async {
+        tester.view.physicalSize = Size(width, height);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(MaterialApp(home: kArcadeGameScreens[game.id]!(0, () {}, (_) {})));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull, reason: 'before the run');
+        await start(tester);
+        expect(tester.takeException(), isNull, reason: 'in the run');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 2)); // a game's own short waits run out
+      });
+    }
+  }
+
+  // A 360x640 phone without its bars, through answers, timeouts and the result.
+  for (final id in ['pattern-rush', 'rule-breaker', 'gully-catch', 'target-sum', 'swipe-direction-rush']) {
+    for (final (size, scale) in [(const Size(320, 568), 1.0), (const Size(360, 568), 1.3)]) {
+      testWidgets('$id: a whole run fits at ${size.width.round()}x568, text ${scale}x', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(MaterialApp(home: kArcadeGameScreens[id]!(0, () {}, (_) {})));
+        await start(tester);
+        for (var i = 0; i < 700; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(tester.takeException(), isNull, reason: '${i / 10} s into the run');
+        }
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 2));
+      });
+    }
+  }
+
+  // Every frame used to rebuild the whole screen: 42 widgets, 60 times a second.
+  for (final id in kArcadeGames.where((g) => g.category == 'Sports' || g.category == 'WeMe').map((g) => g.id)) {
+    testWidgets('$id: a frame draws the board, not the whole screen again', (tester) async {
+      tester.view.physicalSize = const Size(390, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: kArcadeGameScreens[id]!(0, () {}, (_) {})));
+      await start(tester);
+      var built = 0;
+      debugOnRebuildDirtyWidget = (_, _) => built++;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      debugOnRebuildDirtyWidget = null;
+      expect(built / 60, lessThan(20));
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

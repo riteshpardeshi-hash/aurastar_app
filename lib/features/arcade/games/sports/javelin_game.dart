@@ -128,7 +128,7 @@ class _JavelinGameState extends State<JavelinGame> with SingleTickerProviderStat
         _land();
       }
     }
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -160,7 +160,7 @@ class _JavelinGameState extends State<JavelinGame> with SingleTickerProviderStat
 
 class _JavelinPainter extends VBoardPainter {
   final _JavelinGameState s;
-  _JavelinPainter(this.s);
+  _JavelinPainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

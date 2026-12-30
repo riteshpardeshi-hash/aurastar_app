@@ -30,3 +30,5 @@ on videos put up for scoring, with an "are you sure?" and a countdown (backend A
 
 - Flash Tap scores rise a little, by the time a finger rests on the glass.
 - Moving another game to After Hours means drawing its art and adding its id to the list.
+- After any answer to the scoring request but "invalid video", a retry sends the same upload (30 Dec
+  2026): a server error can come after the take was scored.

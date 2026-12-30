@@ -1,10 +1,14 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 
 /// Persists a single pending video upload across app restarts.
 /// Only one pending upload is tracked at a time — the most recent failed one.
 class UploadQueueService {
+  /// Goes up when a take is saved or cleared, so Home's banner follows.
+  static final ValueNotifier<int> changes = ValueNotifier(0);
+
   static const _keyVideoPath      = 'uq_video_path';
   static const _keyChallengId     = 'uq_challenge_id';
   static const _keyChallengeTitle = 'uq_challenge_title';
@@ -26,15 +30,20 @@ class UploadQueueService {
     videoId == null
         ? await prefs.remove(_keyVideoId)
         : await prefs.setString(_keyVideoId,  videoId);
+    changes.value++;
   }
 
-  static Future<void> clear() async {
+  /// With [videoPath], only if that take is the saved one: an answer for an earlier take must not
+  /// drop a newer one.
+  static Future<void> clear({String? videoPath}) async {
     final prefs = await SharedPreferences.getInstance();
+    if (videoPath != null && prefs.getString(_keyVideoPath) != videoPath) return;
     await prefs.remove(_keyVideoPath);
     await prefs.remove(_keyChallengId);
     await prefs.remove(_keyChallengeTitle);
     await prefs.remove(_keyMirrored);
     await prefs.remove(_keyVideoId);
+    changes.value++;
   }
 
   /// Returns null if nothing is queued or the file no longer exists on disk.

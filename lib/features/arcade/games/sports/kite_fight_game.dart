@@ -134,7 +134,7 @@ class _KiteFightGameState extends State<KiteFightGame> with SingleTickerProvider
     }
     _rivals.removeWhere((r) => r.kite.dy > _vb.height + 40 || r.kite.dx < -80 || r.kite.dx > VBoard.width + 80);
     ageFloats(_floats, dt);
-    setState(() {});
+    refresh();
   }
 
   @override
@@ -166,7 +166,7 @@ class _KiteFightGameState extends State<KiteFightGame> with SingleTickerProvider
 
 class _KitePainter extends VBoardPainter {
   final _KiteFightGameState s;
-  _KitePainter(this.s);
+  _KitePainter(this.s) : super(repaint: s.frame);
 
   @override
   void paintBoard(Canvas canvas, double w, double h) {

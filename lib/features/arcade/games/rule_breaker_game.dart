@@ -339,10 +339,9 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
     return _buildGame();
   }
 
-  Widget _buildIntro() => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Container(
+  Widget _buildIntro() => Center(
+    child: SingleChildScrollView(
+      child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: _borderBright)),
         child: Column(
@@ -372,109 +371,111 @@ class _RuleBreakerGameState extends State<RuleBreakerGame> {
           ],
         ),
       ),
-    ],
+    ),
   );
 
   Widget _buildGame() {
     final c = _challenge!;
     final isFeedback = _phase == _Phase.feedback;
 
-    return Column(
-      children: [
-        // Stats row
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
-                decoration: BoxDecoration(color: _surfacePurple, borderRadius: BorderRadius.circular(18), border: Border.all(color: _violet)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('${arcadeAura('rule-breaker', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
-                  ],
+    return ShrinkToFit(
+      child: Column(
+        children: [
+          // Stats row
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+                  decoration: BoxDecoration(color: _surfacePurple, borderRadius: BorderRadius.circular(18), border: Border.all(color: _violet)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('SCORE', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+                      Text('${arcadeAura('rule-breaker', _score)}', style: const TextStyle(color: _text, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
-                decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
-                    Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
-                  ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+                  decoration: BoxDecoration(color: _surfaceElevated, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('COMBO', style: TextStyle(color: _text, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontFamily: 'SpaceGrotesk')),
+                      Text('x$_combo', style: const TextStyle(color: _violet, fontSize: 32, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 7)),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        // Instruction
-        if (isFeedback)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              _wasCorrect ? 'RULE BROKEN' : (_tapped == -1 ? 'TIME FADED' : 'WRONG OUTSIDER'),
-              style: TextStyle(color: _wasCorrect ? _green : _danger, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk'),
-            ),
-          )
-        else
-          const Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: Text('TAP THE ONE THAT DOESN\'T BELONG', style: TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
+            ],
           ),
+          const SizedBox(height: 20),
 
-        // Value cards
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.center,
-          children: List.generate(c.values.length, (i) {
-            final v = c.values[i];
-            final isBreaker = i == c.breakerIndex;
-            final isTapped = _tapped == i;
-
-            Color bg = _surfaceElevated;
-            Color border = _borderBright;
-            Color textColor = _text;
-
-            if (isFeedback) {
-              if (isBreaker) { bg = const Color(0xFF0D2B1A); border = _green; textColor = _green; }
-              else if (isTapped) { bg = const Color(0xFF2B0D10); border = _danger; textColor = _danger; }
-            }
-
-            return GestureDetector(
-              key: Key('rule-option-$i'),
-              onTap: _phase == _Phase.playing ? () => _onTap(i) : null,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 90,
-                height: 80,
-                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: border, width: 2)),
-                alignment: Alignment.center,
-                child: Text('$v', style: TextStyle(color: textColor, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+          // Instruction
+          if (isFeedback)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                _wasCorrect ? 'RULE BROKEN' : (_tapped == -1 ? 'TIME FADED' : 'WRONG OUTSIDER'),
+                style: TextStyle(color: _wasCorrect ? _green : _danger, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.8, fontFamily: 'SpaceGrotesk'),
               ),
-            );
-          }),
-        ),
-        const SizedBox(height: 16),
+            )
+          else
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text('TAP THE ONE THAT DOESN\'T BELONG', style: TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontFamily: 'SpaceGrotesk')),
+            ),
 
-        // Rule label (shown after answer)
-        if (isFeedback)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright)),
-            child: Text(c.ruleLabel, textAlign: TextAlign.center,
-              style: const TextStyle(color: _textMuted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
+          // Value cards
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.center,
+            children: List.generate(c.values.length, (i) {
+              final v = c.values[i];
+              final isBreaker = i == c.breakerIndex;
+              final isTapped = _tapped == i;
+
+              Color bg = _surfaceElevated;
+              Color border = _borderBright;
+              Color textColor = _text;
+
+              if (isFeedback) {
+                if (isBreaker) { bg = const Color(0xFF0D2B1A); border = _green; textColor = _green; }
+                else if (isTapped) { bg = const Color(0xFF2B0D10); border = _danger; textColor = _danger; }
+              }
+
+              return GestureDetector(
+                key: Key('rule-option-$i'),
+                onTap: _phase == _Phase.playing ? () => _onTap(i) : null,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 90,
+                  height: 80,
+                  decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: border, width: 2)),
+                  alignment: Alignment.center,
+                  child: Text('$v', style: TextStyle(color: textColor, fontSize: 26, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, fontFamily: 'ClashDisplay', wordSpacing: 5.5)),
+                ),
+              );
+            }),
           ),
-      ],
+          const SizedBox(height: 16),
+
+          // Rule label (shown after answer)
+          if (isFeedback)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: _borderBright)),
+              child: Text(c.ruleLabel, textAlign: TextAlign.center,
+                style: const TextStyle(color: _textMuted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1, fontFamily: 'SpaceGrotesk')),
+            ),
+        ],
+      ),
     );
   }
 

@@ -54,6 +54,14 @@ void main() {
     expect((await save(null))!.videoId, isNull);
   });
 
+  test("an earlier take's answer doesn't drop the take saved after it", () async {
+    await UploadQueueService.save(videoPath: videoFile.path, challengeId: 'c1', challengeTitle: 'Head Tilt');
+    await UploadQueueService.clear(videoPath: '/another/take.mp4');
+    expect(await UploadQueueService.getPending(), isNotNull);
+    await UploadQueueService.clear(videoPath: videoFile.path);
+    expect(await UploadQueueService.getPending(), isNull);
+  });
+
   test('mirrored defaults to false when not saved', () async {
     await UploadQueueService.save(
       videoPath: videoFile.path,
